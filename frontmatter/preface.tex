@@ -1,0 +1,91 @@
+\chapter*{Preface to Volume 4}
+\addcontentsline{toc}{chapter}{Preface to Volume 4}
+\markboth{Preface}{Preface}
+
+Volume~3 of \textit{Digital Communication: From First Principles to 6G} ended
+with a channel: the signal arrives with white Gaussian noise added, and the
+matched filter, the bit error rate of BPSK and the capacity formula follow. This
+volume starts from that channel and builds the whole link around it. It follows
+the bits from the source (a sensor, a microphone, a camera) through
+digitisation, baseband and passband modulation, to the detector at the far end
+and the numbers that measure how well the link works: error probability,
+$E_b/N_0$, bandwidth efficiency, capacity and the link budget.
+
+\section*{Who this volume is for}
+The reader is a chemical engineer, or any scientist or programmer, who has
+finished Volumes~2 and~3. Signals, linear time-invariant systems, Fourier
+methods, sampling, the DFT and FFT, correlation, power spectral density, random
+processes, white and Gaussian noise, the AWGN channel, the matched filter, the
+bit error rate of BPSK and the Shannon capacity formula are \emph{assumed}.
+This volume cites the Volume~3 chapter instead of deriving them again. Where a
+chapter here deepens a Volume~3 topic (matched filtering, Shannon capacity,
+$E_b/N_0$) it says so in one line and goes further.
+
+\section*{What this volume does and does not try to do}
+Every tool is taught at the depth needed to design and analyse a basic digital
+link, and the text says plainly where later volumes go further. This volume
+treats a link with one transmitter, one receiver and the AWGN channel. It does
+not treat error-control coding, fading, multiple antennas or cellular systems;
+the cellular systems of 4G, 5G and 6G, with OFDM and MIMO, are the subject of
+Volume~8.
+
+\section*{How the volume is organised}
+\begin{description}
+  \item[Part I, Chapters 1--6] Digitising the source: the architecture of a
+        digital link, information and entropy, analog-to-digital conversion,
+        quantisation and encoding, pulse code modulation, DPCM and delta
+        modulation.
+  \item[Part II, Chapters 7--15] Baseband transmission: line codes, their
+        spectra, inter-symbol interference, the Nyquist criterion, raised-cosine
+        pulses, pulse shaping, eye diagrams and matched filtering.
+  \item[Part III, Chapters 16--28] Passband modulation: carriers, ASK, FSK, PSK,
+        BPSK, QPSK, M-ary PSK, QAM, constellation design, differential PSK,
+        continuous-phase modulation and MSK.
+  \item[Part IV, Chapters 29--34] Detection theory: coherent and non-coherent
+        detection, maximum likelihood and maximum a posteriori detection,
+        decision regions, signal space and orthogonal signals.
+  \item[Part V, Chapters 35--41] Performance measures: probability of error, bit
+        and symbol error rate, error probabilities of BPSK, QPSK and QAM,
+        signal-to-noise ratio, energy per bit and per symbol, $E_b/N_0$ and
+        $E_s/N_0$, bandwidth and power efficiency.
+  \item[Part VI, Chapters 42--44] Capacity and link design: Shannon's
+        capacity, the trade-off between bandwidth and power, and the link
+        budget.
+  \item[Project] A design-and-simulate project that ties the volume together.
+\end{description}
+
+\section*{How each chapter is organised}
+Each chapter opens with prerequisites and learning objectives. For every topic
+the text gives the problem it solves, a one-line definition of each new term,
+the full formula with a step-by-step derivation, a plain-English interpretation
+with a tiny numerical example, sanity checks and the key result in a box. Each
+chapter has a Chemical-Engineering Lens box that says where the analogy helps
+\emph{and where it fails}, and closes with a short Python lab (standard library
+only), a takeaway box, ten exercises, answers to selected exercises and further
+reading. Every number in the text comes from the lab output or from arithmetic
+that was checked by running it. Where the agreement between a formula and a
+simulation is only statistical, the text says so. Results that are quoted
+without proof are marked as such.
+
+\section*{Referring to Volumes 2 and 3}
+\hypertarget{vol2.refs}{}%
+This volume refers to Volume~2 for mathematics, for example
+``Chapter~\ref{ch:logarithms-decibels} of Volume~2'' for logarithms and
+decibels. Such a number points to the companion volume, not to a chapter of this
+book. Because the volumes are separate documents, a click on one of these
+numbers leads back to this paragraph.
+
+\hypertarget{vol3.refs}{}%
+References to Volume~3 work in the same way, for example
+``Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3'' for the
+AWGN channel. Chapter and section numbers without the words ``of Volume~2'' or
+``of Volume~3'' refer to this volume.
+
+\section*{Conventions}
+British spelling is used, except in the fixed chapter titles, which keep the
+spelling of the series outline (for example ``Quantization''). Continuous-time
+signals are written $x(t)$ and discrete-time signals $x[n]$. The symbol $j$ is
+the imaginary unit, $\omega=2\pi f$ is angular frequency in rad/s, and $Q(x)$ is
+the Gaussian tail probability of Volume~3. The notation register on the next
+pages keeps one meaning for each symbol across all volumes and is extended
+chapter by chapter.

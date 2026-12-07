@@ -1,0 +1,354 @@
+\chapter{Differential PCM and Delta Modulation}
+\label{ch:differential-pcm-and-delta-modulation}
+
+\begin{prerequisites}
+\Cref{ch:pulse-code-modulation} (PCM, SQNR, error propagation through bits), \Cref{ch:sampling-quantization-and-encoding} ($D=\Delta^2/12$), Chapter~\ref{ch:correlation-and-autocorrelation} of Volume~3 (autocorrelation, the correlation coefficient), Chapter~\ref{ch:random-signals-and-random-processes} (random processes), Chapter~\ref{ch:expectation-variance} of Volume~2 (variance), Chapter~\ref{ch:differentiation} of Volume~2 (minimising a function).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Derive the optimum first-order predictor and the prediction gain $1/(1-\rho^2)$.
+    \item Prove that closed-loop DPCM has reconstruction error equal to the quantiser error.
+    \item Explain why open-loop prediction accumulates error.
+    \item State the slope-overload condition of delta modulation and the granular-noise level.
+    \item Describe how one bit error propagates in DPCM and delta modulation.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Prediction: Why Samples Can Be Cheaper}
+\label{sec:dpc-pred}
+
+\paragraph{The problem.} Neighbouring samples of a slowly varying signal are similar. PCM sends each sample in full and ignores this. If the receiver can \emph{predict} the next sample from the past ones, only the small surprise has to be sent, and a small quantity needs fewer bits for the same error.
+
+\paragraph{Terms.} Let $x[n]$ be a zero-mean stationary signal with variance $\sigma_x^2$ and \emph{correlation coefficient} $\rho=R_x[1]/R_x[0]$ between neighbouring samples (Chapter~\ref{ch:correlation-and-autocorrelation} of Volume~3). A \emph{first-order predictor} guesses $\tilde{x}[n]=a\,x[n-1]$. The \emph{prediction error} is $e[n]=x[n]-\tilde{x}[n]$. The \emph{prediction gain} is $G_p=\sigma_x^2/\sigma_e^2$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item $\sigma_e^2=\Expect[(x[n]-ax[n-1])^2]=\sigma_x^2-2a\,R_x[1]+a^2\sigma_x^2=\sigma_x^2(1-2a\rho+a^2)$.
+  \item Minimise over $a$: $\mathrm d\sigma_e^2/\mathrm da=\sigma_x^2(-2\rho+2a)=0$, so $a_{\mathrm{opt}}=\rho$. The second derivative $2\sigma_x^2>0$ confirms a minimum.
+  \item Substitute: $\sigma_e^2=\sigma_x^2(1-2\rho^2+\rho^2)=\sigma_x^2(1-\rho^2)$, so
+  \begin{equation}
+    G_p=\frac{1}{1-\rho^2}.
+    \label{eq:dpc-gain}
+  \end{equation}
+\end{enumerate}
+
+\paragraph{Interpretation and a tiny example.} The lab generates a first-order autoregressive source $x[n]=\rho x[n-1]+w[n]$ with $\rho=0.9$ and unit variance, $200{,}000$ samples; it measures $\sigma_x^2=1.0045$ and $\hat\rho=0.9001$. The prediction error variance for several predictors:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$a$ & measured & $\sigma_x^2(1-2a\hat\rho+a^2)$\\
+\midrule
+$0$ & $1.0045$ & $1.0045$\\
+$0.5$ & $0.3515$ & $0.3515$\\
+$0.9$ & $0.1907$ & $0.1907$\\
+$0.9001$ & $0.1907$ & $0.1907$\\
+$1$ & $0.2008$ & $0.2008$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The prediction gain is $1/(1-0.81)=5.263$, i.e.\ $7.21$ dB.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.62\linewidth,height=5.0cm,xlabel={predictor coefficient $a$},ylabel={$\sigma_e^2$},xmin=-0.1,xmax=1.4,ymin=0,ymax=1.5,axis lines=left,grid=both,minor tick num=0]
+\addplot[thick,blue,domain=-0.1:1.4,samples=60] {1.0045*(1-2*x*0.9001+x*x)};
+\addplot+[only marks,mark=*,mark size=1.8pt,red] coordinates {(0,1.0045) (0.5,0.3515) (0.9,0.1907) (1,0.2008)};
+\end{axis}
+\end{tikzpicture}
+\caption{Prediction error variance against the coefficient $a$ for the $\rho=0.9$ source: formula (curve) and lab (dots). The minimum is at $a=\rho$.}
+\label{fig:dpc-parabola}
+\end{figure}
+
+\paragraph{Sanity checks.} With $a=0$ (no prediction) the error is the signal itself, $\sigma_x^2=1.0045$. \emph{Agreed.} With $a=1$ (``predict the same as before'') the formula gives $\sigma_x^2\cdot2(1-\hat\rho)=0.2008$, equal to the lab. \emph{Agreed.} At $\rho=0$ the gain is $1$: an uncorrelated signal cannot be predicted. Both the formula and the measurement are minimal at $a\approx\rho$.
+
+\begin{keyresult}
+The best first-order predictor has $a=\rho$ and leaves $\sigma_e^2=\sigma_x^2(1-\rho^2)$: a prediction gain of $1/(1-\rho^2)$.
+\end{keyresult}
+
+\section{Differential PCM}
+\label{sec:dpc-dpcm}
+
+\paragraph{The problem.} The encoder could quantise $e[n]$ computed from the \emph{original} past samples. But the decoder only has the \emph{reconstructed} past, so its prediction differs from the encoder's, and the mismatch accumulates. The cure is to run the predictor from reconstructed samples in the encoder as well.
+
+\paragraph{Terms.} In \emph{DPCM} the encoder forms $e[n]=x[n]-\tilde{x}[n]$ with $\tilde{x}[n]=a\,y[n-1]$, where $y$ is the \emph{reconstructed} signal; quantises it, $e_q[n]=e[n]+q[n]$ with quantiser error $q[n]$; sends $e_q[n]$ as a PCM codeword; and updates $y[n]=\tilde{x}[n]+e_q[n]$. The decoder repeats the same update. This is \emph{closed-loop} prediction. In \emph{open-loop} prediction the encoder uses $\tilde{x}[n]=ax[n-1]$ from the original samples.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[sum/.style={circle,draw,inner sep=1pt,font=\footnotesize}]
+\node (xin) at (-1.6,0) {$x[n]$};
+\node[sum] (s1) at (0,0) {$+$};
+\node[blk,minimum width=1.8cm,minimum height=0.8cm] (q) at (2.7,0) {Quantiser};
+\node (out) at (5.2,0) {$e_q[n]$};
+\node[sum] (s2) at (2.7,-2.0) {$+$};
+\node[blk,minimum width=2.4cm,minimum height=0.8cm] (pr) at (2.7,-3.8) {Predictor $a\,z^{-1}$};
+\draw[flow] (xin)--(s1);
+\draw[flow] (s1)--node[lab,above]{$e[n]$}(q);
+\draw[flow] (q)--(out);
+\draw[flow] (q.south)--node[lab,right]{$e_q[n]$}(s2.north);
+\draw[flow] (s2.south)--node[lab,right]{$y[n]$}(pr.north);
+\draw[flow] (pr.west) -| node[lab,pos=0.2,above]{$\tilde{x}[n]$}(s1.south);
+\draw[flow] (pr.east) -- ++(1.0,0) |- (s2.east);
+\node[lab] at ([xshift=0.25cm,yshift=-0.22cm]s1.south) {$-$};
+\end{tikzpicture}
+\caption{The DPCM encoder (the decoder is the lower loop alone, fed by $e_q[n]$). The predictor works from the \emph{reconstructed} signal $y$, so the encoder and the decoder have identical predictions.}
+\label{fig:dpc-block}
+\end{figure}
+
+\paragraph{Derivation: the reconstruction error is the quantiser error.}
+\begin{enumerate}
+  \item $e_q[n]=e[n]+q[n]=x[n]-\tilde{x}[n]+q[n]$.
+  \item $y[n]=\tilde{x}[n]+e_q[n]=\tilde{x}[n]+x[n]-\tilde{x}[n]+q[n]=x[n]+q[n]$.
+\end{enumerate}
+Hence
+\begin{equation}
+  y[n]-x[n]=q[n].
+  \label{eq:dpc-closed}
+\end{equation}
+The prediction cancels out of the error: whatever the predictor does, the reconstruction error is exactly the quantiser error of the \emph{difference} signal, which does not accumulate.
+
+\paragraph{Derivation: why open loop fails.} In open loop the decoder computes $y[n]=ay[n-1]+e_q[n]$ while $x[n]=ax[n-1]+e[n]$. Subtract: $d[n]=y[n]-x[n]=a\,d[n-1]+q[n]$. This is a first-order filter driven by $q$ with power gain $\sum_ka^{2k}=1/(1-a^2)$, so the mean-square error is $\sigma_q^2/(1-a^2)$: larger than $\sigma_q^2$ by $1/(1-a^2)$.
+
+\paragraph{The gain.} If the quantiser has $b$ bits and its range is matched to the signal it sees ($x_{\max}=\kappa\sigma$, so $\SQNR=3L^2/\kappa^2$ relative to the signal power it quantises, \cref{eq:sqe-sqnr} of Chapter~\ref{ch:sampling-quantization-and-encoding}), then the quantiser error power is proportional to $\sigma_e^2$ rather than $\sigma_x^2$. Hence for the same number of bits DPCM improves the SQNR by about $G_p$, or equivalently saves $\tfrac12\log_2G_p$ bits per sample at the same SQNR.
+
+\paragraph{Interpretation and a tiny example.} The lab uses the $\rho=0.9$ source, $b=4$ bits and $a=\rho$. The PCM quantiser covers $\pm4\sigma_x$; the DPCM quantiser covers $\pm4\sigma_e=\pm1.744$:
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+scheme & SQNR (dB)\\
+\midrule
+PCM, $b=4$ & $16.83$\\
+DPCM closed loop, $b=4$ & $24.05$\\
+DPCM open loop, $b=4$ & $16.87$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The measured DPCM gain over PCM is $7.22$ dB, against the ideal $7.21$ dB of \cref{eq:dpc-gain}. For closed loop the mean-square value of $y-x$ is $0.003952$, equal to that of $q$, as \cref{eq:dpc-closed} demands. For open loop the error is $0.020643=5.22\times0.003952$, against the predicted factor $1/(1-0.81)=5.26$ (statistical agreement). The open-loop scheme has thrown away the whole prediction gain.
+
+\paragraph{Sanity checks.} The closed-loop difference signal has variance $0.1939$, a little more than the open-loop value $1-\rho^2=0.1900$, because the predictor works from a slightly noisy $y$: $e=(x-ax[n-1])-aq[n-1]$ adds $a^2\sigma_q^2$. This costs about $10\log_{10}(0.1939/0.1900)=0.09$ dB. The measured gain, $7.22$ dB, still equals the ideal $7.21$ dB to rounding, because the lab fixed the quantiser range at $4$ times the \emph{ideal} $\sigma_e$ (the actual loading is then $3.96$, a slightly finer step). \emph{Agreed.} The gain of $7.2$ dB is worth $7.21/6.02=1.2$ bits, so in this idealised case even a $3$-bit DPCM would beat the $4$-bit PCM ($24.05-6.02=18.03$ dB against $16.83$ dB; the $6.02$ dB per bit is the high-resolution rule).
+
+\begin{keyresult}
+In closed-loop DPCM, $y[n]-x[n]=q[n]$: no accumulation. The SQNR improves over PCM by the prediction gain $1/(1-\rho^2)$; open-loop prediction loses this gain.
+\end{keyresult}
+
+\begin{chemlens}
+DPCM resembles a controller that works on the \emph{error} $e=\text{setpoint}-\text{measurement}$, not on the absolute value, and the closed loop has the feel of feedback control. \emph{Where the analogy fails:} in a control loop the feedback corrects mistakes, because the plant responds. In DPCM the loop is closed only through the \emph{decoder's copy}: after a channel error the decoder's state differs from the encoder's and nothing pulls it back. The error propagates until the predictor's memory forgets it (Section~\ref{sec:dpc-err}). Feedback in a plant removes errors; the DPCM loop only repeats them.
+\end{chemlens}
+
+\section{Delta Modulation}
+\label{sec:dpc-dm}
+
+\paragraph{The problem.} How cheap can differential coding get? Sample very fast, so that neighbouring samples are nearly identical, and send only one bit per sample: ``up'' or ``down''.
+
+\paragraph{Terms.} \emph{Delta modulation} (DM) is DPCM with a one-bit quantiser and a fixed \emph{step} $\delta$: $b[n]=+1$ if $x[n]\ge\hat{x}[n-1]$ and $-1$ otherwise, and the staircase estimate is $\hat{x}[n]=\hat{x}[n-1]+\delta\,b[n]$ (the predictor has $a=1$). The bit rate is $\fs$ bit/s. \emph{Slope overload} occurs when the input rises faster than the staircase can climb; \emph{granular noise} is the error of the staircase when it hunts around a slowly varying input.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.5\linewidth,height=5.0cm,xlabel={sample $n$},xmin=0,xmax=24,ymin=-0.75,ymax=0.75,axis lines=left,grid=both,minor tick num=0,title={\small $A=0.25$: tracks}]
+\addplot[thick,blue,smooth] coordinates {(0,0.0) (1,0.096) (2,0.177) (3,0.231) (4,0.25) (5,0.231) (6,0.177) (7,0.096) (8,0.0) (9,-0.096) (10,-0.177) (11,-0.231) (12,-0.25) (13,-0.231) (14,-0.177) (15,-0.096) (16,-0.0) (17,0.096) (18,0.177) (19,0.231) (20,0.25) (21,0.231) (22,0.177) (23,0.096) (24,0.0)};
+\addplot[const plot,thick,red] coordinates {(0,0.12) (1,0.0) (2,0.12) (3,0.24) (4,0.36) (5,0.24) (6,0.12) (7,0.0) (8,0.12) (9,0.0) (10,-0.12) (11,-0.24) (12,-0.36) (13,-0.24) (14,-0.12) (15,0.0) (16,-0.12) (17,0.0) (18,0.12) (19,0.24) (20,0.36) (21,0.24) (22,0.12) (23,0.0) (24,0.12)};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.5cm,width=0.5\linewidth,height=5.0cm,xlabel={sample $n$},xmin=0,xmax=24,ymin=-0.75,ymax=0.75,axis lines=left,grid=both,minor tick num=0,title={\small $A=0.6$: slope overload}]
+\addplot[thick,blue,smooth] coordinates {(0,0.0) (1,0.23) (2,0.424) (3,0.554) (4,0.6) (5,0.554) (6,0.424) (7,0.23) (8,0.0) (9,-0.23) (10,-0.424) (11,-0.554) (12,-0.6) (13,-0.554) (14,-0.424) (15,-0.23) (16,-0.0) (17,0.23) (18,0.424) (19,0.554) (20,0.6) (21,0.554) (22,0.424) (23,0.23) (24,0.0)};
+\addplot[const plot,thick,red] coordinates {(0,0.12) (1,0.24) (2,0.36) (3,0.48) (4,0.6) (5,0.48) (6,0.36) (7,0.24) (8,0.12) (9,0.0) (10,-0.12) (11,-0.24) (12,-0.36) (13,-0.48) (14,-0.36) (15,-0.24) (16,-0.12) (17,0.0) (18,0.12) (19,0.24) (20,0.36) (21,0.48) (22,0.36) (23,0.24) (24,0.12)};
+\end{axis}
+\end{tikzpicture}
+\caption{Delta modulation of a sine ($16$ samples per period, step $\delta=0.12$, so the limit of \cref{eq:dpc-slope} is $A_{\max}=0.306$). Blue: input; red: staircase. Left: the staircase follows. Right: the staircase cannot climb fast enough and lags the input.}
+\label{fig:dpc-dm}
+\end{figure}
+
+\paragraph{Derivation of the slope-overload limit.}
+\begin{enumerate}
+  \item The staircase moves by at most $\delta$ per sample, i.e.\ by at most $\delta\fs$ per second.
+  \item The input $A\sin(2\pi f_0t)$ has maximum slope $2\pi f_0A$.
+  \item Tracking is possible only if $2\pi f_0A\le\delta\fs$:
+  \begin{equation}
+    A\le A_{\max}=\frac{\delta\,\fs}{2\pi f_0}.
+    \label{eq:dpc-slope}
+  \end{equation}
+\end{enumerate}
+
+\paragraph{Derivation of the granular noise (an estimate).}
+\begin{enumerate}
+  \item While tracking, the error stays within $\pm\delta$; assume it is uniform on $(-\delta,\delta)$, so its power is $\delta^2/3$.
+  \item Assume it is white over $|f|\le\fs/2$. Its density is $\delta^2/(3\fs)$, and the part inside a signal band $B$ has power $2B\delta^2/(3\fs)$.
+  \item With $A=A_{\max}$ and $f_0=B$ the signal power is $A^2/2=\delta^2\fs^2/(8\pi^2B^2)$, so
+  \begin{equation}
+    \mathrm{SNR}=\frac{\delta^2\fs^2/(8\pi^2B^2)}{2B\delta^2/(3\fs)}=\frac{3}{16\pi^2}\Bigl(\frac{\fs}{B}\Bigr)^3.
+    \label{eq:dpc-cube}
+  \end{equation}
+\end{enumerate}
+Doubling $\fs$ multiplies the SNR by $8$, i.e.\ $9.03$ dB, as against $6.02$ dB for one extra PCM bit. This rests on the uniform and white assumptions and is only an estimate.
+
+\paragraph{Interpretation and a tiny example.} The lab: $\fs=64$ kHz, a $1013.7$ Hz tone (not an exact divisor of $\fs$, so the output is not periodic), band $B=4$ kHz, $\delta=0.05$. The limit is $A_{\max}=0.5024$. The lab (in-band SNR via a $201$-tap low-pass filter; the formula column uses $2B\delta^2/(3\fs)$ for the noise):
+\begin{center}
+\begin{tabular}{rrrrrr}
+\toprule
+$A$ & max $|e|$ & error power & $\delta^2/3$ & SNR (dB) & formula (dB)\\
+\midrule
+$0.20$ & $0.0500$ & $0.00087$ & $0.00083$ & $22.58$ & $22.83$\\
+$0.40$ & $0.0500$ & $0.00086$ & $0.00083$ & $31.43$ & $28.85$\\
+$0.50$ & $0.0500$ & $0.00086$ & $0.00083$ & $27.01$ & $30.79$\\
+$0.60$ & $0.1229$ & $0.00217$ & $0.00083$ & $20.05$ & $32.38$\\
+$0.80$ & $0.3971$ & $0.04703$ & $0.00083$ & $8.38$ & $34.87$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Below the limit ($A\le0.5$) the error never exceeds $\delta=0.05$ and its power is within $5\,\%$ of $\delta^2/3$: the first assumption holds. Above the limit ($A=0.6,0.8$) the error grows to $0.12$ and $0.40$ and the SNR collapses: slope overload, as \cref{eq:dpc-slope} predicts. The in-band SNR, however, follows the formula only within about $3.8$ dB below the limit (differences $-0.25$, $+2.58$, $-3.78$ dB): the whiteness assumption is rough for a single tone.
+
+\paragraph{The cube law.} Keeping $A=0.4$ and choosing $\delta$ so that $A$ is $5\,\%$ below the overload limit, the lab doubles $\fs$:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$\fs$ (kHz) & SNR (dB) & change per doubling (dB)\\
+\midrule
+$32$ & $19.59$ & --\\
+$64$ & $29.73$ & $10.14$\\
+$128$ & $41.49$ & $11.76$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The gain per doubling is $10.1$ and $11.8$ dB, above the $9.03$ dB of \cref{eq:dpc-cube} but well above the $6.02$ dB of adding a PCM bit. The cube-law \emph{trend} is confirmed; the exact figure is not, and I did not isolate the cause (the whiteness assumption is the likely one). \emph{Agreement is qualitative only.}
+
+\paragraph{Adaptive delta modulation.} A fixed step is too small for a fast signal (overload) and too large for a quiet one (granular noise). \emph{Adaptive} DM multiplies the step by $K>1$ when two successive bits are equal and divides it by $K$ when they differ (\citet{jayant1984}; the lab uses $K=1.5$, limits $0.005$ to $1$). In-band SNR in dB:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$A$ & fixed step $0.05$ & adaptive\\
+\midrule
+$0.02$ & $1.88$ & $23.12$\\
+$0.10$ & $15.11$ & $27.53$\\
+$0.40$ & $31.43$ & $29.20$\\
+$0.80$ & $8.38$ & $29.36$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Adaptation helps at both extremes ($+21$ dB for $A=0.02$, $+21$ dB for $A=0.8$) and costs $2.2$ dB where the fixed step is well matched ($A=0.4$).
+
+\begin{keyresult}
+Delta modulation sends one bit per sample at rate $\fs$. It tracks a sine only if $A\le\delta\fs/(2\pi f_0)$; below that, the error power is about $\delta^2/3$ and the SNR rises roughly as $\fs^3$ (qualitative in the lab).
+\end{keyresult}
+
+\section{Channel Errors in DPCM and DM}
+\label{sec:dpc-err}
+
+\paragraph{The problem.} In PCM an error damages one sample (Chapter~\ref{ch:pulse-code-modulation}). With a predictor in the decoder an error enters the loop. How far does it spread?
+
+\paragraph{Derivation.} The decoder's update is $y[n]=\ell\,y[n-1]+\delta b[n]$, where $\ell=1$ for an ideal integrator and $\ell<1$ for a leaky one. If bit $n_0$ is flipped, the term $\delta b[n_0]$ changes by $\pm2\delta$. This difference $d[n]$ obeys $d[n]=\ell d[n-1]$ for $n>n_0$ with $d[n_0]=\pm2\delta$, so $d[n]=\pm2\delta\,\ell^{\,n-n_0}$.
+
+\paragraph{Interpretation and a tiny example.} For $\delta=0.05$ the lab flips one bit: with the ideal integrator the output is wrong by $0.100=2\delta$ just after the error, $50$ samples later and at the end of the record: a permanent offset. With a leaky integrator ($\ell=0.98$) the offset is $0.100$, then $0.036$ after $50$ samples, and $0.000$ at the end. The check: $0.1\times0.98^{50}=0.0364$. \emph{Agreed.} Leakage trades permanent error for a slow bias of the output; it is used in practice. In DPCM with $a<1$ the same law $d[n]=a^{n-n_0}\times$(jump) holds.
+
+\begin{commonmistake}
+Treating a bit error rate as harmless because DM sends ``only'' one bit per sample. A single error in a DM stream is not a $\delta$-sized glitch but a lasting $2\delta$ offset; in PCM, by contrast, it damages one sample. The price of the lower bit rate is a more delicate stream.
+\end{commonmistake}
+
+\begin{techstatus}
+\textbf{Published standard.} ITU-T Recommendation G.726 specifies adaptive differential PCM (ADPCM) at $40$, $32$, $24$ and $16$ kbit/s for telephone speech \citep{itug726}. At $32$ kbit/s it uses $4$ bits per sample at $8000$ samples per second, half the rate of G.711.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:dpc-lab}
+
+\lstinputlisting[caption={Prediction, DPCM and delta modulation (\texttt{ch06\_dpcm\_delta.py}).},label={lst:dpc-lab}]{code/ch06_dpcm_delta.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+AR(1) source, rho = 0.90: sigma_x^2 = 1.0045, rho_hat = 0.9001
+prediction error variance, predictor a x[n-1]:
+  a = 0.0000  measured 1.0045   formula 1.0045
+  a = 0.5000  measured 0.3515   formula 0.3515
+  a = 0.9000  measured 0.1907   formula 0.1907
+  a = 0.9001  measured 0.1907   formula 0.1907
+  a = 1.0000  measured 0.2008   formula 0.2008
+prediction gain 1/(1-rho^2) = 5.263 = 7.21 dB
+
+b = 4 bits, unit-variance source
+PCM  (xmax = 4.00):        SQNR = 16.83 dB
+DPCM closed loop (xmax_e = 1.744): SQNR = 24.05 dB; error variance of the difference signal 0.1939 (open-loop value 0.1900)
+  y - x equals the quantiser error q: mean square of y-x = 0.003952, of q = 0.003952
+DPCM open loop:   SQNR = 16.87 dB; mean-square error 0.020643 = 5.22 * quantiser noise 0.003952 (theory 1/(1-a^2) = 5.26)
+measured DPCM gain over PCM: 7.22 dB (ideal prediction gain 7.21 dB)
+
+delta modulation: fs = 64000 Hz, tone 1014 Hz, band 4000 Hz, step 0.05
+slope-overload limit A_max = step*fs/(2 pi f0) = 0.5024
+A       max |error|   error power   step^2/3   in-band SNR (dB)   formula (dB)
+0.20    0.0500        0.00087      0.00083    22.58              22.83
+0.40    0.0500        0.00086      0.00083    31.43              28.85
+0.50    0.0500        0.00086      0.00083    27.01              30.79
+0.60    0.1229        0.00217      0.00083    20.05              32.38
+0.80    0.3971        0.04703      0.00083    8.38               34.87
+
+sine A = 0.4 at 1013.7 Hz, step chosen 5 percent above the overload limit
+fs (kHz)   step      in-band SNR (dB)   change per doubling (dB)
+32         0.08360   19.59              -
+64         0.04180   29.73              10.14
+128        0.02090   41.49              11.76
+ideal integrator: output change just after the error 0.100, 50 samples later 0.100, at the end 0.100
+leaky integrator (0.98): output change just after the error 0.100, 50 samples later 0.036, at the end 0.000
+
+fixed step 0.05 versus adaptive (K = 1.5), in-band SNR (dB)
+A       fixed   adaptive
+0.02    1.88    23.12
+0.10    15.11   27.53
+0.40    31.43   29.20
+0.80    8.38    29.36
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Predicting from the past leaves $\sigma_e^2=\sigma_x^2(1-\rho^2)$ with $a=\rho$: a gain of $1/(1-\rho^2)$.
+    \item Closed-loop DPCM has $y-x=q$; open loop accumulates error by $1/(1-a^2)$.
+    \item Delta modulation uses one bit and fast sampling; it fails by slope overload when $A>\delta\fs/(2\pi f_0)$.
+    \item Granular noise is about $\delta^2/3$; adaptive steps help at both extremes.
+    \item A bit error in DM or DPCM persists as $2\delta\,\ell^{\,n-n_0}$ instead of damaging one sample.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] A source has $\rho=0.8$. Find the prediction gain in dB.
+
+\exercise[Warm-up] A delta modulator samples at $64$ kHz. What is its bit rate?
+
+\exercise[Calculation] $\delta=0.1$, $\fs=32$ kHz, $f_0=800$ Hz. Find the largest amplitude that avoids slope overload.
+
+\exercise[Calculation] A source has $\rho=0.95$. Find the gain in dB and the number of bits it is worth.
+
+\exercise[Calculation] An open-loop DPCM encoder uses $a=0.8$. By what factor and how many dB is the error above the quantiser noise?
+
+\exercise[Calculation] For $\rho=0.6$ and $\sigma_x^2=1$, give the optimum $a$ and the minimum prediction error variance.
+
+\exercise[Calculation] For $\rho=0.9$, $\sigma_x^2=1$, find $\sigma_e^2$ with $a=1$ and compare with the lab.
+
+\exercise[Concept] Explain why closed-loop prediction has the same error as the quantiser.
+
+\exercise[Concept] Why does a bit error in an ideal-integrator delta decoder never go away, and what does leakage change?
+
+\exercise[Lab] Set the step to $0.1$ in the lab. Report $A_{\max}$ and say whether any listed amplitude now overloads.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{6.1:} $1/(1-0.64)=2.778$, i.e.\ $4.44$ dB.
+
+\textbf{6.2:} One bit per sample: $64$ kbit/s.
+
+\textbf{6.3:} $A_{\max}=0.1\times32000/(2\pi\times800)=0.637$.
+
+\textbf{6.4:} $1/(1-0.9025)=10.26$, $10.11$ dB, which is $10.11/6.02=1.68$ bits.
+
+\textbf{6.5:} $1/(1-0.64)=2.78$, i.e.\ $4.44$ dB above the quantiser noise.
+
+\textbf{6.6:} $a=0.6$ and $\sigma_e^2=1-0.36=0.64$.
+
+\textbf{6.7:} $\sigma_e^2=2(1-0.9)=0.200$; the lab prints $0.2008$ for $\sigma_x^2=1.0045$, $\hat\rho=0.9001$: $1.0045\times2(1-0.9001)=0.2007$, agreeing to rounding.
+
+\textbf{6.10:} $A_{\max}=1.0048$. All listed amplitudes ($0.2$ to $0.8$) now stay below it, and the maximum error is $0.1000=\delta$ in every row (in-band SNR $15.11$, $22.58$, $25.58$, $27.93$ and $31.43$ dB).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Predictive coding, DPCM and delta modulation are treated in depth in \citet{jayant1984} and, more briefly, in \citet{proakis2007} and \citet{haykin2001}. The ADPCM standard is \citet{itug726}. Speech coders that build on the prediction idea are outside the scope of this volume.

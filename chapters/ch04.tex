@@ -1,0 +1,387 @@
+\chapter{Sampling, Quantization and Encoding}
+\label{ch:sampling-quantization-and-encoding}
+
+\begin{prerequisites}
+\Cref{ch:analog-to-digital-conversion} (the converter and its blocks), Chapter~\ref{ch:analog-and-digital-waveforms} of Volume~3 (the uniform quantiser and $\Delta^2/12$, which this chapter examines), Chapter~\ref{ch:fourier-series} (Fourier series), Chapter~\ref{ch:properties-of-fourier-transform} (the modulation property), Chapter~\ref{ch:sampling-theorem} (sampling), Chapter~\ref{ch:gaussian-distributions} of Volume~2 (the Gaussian density).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Derive the spectrum of a naturally sampled signal and say how it differs from ideal sampling.
+    \item Derive $D=\Delta^2/12$ and the SQNR $6.02b+1.76$ dB, and state when the derivation fails.
+    \item Choose the loading factor of a quantiser for a Gaussian signal.
+    \item Derive the two Lloyd--Max conditions and apply them.
+    \item Convert between natural binary and Gray code and say why Gray code is used.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Sampling in Practice}
+\label{sec:sqe-samp}
+
+\paragraph{The problem.} Chapter~\ref{ch:sampling-theorem} of Volume~3 sampled with ideal impulses. A real sampler closes a switch for a short time $\tau$ every $\Ts$. What does that do to the spectrum?
+
+\paragraph{Terms.} \emph{Natural sampling} multiplies $x(t)$ by a train of rectangular pulses $p(t)$ of width $\tau$ and period $\Ts$; the \emph{duty ratio} is $d=\tau/\Ts$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item $p(t)$ is periodic, so it has a Fourier series $p(t)=\sum_kc_ke^{j2\pi k\fs t}$ (Chapter~\ref{ch:fourier-series} of Volume~3).
+  \item The coefficients are $c_k=\dfrac1{\Ts}\displaystyle\int_{-\tau/2}^{\tau/2}e^{-j2\pi k\fs t}\dd t=\dfrac1{\Ts}\,\dfrac{\sin(\pi k\fs\tau)}{\pi k\fs}$.
+  \item With $\fs\tau=d$ and $\fs\Ts=1$: $c_k=\dfrac{\sin(\pi kd)}{\pi k}=d\,\sinc(kd)$.
+  \item The sampled signal is $x_s(t)=x(t)p(t)=\sum_kc_kx(t)e^{j2\pi k\fs t}$. By the modulation property (Equation~(\ref{eq:fp-mod}) of Volume~3), each term shifts the spectrum by $k\fs$:
+  \begin{equation}
+    X_s(f)=\sum_{k=-\infty}^{\infty}c_k\,X(f-k\fs),\qquad c_k=d\,\sinc(kd).
+    \label{eq:sqe-natural}
+  \end{equation}
+\end{enumerate}
+
+\paragraph{Interpretation and a tiny example.} The copies of $X(f)$ at multiples of $\fs$ are the same as for ideal sampling, but copy $k$ is scaled by $c_k$. The baseband copy $k=0$ has gain $c_0=d$ and is undistorted, so a low-pass filter followed by a gain $1/d$ recovers $x(t)$ exactly: natural sampling has \emph{no droop}. The lab checks \cref{eq:sqe-natural} for $d=0.25$ by integrating numerically:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$k$ & $|c_k|$ numeric & $|d\,\sinc(kd)|$\\
+\midrule
+$0$ & $0.2500$ & $0.2500$\\
+$1$ & $0.2251$ & $0.2251$\\
+$2$ & $0.1592$ & $0.1592$\\
+$3$ & $0.0750$ & $0.0750$\\
+$4$ & $0.0000$ & $0.0000$\\
+$5$ & $0.0450$ & $0.0450$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.7\linewidth,height=5.0cm,xlabel={$k$},ylabel={$c_k$},xmin=-0.5,xmax=12.5,ymin=-0.07,ymax=0.28,axis lines=left,grid=both,minor tick num=0]
+\addplot[ycomb,thick,blue,mark=*,mark size=1.6pt] coordinates {(0,0.2500) (1,0.2251) (2,0.1592) (3,0.0750) (4,0) (5,-0.0450) (6,-0.0531) (7,-0.0321) (8,0) (9,0.0250) (10,0.0318) (11,0.0205) (12,0)};
+\addplot[dashed,gray,domain=0.2:12.5,samples=100] {0.25*sin(deg(pi*x*0.25))/(pi*x*0.25)};
+\end{axis}
+\end{tikzpicture}
+\caption{The weights $c_k$ of the spectral copies for $d=0.25$ (stems) and their $\sinc$ envelope (dashed). The weights vanish at $k=4,8,12$, multiples of $1/d$.}
+\label{fig:sqe-ck}
+\end{figure}
+
+\paragraph{Sanity checks.} Limiting case: as $d\to0$ the pulse becomes an impulse and $c_k\to d\to0$ with all copies equal: this is ideal sampling, scaled by $d$. For $d=1$ the switch never opens, $c_0=1$ and $c_k=\sinc(k)=0$ for $k\ne0$: the signal is unchanged. Both agree with \cref{eq:sqe-natural}. If instead the held value is kept constant for $\tau$ (\emph{flat-top} sampling, the sample-and-hold of \cref{ch:analog-to-digital-conversion}), the baseband copy is multiplied by $\sinc(f\tau)$ and droops, as in Chapter~\ref{ch:reconstruction-of-signals} of Volume~3.
+
+\begin{keyresult}
+Natural sampling gives copies of $X(f)$ at $k\fs$ weighted by $d\,\sinc(kd)$. The baseband copy is undistorted; the sampling theorem $\fs>2B$ still applies.
+\end{keyresult}
+
+\section{The Uniform Quantiser: Error and SQNR}
+\label{sec:sqe-uniform}
+
+\paragraph{The problem.} Chapter~\ref{ch:analog-and-digital-waveforms} of Volume~3 stated that the mean-square quantisation error is $\Delta^2/12$ ``with an even spread'', and promised that this volume would examine that assumption. How good is it, and what SQNR follows?
+
+\paragraph{Terms.} The quantiser has $L=2^b$ cells of width $\Delta=2x_{\max}/L$ over $[-x_{\max},x_{\max})$ and outputs the midpoint $\hat{x}$ of the cell. \emph{Overload} means the input lies outside this range. The \emph{loading factor} is $\kappa=x_{\max}/\sigma$ for a signal of standard deviation $\sigma$. The \emph{SQNR} is $\SQNR=P/D$ with $P$ the signal power and $D$ the mean-square error.
+
+\paragraph{Derivation of $D=\Delta^2/12$.}
+\begin{enumerate}
+  \item Let the input have density $f(x)$. In cell $m$, with midpoint $y_m$, the error is $x-y_m$. So $D=\sum_m\int_{y_m-\Delta/2}^{y_m+\Delta/2}(x-y_m)^2f(x)\dd x$ (ignoring overload).
+  \item \emph{High-resolution assumption:} $\Delta$ is small enough that $f$ is nearly constant inside a cell, $f(x)\approx f(y_m)$. Then each integral is $f(y_m)\int_{-\Delta/2}^{\Delta/2}u^2\dd u=f(y_m)\Delta^3/12$.
+  \item $D\approx\dfrac{\Delta^2}{12}\sum_mf(y_m)\Delta$. The sum is a Riemann sum for $\int f\dd x=1$, so
+  \begin{equation}
+    D=\frac{\Delta^2}{12}.
+    \label{eq:sqe-d}
+  \end{equation}
+\end{enumerate}
+This is the ``even spread'' made precise: the input density must be smooth over a step, and overload negligible.
+
+\paragraph{Derivation of the sine SQNR.}
+\begin{enumerate}
+  \item A full-scale sine $A\sin(\omega t)$ with $A=x_{\max}=L\Delta/2$ has power $P=A^2/2=L^2\Delta^2/8$.
+  \item $\SQNR=P/D=\dfrac{L^2\Delta^2/8}{\Delta^2/12}=\dfrac{3L^2}{2}$.
+  \item In decibels, with $L=2^b$: $10\log_{10}1.5+20b\log_{10}2=1.76+6.02b$:
+  \begin{equation}
+    \SQNR_{\mathrm{dB}}=6.02\,b+1.76.
+    \label{eq:sqe-sqnr}
+  \end{equation}
+\end{enumerate}
+Each bit adds $6.02$ dB. The lab, with $100{,}000$ samples of a full-scale sine:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$b$ & measured (dB) & $6.02b+1.76$ (dB)\\
+\midrule
+$4$ & $25.31$ & $25.84$\\
+$6$ & $37.52$ & $37.88$\\
+$8$ & $49.80$ & $49.92$\\
+$10$ & $61.92$ & $61.96$\\
+$12$ & $73.97$ & $74.00$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The gap closes as $b$ grows: $0.53$ dB at $4$ bits, $0.03$ dB at $12$ bits, as the high-resolution assumption improves. \emph{Agreed.} (A variant run at $b=2$ gave $12.81$ dB against $13.80$ dB.)
+
+\paragraph{A Gaussian signal and the loading factor.} For a Gaussian input of standard deviation $\sigma$ we set $x_{\max}=\kappa\sigma$, so $\Delta=2\kappa\sigma/L$ and $P=\sigma^2$:
+\[
+  \SQNR=\frac{\sigma^2}{\Delta^2/12}=\frac{3L^2}{\kappa^2},\qquad \SQNR_{\mathrm{dB}}=6.02b+4.77-20\log_{10}\kappa
+\]
+(valid while overload is negligible; $10\log_{10}3=4.77$). A small $\kappa$ gives fine steps but clips the tails; a large $\kappa$ rarely clips but wastes resolution. The lab, $b=8$, $400{,}000$ samples:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$\kappa$ & measured (dB) & no-overload formula (dB)\\
+\midrule
+$2$ & $19.39$ & $46.91$\\
+$3$ & $33.67$ & $43.39$\\
+$4$ & $40.44$ & $40.89$\\
+$5$ & $38.94$ & $38.95$\\
+$6$ & $37.36$ & $37.37$\\
+$8$ & $34.87$ & $34.87$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.5\linewidth,height=5.0cm,xlabel={$b$ (bits)},ylabel={SQNR (dB)},xmin=3,xmax=13,ymin=20,ymax=80,axis lines=left,grid=both,minor tick num=0,
+  title={\small full-scale sine}]
+\addplot[thick,blue,domain=3:13] {6.02*x+1.76};
+\addplot+[only marks,mark=*,mark size=1.8pt,red] coordinates {(4,25.31) (6,37.52) (8,49.80) (10,61.92) (12,73.97)};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.7cm,width=0.43\linewidth,height=5.0cm,xlabel={loading factor $\kappa$},ylabel={SQNR (dB)},xmin=1.5,xmax=8.5,ymin=15,ymax=50,axis lines=left,grid=both,minor tick num=0,
+  title={\small Gaussian, $b=8$}]
+\addplot[thick,blue,dashed,domain=2:8] {6.02*8+4.77-20*ln(x)/ln(10)};
+\addplot+[mark=*,mark size=1.8pt,red] coordinates {(2,19.39) (3,33.67) (4,40.44) (5,38.94) (6,37.36) (8,34.87)};
+\end{axis}
+\end{tikzpicture}
+\caption{Left: SQNR of a full-scale sine against $b$: formula (line) and lab (dots). Right: Gaussian input, $b=8$: the no-overload formula (dashed) and the lab (dots and solid). Below $\kappa\approx4$ overload noise takes over.}
+\label{fig:sqe-sqnr}
+\end{figure}
+
+\paragraph{Interpretation and sanity check.} For $\kappa\ge5$ the formula and the lab agree to $0.01$ dB; at $\kappa=3$ the lab is $9.7$ dB below it, and at $\kappa=2$ it is $27.5$ dB below, because the clipped tails add error the formula ignores. The measured optimum lies near $\kappa=4$, where the lab ($40.44$ dB) is $0.45$ dB under the formula: overload costs a little there too. \emph{Agreed where the assumption holds; the formula fails where overload is not negligible.}
+
+\paragraph{Where the even spread fails.} The high-resolution assumption also fails when the \emph{signal is small} compared with $\Delta$. The lab uses a $6$-bit quantiser ($\Delta=0.03125$) and sines of amplitude $A$; ``corr'' is the correlation coefficient between the error and the signal:
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+$A/\Delta$ & measured (dB) & $6A^2/\Delta^2$ (dB) & corr$(e,x)$\\
+\midrule
+$0.3$ & $-3.64$ & $-2.68$ & $0.738$\\
+$0.7$ & $6.96$ & $4.68$ & $-0.202$\\
+$1.5$ & $12.22$ & $11.30$ & $0.230$\\
+$3$ & $16.49$ & $17.32$ & $-0.480$\\
+$10$ & $27.30$ & $27.78$ & $-0.284$\\
+$30$ & $36.99$ & $37.32$ & $-0.178$\\
+\bottomrule
+\end{tabular}
+\end{center}
+With $A=0.3\Delta$ the sine never leaves the central cell, the output is a square wave of height $\pm\Delta/2$ and the error is strongly tied to the signal ($0.738$): a distortion, not a noise. The error is within $1$ dB of the formula only for $A\ge3\Delta$. The statement ``$D=\Delta^2/12$ and uncorrelated with the signal'' is a good model for large signals and a poor one for signals of a few steps.
+
+\begin{chemlens}
+Choosing $x_{\max}$ is choosing the \emph{range} of a transmitter: too narrow and the reading saturates, too wide and the resolution is wasted. The analogy is exact for this trade-off. \emph{Where it fails:} an instrument is specified by its worst-case error as a percentage of span, a bound. SQNR is a ratio of \emph{average} powers, and it depends on how the signal is distributed: the same quantiser gives $40.44$ dB for a Gaussian signal with $\kappa=4$ but $49.92$ dB for a full-scale sine, because the sine uses the whole range and the Gaussian rarely does.
+\end{chemlens}
+
+\begin{commonmistake}
+Quoting $6.02b+1.76$ dB for any signal. It holds for a full-scale sine. A Gaussian loaded at $\kappa=4$ gains only $6.02b-7.27$ dB. A signal whose power is $30$ dB below that of a full-scale sine loses another $30$ dB. Chapter~\ref{ch:pulse-code-modulation} addresses the latter.
+\end{commonmistake}
+
+\begin{keyresult}
+$D=\Delta^2/12$ (smooth density, no overload), $\SQNR=6.02b+1.76$ dB for a full-scale sine, $6.02b+4.77-20\log_{10}\kappa$ dB for a Gaussian. The best $\kappa$ for $b=8$ is about $4$.
+\end{keyresult}
+
+\section{Optimal Non-Uniform Quantisers: Lloyd--Max}
+\label{sec:sqe-lloyd}
+
+\paragraph{The problem.} If the signal is Gaussian, most samples sit near zero. Equal cells waste levels in the tails. Can cell edges and output levels be chosen to minimise $D$?
+
+\paragraph{Terms.} A quantiser has edges $t_0<t_1<\dots<t_L$ (with $t_0=-\infty$, $t_L=\infty$) and output levels $y_i$ in cell $(t_{i-1},t_i]$. The \emph{distortion} is $D=\sum_i\int_{t_{i-1}}^{t_i}(x-y_i)^2f(x)\dd x$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item \emph{Levels for fixed edges.} Differentiate $D$ with respect to $y_i$: $\partial D/\partial y_i=-2\int_{t_{i-1}}^{t_i}(x-y_i)f(x)\dd x=0$, so
+  \begin{equation}
+    y_i=\frac{\int_{t_{i-1}}^{t_i}xf(x)\dd x}{\int_{t_{i-1}}^{t_i}f(x)\dd x}\quad\text{(the centroid of the cell).}
+    \label{eq:sqe-centroid}
+  \end{equation}
+  \item \emph{Edges for fixed levels.} The edge $t_i$ appears in the upper limit of cell $i$ and the lower limit of cell $i+1$: $\partial D/\partial t_i=(t_i-y_i)^2f(t_i)-(t_i-y_{i+1})^2f(t_i)=0$. Since $y_i<t_i<y_{i+1}$ this gives $|t_i-y_i|=|t_i-y_{i+1}|$:
+  \begin{equation}
+    t_i=\frac{y_i+y_{i+1}}2\quad\text{(the midpoint of neighbouring levels).}
+    \label{eq:sqe-mid}
+  \end{equation}
+  \item Alternate the two conditions until nothing changes (the Lloyd iteration of \citet{lloyd1982}; the same conditions were found by \citet{max1960}). They are necessary conditions; that the result is the global optimum for a Gaussian is quoted without proof.
+\end{enumerate}
+
+\paragraph{Interpretation and a tiny example.} For the unit Gaussian, $\int_a^bx\varphi(x)\dd x=\varphi(a)-\varphi(b)$, so \cref{eq:sqe-centroid} can be computed exactly. The lab gives (best uniform quantiser found by a line search):
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+$L$ & Lloyd--Max $D$ (SQNR) & uniform $D$ (SQNR) & gain (dB)\\
+\midrule
+$4$ & $0.11748$ ($9.30$ dB) & $0.11885$ ($9.25$ dB) & $0.05$\\
+$8$ & $0.03455$ ($14.62$ dB) & $0.03744$ ($14.27$ dB) & $0.35$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $L=4$ the levels are $\pm0.4528$ and $\pm1.5104$ with edges $0$ and $\pm0.9816$; for $L=8$ the levels are $\pm0.2451,\ \pm0.7560,\ \pm1.3439,\ \pm2.1519$ and the edges $0,\ \pm0.5005,\ \pm1.0500,\ \pm1.7479$. The cells widen away from zero, as expected.
+
+\paragraph{Sanity checks.} \Cref{eq:sqe-mid} holds in the tables above: for $L=4$ the edge $0.9816$ is $(0.4528+1.5104)/2=0.9816$. The best uniform quantiser for $L=8$ has step $0.5860$ and $D=0.03744$; the high-resolution $\Delta^2/12=0.0286$ is lower than the measured $0.03744$ because $3$ bits are far from high resolution and overload counts. The gain over uniform is small at few levels and grows with $L$; the more the density varies over the range, the more non-uniform cells help. \emph{Agreed.}
+
+\begin{keyresult}
+At the optimum, each level is the centroid of its cell and each edge is the midpoint of its neighbouring levels. For a Gaussian, Lloyd--Max beats the best uniform quantiser by $0.05$ dB at $L=4$ and $0.35$ dB at $L=8$.
+\end{keyresult}
+
+\section{Encoding}
+\label{sec:sqe-enc}
+
+\paragraph{The problem.} The quantiser outputs a level number $m=0,\dots,L-1$. Which $b$-bit pattern should represent it?
+
+\paragraph{Terms.} \emph{Natural binary} writes $m$ in base $2$. The \emph{Gray code} of $m$ is $g(m)=m\oplus(m\gg1)$ (XOR of $m$ with $m$ shifted right by one bit). The \emph{Hamming distance} counts positions where two patterns differ.
+
+\paragraph{Derivation: neighbouring Gray codes differ in one bit.}
+\begin{enumerate}
+  \item If $m$ ends in $k$ ones preceded by a zero, adding $1$ turns those $k$ ones into zeros and the zero into a one. So $m\oplus(m+1)$ consists of $k+1$ ones: $2^{k+1}-1$.
+  \item $g(m)\oplus g(m+1)=\bigl(m\oplus(m+1)\bigr)\oplus\bigl((m\oplus(m+1))\gg1\bigr)$, because XOR and shifting are linear over bit-wise XOR.
+  \item $(2^{k+1}-1)\oplus(2^{k}-1)$: the number $1^{k+1}$ XOR $1^{k}$ (right-aligned) leaves only bit $k$: the value $2^{k}$.
+  \item A single $1$ means the two codes differ in exactly one bit.
+\end{enumerate}
+Natural binary has no such property: from $011$ to $100$ all three bits change.
+
+\paragraph{Interpretation and a tiny example.} The 3-bit codes from the lab:
+\begin{center}
+\begin{tabular}{rcc}
+\toprule
+level $m$ & natural & Gray\\
+\midrule
+$0$ & \texttt{000} & \texttt{000}\\
+$1$ & \texttt{001} & \texttt{001}\\
+$2$ & \texttt{010} & \texttt{011}\\
+$3$ & \texttt{011} & \texttt{010}\\
+$4$ & \texttt{100} & \texttt{110}\\
+$5$ & \texttt{101} & \texttt{111}\\
+$6$ & \texttt{110} & \texttt{101}\\
+$7$ & \texttt{111} & \texttt{100}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The mean number of bit flips between adjacent levels is $1.5714,\ 1.7333,\ 1.9048,\ 1.9686$ for natural binary with $b=3,4,6,8$, and exactly $1$ for Gray code. Gray coding matters whenever a noisy decision tends to land in a \emph{neighbouring} level, which is the typical error of the modulations of Chapters~22 to~25: the bit mapping of $M$-ary schemes uses it.
+
+\paragraph{Sanity checks.} Gray of $5=101_2$ is $101\oplus010=111$, the table's value; Gray of $4=100_2$ is $100\oplus010=110$. \emph{Agreed.} The natural-binary averages tend to $2$ as $b$ grows, because the number of trailing ones in $m$ has mean tending to $1$, so $m\oplus(m+1)$ has about $2$ ones.
+
+\begin{keyresult}
+$g(m)=m\oplus(m\gg1)$; neighbouring levels differ in exactly one bit. The bit rate of the encoded stream is $R_b=\fs b$.
+\end{keyresult}
+
+\section{A Short Computer Lab}
+\label{sec:sqe-lab}
+
+\lstinputlisting[caption={Quantiser, loading, Lloyd--Max and Gray code (\texttt{ch04\_sampling\_quantisation.py}).},label={lst:sqe-lab}]{code/ch04_sampling_quantisation.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+full-scale sine, 100000 samples
+b   SQNR measured (dB)   6.02b + 1.76 (dB)
+4   25.31                25.84
+6   37.52                37.88
+8   49.80                49.92
+10  61.92                61.96
+12  73.97                74.00
+
+Gaussian input, b = 8, xmax = kappa * sigma, 400000 samples
+kappa  SQNR measured (dB)   no-overload theory 6.02b+4.77-20log10(kappa)
+2      19.39                46.91
+3      33.67                43.39
+4      40.44                40.89
+5      38.94                38.95
+6      37.36                37.37
+8      34.87                34.87
+
+b = 6, delta = 0.03125; sine amplitude A, 100000 samples
+A/delta   SQNR meas (dB)   6A^2/delta^2 (dB)   corr(e, x)
+0.3       -3.64            -2.68               0.738
+0.7       6.96             4.68                -0.202
+1.5       12.22            11.30               0.230
+3.0       16.49            17.32               -0.480
+10.0      27.30            27.78               -0.284
+30.0      36.99            37.32               -0.178
+
+natural sampling, duty d = 0.25: |c_k| numeric vs d*sinc(k d)
+  k = 0  numeric 0.2500   formula 0.2500
+  k = 1  numeric 0.2251   formula 0.2251
+  k = 2  numeric 0.1592   formula 0.1592
+  k = 3  numeric 0.0750   formula 0.0750
+  k = 4  numeric 0.0000   formula 0.0000
+  k = 5  numeric 0.0450   formula 0.0450
+
+unit-variance Gaussian: Lloyd-Max versus best uniform quantiser
+L = 4  Lloyd-Max D = 0.11748 (9.30 dB)   uniform D = 0.11885 (9.25 dB, step 0.9957)
+      levels -1.5104 -0.4528 0.4528 1.5104
+      edges  -0.9816 0.0000 0.9816
+L = 8  Lloyd-Max D = 0.03455 (14.62 dB)   uniform D = 0.03744 (14.27 dB, step 0.5860)
+      levels -2.1519 -1.3439 -0.7560 -0.2451 0.2451 0.7560 1.3439 2.1519
+      edges  -1.7479 -1.0500 -0.5005 -0.0000 0.5005 1.0500 1.7479
+
+3-bit codes: level, natural binary, Gray
+  0  000  000
+  1  001  001
+  2  010  011
+  3  011  010
+  4  100  110
+  5  101  111
+  6  110  101
+  7  111  100
+b  mean bit flips between adjacent levels: natural   Gray
+3  1.5714  1.0000
+4  1.7333  1.0000
+6  1.9048  1.0000
+8  1.9686  1.0000
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Natural sampling weights the spectral copies by $d\,\sinc(kd)$; the baseband copy has no droop.
+    \item $D=\Delta^2/12$ needs a smooth density and no overload; $\SQNR=6.02b+1.76$ dB for a full-scale sine.
+    \item For a Gaussian signal choose $\kappa\approx4$; for signals of only a few steps the error is correlated with the signal.
+    \item Lloyd--Max: levels are cell centroids, edges are midpoints of neighbouring levels.
+    \item Gray code makes neighbouring levels differ in one bit.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] A $12$-bit quantiser covers $\pm2.5$ V. Find $\Delta$.
+
+\exercise[Warm-up] What is the SQNR of a full-scale sine at $10$ bits?
+
+\exercise[Calculation] For natural sampling with $d=0.5$ find $c_0,c_1,c_2,c_3$.
+
+\exercise[Calculation] A Gaussian signal is quantised with $b=10$ and $\kappa=4$. Find the SQNR (no overload).
+
+\exercise[Calculation] A sine of half of full scale goes through an $8$-bit quantiser. Find the SQNR.
+
+\exercise[Calculation] How many bits are needed for $\SQNR\ge60$ dB with a full-scale sine?
+
+\exercise[Concept] Use the table of small sines to explain why $6A^2/\Delta^2$ is wrong at $A=0.3\Delta$.
+
+\exercise[Calculation] Find the Gray codes of $5$ and $6$.
+
+\exercise[Concept] The Lloyd--Max gain over uniform is $0.05$ dB at $L=4$ and $0.35$ dB at $L=8$. Why does it grow with $L$?
+
+\exercise[Lab] Change the list of bit numbers in the first test to $(2,4)$ and report the measured and formula values.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{4.1:} $\Delta=5/4096=1.2207$ mV.
+
+\textbf{4.2:} $6.02\times10+1.76=61.96$ dB.
+
+\textbf{4.3:} $c_k=0.5\,\sinc(0.5k)$: $c_0=0.5$, $c_1=0.3183$, $c_2=0$, $c_3=-0.1061$.
+
+\textbf{4.4:} $6.02\times10+4.77-20\log_{10}4=60.2+4.77-12.04=52.93$ dB.
+
+\textbf{4.5:} Halving the amplitude quarters the power: $49.92-20\log_{10}2=43.90$ dB.
+
+\textbf{4.6:} $b\ge(60-1.76)/6.02=9.67$, so $b=10$ bits.
+
+\textbf{4.8:} $g(5)=101\oplus010=111$ and $g(6)=110\oplus011=101$.
+
+\textbf{4.10:} The lab prints $12.81$ dB measured against $13.80$ dB for $b=2$, and $25.31$ against $25.84$ for $b=4$: the formula overestimates by $0.99$ and $0.53$ dB, a larger gap at fewer bits, as the high-resolution assumption predicts.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The spectrum of a quantised signal was first analysed by \citet{bennett1948}. Optimal quantisers are in \citet{max1960} and \citet{lloyd1982}; the whole subject of coding waveforms is in \citet{jayant1984}. The early argument for digital transmission is in \citet{oliver1948}.

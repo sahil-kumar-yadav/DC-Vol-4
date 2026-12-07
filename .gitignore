@@ -1,0 +1,33 @@
+# LaTeX build artefacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.run.xml
+*.bcf
+*.idx
+*.ilg
+*.ind
+*.nav
+*.snm
+*.vrb
+*-blx.bib
+_minted*/
+
+# PDFs are build output, except published releases
+*.pdf
+!releases/*.pdf
+
+# Editors and OS
+.DS_Store
+*.swp
+.vscode/
+.idea/
+__pycache__/

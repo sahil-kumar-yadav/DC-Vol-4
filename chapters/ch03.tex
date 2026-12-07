@@ -1,0 +1,327 @@
+\chapter{Analog-to-Digital Conversion}
+\label{ch:analog-to-digital-conversion}
+
+\begin{prerequisites}
+Chapter~\ref{ch:sampling-theorem} of Volume~3 (the sampling theorem), Chapter~\ref{ch:aliasing-and-anti-aliasing} (aliasing and the anti-aliasing filter), Chapter~\ref{ch:analog-and-digital-waveforms} (the uniform quantiser, $\Delta$, $e$), Chapter~\ref{ch:energy-spectral-density-and-power-spectral-density} (power spectral density), Chapter~\ref{ch:logarithms-decibels} of Volume~2 (decibels). \Cref{ch:architecture-of-a-digital-communication-system} (the bit rate $R_b=f_sb$).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Draw the four blocks of an analog-to-digital converter (ADC) and say what each does to the signal.
+    \item Size the anti-aliasing filter from the resolution of the converter.
+    \item Trace a successive-approximation conversion and compare its cost with a flash converter.
+    \item Derive the noise reduction of oversampling, $10\log_{10}\mathrm{OSR}$, and the jitter limit $-20\log_{10}(2\pi f\sigma_t)$.
+    \item Compute the effective number of bits of a converter from its measured SNR.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{The Converter as a System}
+\label{sec:adc-chain}
+
+\paragraph{The problem.} Volume~3 treated sampling and quantisation as mathematical operations. A real converter is a circuit, and each block has limits that appear in the final SNR. To choose a converter for a link we need to know which block limits what.
+
+\paragraph{Terms.} The \emph{anti-aliasing filter} is the analog low-pass filter in front of the sampler (Chapter~\ref{ch:aliasing-and-anti-aliasing} of Volume~3). The \emph{sample-and-hold} (S/H) circuit takes the input value at the sampling instant $n\Ts$ and keeps it constant while the quantiser works. The \emph{quantiser} rounds the held value to one of $L=2^b$ levels and the \emph{encoder} writes the level as $b$ bits. The \emph{full-scale range} $V_{\mathrm{FS}}$ is the input span the converter covers, and the \emph{least significant bit} (LSB) is the step $\Delta=V_{\mathrm{FS}}/2^b$ (Equation~(\ref{eq:aw-step}) of Volume~3).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=1.0cm]
+\node[blk,minimum width=2.4cm] (aaf) {Anti-alias\\ filter};
+\node[blk,minimum width=2.4cm,right=of aaf] (sh) {Sample\\ and hold};
+\node[blk,minimum width=2.4cm,right=of sh] (qz) {Quantiser\\ ($L=2^b$ levels)};
+\node[blk,minimum width=2.4cm,right=of qz] (enc) {Encoder};
+\draw[flow,<-] (aaf.west) -- ++(-0.9,0) node[lab,above,pos=0.7]{$x(t)$};
+\draw[flow] (aaf) -- node[lab,above]{$x_f(t)$} (sh);
+\draw[flow] (sh) -- node[lab,above]{$x(n\Ts)$} (qz);
+\draw[flow] (qz) -- node[lab,above]{$\hat{x}[n]$} (enc);
+\draw[flow] (enc.east) -- ++(0.9,0) node[lab,above,pos=0.6]{bits};
+\node[lab,below=0.2cm of aaf,text width=2.4cm]{band-limits so that $B<\fs/2$};
+\node[lab,below=0.2cm of sh,text width=2.4cm]{continuous amplitude, discrete time};
+\node[lab,below=0.2cm of qz,text width=2.4cm]{discrete amplitude, discrete time};
+\node[lab,below=0.2cm of enc,text width=2.4cm]{$b$ bits per sample, $R_b=\fs b$};
+\end{tikzpicture}
+\caption{The analog-to-digital converter. The text under each block says what the signal is after it.}
+\label{fig:adc-chain}
+\end{figure}
+
+\paragraph{How big is a step?} For a $2$ V range the lab gives $\Delta=0.007812$ V for $b=8$, $0.001953$ V for $10$, $0.000488$ V for $12$ and $0.000031$ V for $16$ bits. Chapter~\ref{ch:sampling-quantization-and-encoding} derives the SQNR of an ideal quantiser; its value, $6.02b+1.76$ dB for a full-scale sine, is quoted here: $49.92$, $61.96$, $74.00$ and $98.08$ dB for these four resolutions.
+
+\paragraph{Sizing the anti-aliasing filter.} The filter must remove out-of-band content before sampling, because afterwards an alias cannot be told from a real signal (Chapter~\ref{ch:aliasing-and-anti-aliasing} of Volume~3). How much attenuation is enough? Let $D=\Delta^2/12$ be the quantisation noise power (Chapter~\ref{ch:analog-and-digital-waveforms} of Volume~3). Suppose an interferer of power $P_i$ lies above $f_s/2$, and the filter's power gain there is $g^2$. After folding, its aliased power in the band is $g^2P_i$. We want this to be no larger than the noise the quantiser already makes: $g^2P_i\le D$, so the attenuation $-20\log_{10}g\ge10\log_{10}(P_i/D)$. If the interferer is as strong as a full-scale signal, $P_i/D$ is the converter's SQNR: the filter must attenuate by about the \emph{dynamic range of the converter}, $50$ dB for $8$ bits, $74$ dB for $12$ bits and $98$ dB for $16$ bits. This is why a high-resolution converter needs either a very sharp filter or oversampling (Section~\ref{sec:adc-over}).
+
+\begin{chemlens}
+A DCS analog input card measuring a tank temperature is a converter of exactly this form, and the $4$--$20$ mA example of Chapter~\ref{ch:analog-and-digital-waveforms} of Volume~3 showed its steps. \emph{Where the analogy fails:} a process variable is band-limited by the plant itself (thermal mass, tank volume), so it changes slowly compared with the card's sampling rate and aliasing is rarely a worry. A communication waveform has no such protection: its spectrum is set by the transmitter and by interference from other users, and out-of-band content must be removed by an explicit analog filter before the converter. The anti-aliasing filter has no counterpart on the plant floor.
+\end{chemlens}
+
+\begin{keyresult}
+A converter is anti-alias filter $\to$ sample-and-hold $\to$ quantiser $\to$ encoder. Its step is $\Delta=V_{\mathrm{FS}}/2^b$, its bit rate $R_b=\fs b$, and the filter must attenuate out-of-band signals by about the converter's dynamic range.
+\end{keyresult}
+
+\section{Successive-Approximation Conversion}
+\label{sec:adc-sar}
+
+\paragraph{The problem.} How does hardware find the $b$-bit code of a held voltage? The direct way compares the input with every threshold at once. A cheaper way uses one comparator over and over.
+
+\paragraph{Terms.} A \emph{comparator} answers ``is $x$ at least as large as this threshold?'' A \emph{flash} converter has one comparator per threshold. A \emph{successive-approximation} (SAR) converter does a binary search: it tries the most significant bit first, keeps the bit if the input is at least the trial level, and moves to the next bit.
+
+\paragraph{Derivation of the cost.}
+\begin{enumerate}
+  \item $L=2^b$ levels are separated by $L-1$ thresholds, so a flash converter needs $2^b-1$ comparators: $255$ for $b=8$, $1023$ for $b=10$, $4095$ for $b=12$, $65535$ for $b=16$.
+  \item A SAR converter starts with the whole range ($L$ possible codes). Each comparison halves the set of possible codes: $L\to L/2\to\cdots$. After $b$ comparisons the set has $L/2^b=1$ code left, the answer.
+  \item So a SAR needs $b$ comparisons and one comparator (plus a digital-to-analog converter that makes the trial levels), at the price of $b$ comparison times per sample.
+\end{enumerate}
+
+\paragraph{Interpretation and a tiny example.} Take $x=0.7$ V, $b=4$, $V_{\mathrm{ref}}=1$ V, so the LSB is $0.0625$ V. The lab trace is: is $x\ge0.5$ V? yes. Is $x\ge0.75$ V? no. Is $x\ge0.625$ V? yes. Is $x\ge0.6875$ V? yes. The code is $1011=11$ (\cref{fig:adc-sar}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.62\linewidth,height=5.0cm,xlabel={comparison number},ylabel={trial level (V)},xmin=0.5,xmax=4.5,ymin=0.4,ymax=0.85,
+  xtick={1,2,3,4},axis lines=left,grid=both,minor tick num=0]
+\addplot[only marks,mark=*,mark size=2.4pt,green!50!black] coordinates {(1,0.5) (3,0.625) (4,0.6875)};
+\addplot[only marks,mark=square*,mark size=2.4pt,red!70!black] coordinates {(2,0.75)};
+\addplot[dashed,gray,domain=0.5:4.5] {0.7};
+\node[font=\scriptsize,anchor=south west] at (axis cs:3.2,0.705) {$x=0.7$ V};
+\end{axis}
+\end{tikzpicture}
+\caption{Successive approximation of $x=0.7$ V with $4$ bits. Green circles: yes (keep the bit); the red square: no (drop it). The dashed line is the input; the four answers form the code $1011$.}
+\label{fig:adc-sar}
+\end{figure}
+
+\paragraph{Sanity checks.} The code of a uniform quantiser is $\lfloor x/\Delta\rfloor=\lfloor0.7/0.0625\rfloor=\lfloor11.2\rfloor=11=1011_2$, the same. \emph{Agreed.} Over $100{,}000$ random inputs with $b=10$ the SAR code differed from $\lfloor x/\Delta\rfloor$ in $0$ cases, with exactly $10$ comparisons each. \emph{Agreed.} The S/H block is essential here: the input must stay constant during all $b$ comparisons.
+
+\begin{keyresult}
+A flash converter needs $2^b-1$ comparators and one comparison time; a SAR converter needs one comparator and $b$ comparison times. Time is traded for hardware.
+\end{keyresult}
+
+\section{Oversampling: Trading Speed for Bits}
+\label{sec:adc-over}
+
+\paragraph{The problem.} A sharp anti-aliasing filter and a many-bit quantiser are both costly. Sampling much faster than $2B$ relaxes the filter (Chapter~\ref{ch:aliasing-and-anti-aliasing} of Volume~3 introduced the idea) and also lowers the quantisation noise that lands in the signal band.
+
+\paragraph{Terms.} The \emph{oversampling ratio} is $\mathrm{OSR}=\fs/(2B)$, the sampling rate divided by the Nyquist rate $2B$ of a signal of bandwidth $B$. \emph{Decimation} is low-pass filtering followed by keeping every $\mathrm{OSR}$-th sample (downsampling, Chapter~\ref{ch:time-shifting-scaling-and-reversal} of Volume~3).
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The quantisation error has power $D=\Delta^2/12$. Assume it is white: its power spreads evenly over the frequency range $-\fs/2\le f\le\fs/2$ (Chapter~\ref{ch:white-noise-and-gaussian-noise} of Volume~3). The density is $D/\fs$ per hertz.
+  \item The signal occupies $|f|\le B$. A digital low-pass filter that keeps only this band keeps the noise in $-B\le f\le B$, a width of $2B$: noise power $=2B\cdot D/\fs=D/\mathrm{OSR}$.
+  \item The reduction in decibels is
+  \begin{equation}
+    10\log_{10}\mathrm{OSR}\ \text{dB}.
+    \label{eq:adc-osr}
+  \end{equation}
+  \item Each doubling of $\fs$ gives $10\log_{10}2=3.01$ dB. An extra bit gives $6.02$ dB (Chapter~\ref{ch:sampling-quantization-and-encoding}), so each doubling is worth half a bit, and $\mathrm{OSR}=4^k$ is worth $k$ bits.
+\end{enumerate}
+
+\paragraph{Interpretation and a tiny example.} The lab quantises a three-tone signal with $8$ bits at $\mathrm{OSR}=1,2,4,8,16$ and measures the error power left after a low-pass filter of cut-off $B$ (statistical):
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+OSR & total error power & in-band error power & reduction (dB)\\
+\midrule
+$1$ & $4.822\times10^{-6}$ & $4.822\times10^{-6}$ & $0.00$\\
+$2$ & $5.131\times10^{-6}$ & $2.510\times10^{-6}$ & $3.11$\\
+$4$ & $5.144\times10^{-6}$ & $1.217\times10^{-6}$ & $6.26$\\
+$8$ & $4.980\times10^{-6}$ & $5.389\times10^{-7}$ & $9.66$\\
+$16$ & $5.143\times10^{-6}$ & $2.737\times10^{-7}$ & $12.74$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.5\linewidth,height=5.0cm,xlabel={$f/B$},ylabel={noise density (relative)},xmin=0,xmax=4.3,ymin=0,ymax=1.25,
+  axis lines=left,grid=both,minor tick num=0,title={\small white quantisation noise}]
+\addplot[const plot,thick,blue] coordinates {(0,1) (1,1)};
+\addplot[const plot,thick,red] coordinates {(0,0.5) (2,0.5)};
+\addplot[const plot,thick,green!50!black] coordinates {(0,0.25) (4,0.25)};
+\draw[dashed,gray] (axis cs:1,0)--(axis cs:1,1.25);
+\node[font=\scriptsize,blue,anchor=south west] at (axis cs:0.05,1.0) {OSR $1$};
+\node[font=\scriptsize,red,anchor=south west] at (axis cs:1.1,0.52) {OSR $2$};
+\node[font=\scriptsize,green!50!black,anchor=south west] at (axis cs:2.2,0.27) {OSR $4$};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.7cm,width=0.43\linewidth,height=5.0cm,xlabel={OSR},ylabel={in-band reduction (dB)},
+  xmin=-0.3,xmax=4.4,ymin=-0.5,ymax=14,xtick={0,1,2,3,4},xticklabels={1,2,4,8,16},axis lines=left,grid=both,minor tick num=0,
+  title={\small lab versus $10\log_{10}\mathrm{OSR}$}]
+\addplot[thick,blue,domain=0:4] {3.0103*x};
+\addplot+[only marks,mark=*,mark size=1.8pt,red] coordinates {(0,0) (1,3.11) (2,6.26) (3,9.66) (4,12.74)};
+\end{axis}
+\end{tikzpicture}
+\caption{Left: the same total noise power spread over a wider range as $\fs$ grows, so the part inside the band $|f|\le B$, left of the dashed line, shrinks. Right: the measured in-band reduction (dots) against \cref{eq:adc-osr} (line).}
+\label{fig:adc-osr}
+\end{figure}
+
+\paragraph{Sanity checks.} At $\mathrm{OSR}=1$ nothing is gained, as the formula says ($10\log_{10}1=0$). At $\mathrm{OSR}=16$ the formula gives $12.04$ dB, the lab $12.74$ dB. The measured values exceed the formula by at most $0.7$ dB. The whiteness assumption is not exact for a three-tone input and the lab filter is not an ideal brick wall; I did not separate the two effects. The trend of about $3$ dB per doubling is clear. \emph{Agreed within $0.7$ dB.}
+
+\paragraph{A caution and a pointer.} Oversampling by $16$ acts like $2$ extra bits ($12.04/6.02=2.00$) only for white noise. A \emph{sigma-delta} converter feeds the quantisation error back so that the noise is pushed out of the band; this gives more than $3$ dB per doubling (for a first-order loop, $9$ dB per doubling, quoted without proof), but its analysis is outside this chapter.
+
+\begin{keyresult}
+For white quantisation noise, oversampling by OSR lowers the in-band noise by $10\log_{10}\mathrm{OSR}$ dB: half a bit per doubling of $\fs$.
+\end{keyresult}
+
+\section{Aperture Jitter}
+\label{sec:adc-jitter}
+
+\paragraph{The problem.} A faster input signal makes the sampling \emph{instant} more critical: if the clock edge is early or late, the sampler reads the wrong value. This is a noise source that does not depend on the number of bits.
+
+\paragraph{Terms.} \emph{Aperture jitter} is the random error $\delta_n$ in the instant of the $n$-th sample, with zero mean and root-mean-square value $\sigma_t$ (seconds). The \emph{effective number of bits} (ENOB) is the number of bits an ideal converter would need to give the measured SNR: $\mathrm{ENOB}=(\mathrm{SNR}_{\mathrm{dB}}-1.76)/6.02$.
+
+\paragraph{Derivation.} Let the input be $x(t)=A\sin(2\pi ft)$.
+\begin{enumerate}
+  \item The sample is taken at $t_n+\delta_n$ instead of $t_n$. For $\delta_n$ much smaller than $1/(2\pi f)$ the first-order Taylor expansion applies: $e_n=x(t_n+\delta_n)-x(t_n)\approx x'(t_n)\,\delta_n$.
+  \item $x'(t)=2\pi fA\cos(2\pi ft)$ has mean-square value $(2\pi fA)^2/2$. The jitter is independent of the signal, so $\Expect[e_n^2]=\Expect[x'^2]\,\sigma_t^2=(2\pi fA)^2\sigma_t^2/2$.
+  \item The signal power is $A^2/2$. Dividing,
+  \begin{equation}
+    \mathrm{SNR}_{\mathrm{jitter}}=\frac{A^2/2}{(2\pi fA)^2\sigma_t^2/2}=\frac{1}{(2\pi f\sigma_t)^2},\qquad
+    \mathrm{SNR}_{\mathrm{dB}}=-20\log_{10}(2\pi f\sigma_t).
+    \label{eq:adc-jitter}
+  \end{equation}
+\end{enumerate}
+The amplitude $A$ cancels: jitter noise grows with the signal, so no gain adjustment can help.
+
+\paragraph{Interpretation and a tiny example.} With $\sigma_t=10$ ps the lab gives (statistical, $200{,}000$ samples each):
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+$f$ (MHz) & measured (dB) & \cref{eq:adc-jitter} (dB) & ENOB\\
+\midrule
+$1$ & $84.03$ & $84.04$ & $13.67$\\
+$10$ & $64.04$ & $64.04$ & $10.34$\\
+$100$ & $44.05$ & $44.04$ & $7.02$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each decade in input frequency costs $20$ dB, i.e.\ $3.32$ bits. A $16$-bit converter with this clock is only a $7$-bit converter at $100$ MHz.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.7\linewidth,height=5.2cm,xlabel={input frequency (MHz)},ylabel={jitter-limited SNR (dB)},xmode=log,xmin=0.5,xmax=300,ymin=20,ymax=110,
+  axis lines=left,grid=both,minor tick num=0,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,blue,domain=0.5:300,samples=40] {-20*ln(2*pi*x*1e6*1e-12)/ln(10)};
+\addlegendentry{$\sigma_t=1$ ps}
+\addplot[thick,red,domain=0.5:300,samples=40] {-20*ln(2*pi*x*1e6*1e-11)/ln(10)};
+\addlegendentry{$\sigma_t=10$ ps}
+\addplot[thick,green!50!black,domain=0.5:300,samples=40] {-20*ln(2*pi*x*1e6*1e-10)/ln(10)};
+\addlegendentry{$\sigma_t=100$ ps}
+\addplot+[only marks,mark=*,mark size=1.8pt,black] coordinates {(1,84.03) (10,64.04) (100,44.05)};
+\end{axis}
+\end{tikzpicture}
+\caption{The jitter-limited SNR of \cref{eq:adc-jitter} for three clock qualities. The black dots are the lab runs with $\sigma_t=10$ ps.}
+\label{fig:adc-jitter}
+\end{figure}
+
+\paragraph{Sanity checks.} Limiting cases: as $\sigma_t\to0$ the SNR tends to infinity, and as $f\to0$ the input stops moving, the slope vanishes and the error with it. Second method: the lab simulates the jitter and measures the error directly, and agrees with the formula within $0.01$ dB. With $\sigma_t=1$ ps and the same frequencies the lab (as an exercise variant) gives $104.03$, $84.04$ and $64.05$ dB, each $20$ dB above the $10$ ps value. \emph{Agreed.}
+
+\paragraph{Combining noise sources.} Independent noise powers add. For a $12$-bit converter ($74.00$ dB from quantisation) with a $10$ MHz input and $10$ ps jitter ($64.04$ dB) the powers add as $10^{-7.400}+10^{-6.404}$, so $\mathrm{SNR}=-10\log_{10}(10^{-7.400}+10^{-6.404})=63.62$ dB, an ENOB of $10.28$ bits, not $12$. The weaker of the two limits dominates.
+
+\begin{keyresult}
+$\mathrm{SNR}_{\mathrm{jitter}}=-20\log_{10}(2\pi f\sigma_t)$ dB. It is independent of $b$ and falls $20$ dB per decade of input frequency; bits beyond the ENOB resolve nothing.
+\end{keyresult}
+
+\begin{commonmistake}
+Assuming a $b$-bit converter delivers $6.02b+1.76$ dB at every input frequency. That is its best case at low frequency. At high frequency the jitter, the sample-and-hold and the comparator noise set the ENOB, which may be several bits lower than $b$.
+\end{commonmistake}
+
+\section{Communication Use}
+\label{sec:adc-comm}
+
+The ADC appears twice in a link. At the transmitter it digitises the source (the sensor, the microphone) so that the source encoder of Chapter~1 has bits to work on. At a digital receiver it digitises the received waveform $r(t)$, and the later chapters of this volume (matched filtering and detection) operate on its samples. The needs differ: the source converter must resolve the message finely (many bits, modest speed), while the receiver converter works at high speed but on a signal buried in noise, where a few bits are enough once the noise level is known.
+
+\begin{techstatus}
+\textbf{Published standard.} ITU-T Recommendation G.711 specifies PCM of voice at $8000$ samples per second and $8$ bits per sample, $64$ kbit/s \citep{itug711}. Every telephone codec that meets it starts with the converter of \cref{fig:adc-chain}.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:adc-lab}
+
+The lab (i) runs a successive-approximation conversion and checks it against $\lfloor x/\Delta\rfloor$, (ii) measures the in-band quantisation noise of an oversampled converter after a digital low-pass filter, and (iii) simulates aperture jitter.
+
+\lstinputlisting[caption={SAR conversion, oversampling and jitter (\texttt{ch03\_analog\_to\_digital.py}).},label={lst:adc-lab}]{code/ch03_analog_to_digital.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+SAR, x = 0.7 V, b = 4, Vref = 1 V (LSB = 0.0625 V)
+  comparison 1: x >= 0.5000 V ? yes
+  comparison 2: x >= 0.7500 V ? no
+  comparison 3: x >= 0.6250 V ? yes
+  comparison 4: x >= 0.6875 V ? yes
+  code = 1011 = 11
+100000 random inputs, b = 10: SAR code differs from floor(x/LSB) in 0 cases; comparisons per conversion = 10
+
+b   LSB for 2 V range (V)   ideal SQNR 6.02b+1.76 (dB)
+8   0.007812                49.92
+10  0.001953                61.96
+12  0.000488                74.00
+16  0.000031                98.08
+
+Oversampling: signal band B = 1 (arbitrary units), 8-bit quantiser
+OSR   fs/B  total error power   in-band error power   reduction (dB)  10log10(OSR)
+1     2     4.822e-06           4.822e-06             0.00            0.00
+2     4     5.131e-06           2.510e-06             3.11            3.01
+4     8     5.144e-06           1.217e-06             6.26            6.02
+8     16    4.980e-06           5.389e-07             9.66            9.03
+16    32    5.143e-06           2.737e-07             12.74           12.04
+
+Aperture jitter: sine, rms jitter 10 ps, 200000 samples
+f_in (MHz)   SNR measured (dB)   theory -20log10(2 pi f sigma_t)  ENOB
+1            84.03               84.04                            13.67
+10           64.04               64.04                            10.34
+100          44.05               44.04                            7.02
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item An ADC is anti-alias filter, sample-and-hold, quantiser and encoder; $R_b=\fs b$.
+    \item The anti-aliasing filter must attenuate out-of-band signals by about the converter's dynamic range.
+    \item SAR needs $b$ comparisons and one comparator; flash needs $2^b-1$ comparators.
+    \item Oversampling by OSR lowers white quantisation noise in band by $10\log_{10}\mathrm{OSR}$ dB.
+    \item Aperture jitter limits the SNR to $-20\log_{10}(2\pi f\sigma_t)$, whatever $b$ is.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Name the four blocks of an ADC in order and say what the sample-and-hold does.
+
+\exercise[Warm-up] A $10$-bit converter has a $5$ V range. Find the LSB.
+
+\exercise[Calculation] How many comparators does a $10$-bit flash converter need, and how many comparisons does a SAR converter use?
+
+\exercise[Calculation] Trace a $4$-bit SAR conversion of $0.3$ V with $V_{\mathrm{ref}}=1$ V.
+
+\exercise[Calculation] An interferer as strong as a full-scale sine lies above $\fs/2$. What attenuation must the anti-aliasing filter give at its frequency for a $12$-bit converter?
+
+\exercise[Calculation] An $8$-bit converter oversamples by $64$. By how many dB does the in-band quantisation noise fall, and how many bits is that worth? (White noise.)
+
+\exercise[Calculation] A converter has $\sigma_t=2$ ps and a $5$ MHz input. Find the jitter-limited SNR and the ENOB.
+
+\exercise[Calculation] A $12$-bit converter has $\sigma_t=10$ ps and a $10$ MHz input. Find the combined SNR and the ENOB.
+
+\exercise[Concept] Why must a SAR converter be preceded by a sample-and-hold, and why does the jitter limit not depend on $b$?
+
+\exercise[Lab] Change \texttt{sigma\_t} in the lab to $1$ ps. Report the measured SNR at the three frequencies.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{3.2:} $5/2^{10}=4.883$ mV.
+
+\textbf{3.3:} $2^{10}-1=1023$ comparators; $10$ comparisons.
+
+\textbf{3.4:} Is $x\ge0.5$? no. $\ge0.25$? yes. $\ge0.375$? no. $\ge0.3125$? no. Code $0100=4$, and $\lfloor0.3/0.0625\rfloor=\lfloor4.8\rfloor=4$. \emph{Agreed.}
+
+\textbf{3.5:} The attenuation is about the converter's SQNR, $6.02\times12+1.76=74.00$ dB.
+
+\textbf{3.6:} $10\log_{10}64=18.06$ dB, which is $18.06/6.02=3.00$ bits: the $8$-bit converter behaves in band like an $11$-bit one (for white noise).
+
+\textbf{3.7:} $2\pi f\sigma_t=2\pi\times5\times10^6\times2\times10^{-12}=6.283\times10^{-5}$, so $\mathrm{SNR}=84.04$ dB and $\mathrm{ENOB}=(84.04-1.76)/6.02=13.67$. (The product $f\sigma_t$ equals that of the $1$ MHz, $10$ ps row of the table, so the answers agree with it.)
+
+\textbf{3.8:} $\mathrm{SNR}=63.62$ dB (see the text), $\mathrm{ENOB}=10.28$.
+
+\textbf{3.10:} A run gave $104.03$, $84.04$ and $64.05$ dB: $20$ dB more than with $10$ ps, as \cref{eq:adc-jitter} says (statistical agreement within $0.01$ dB).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Practical converter architectures, their specifications and their limits are covered in \citet{proakis2007} and \citet{haykin2001}. Oversampling and its use in converters are introduced in \citet{oppenheim2010}. The sampling theorem itself is in \citet{shannon1949}.

@@ -1,0 +1,381 @@
+\chapter{Source Information and Source Representation}
+\label{ch:source-information-and-source-representation}
+
+\begin{prerequisites}
+\Cref{ch:architecture-of-a-digital-communication-system} (the source encoder and the rates $R_b$, $R_s$). Chapter~\ref{ch:probability-intro} and Chapter~\ref{ch:expectation-variance} of Volume~2 (probability and expectation), Chapter~\ref{ch:logarithms-decibels} of Volume~2 (logarithms), Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3 (capacity, quoted).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Compute the self-information of an event and the entropy of a discrete source.
+    \item Prove $0\le H\le\log_2M$ and say when each bound is reached.
+    \item State the Kraft inequality, prove $L\ge H$ for prefix codes and $L<H+1$ for Shannon codes.
+    \item Build a Huffman code by hand and by program, and compute its efficiency.
+    \item Explain why coding blocks of symbols approaches the entropy, and why compressed data are fragile.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Information: How Surprising Is a Message?}
+\label{sec:src-info}
+
+\paragraph{The problem.} Chapter~1 sent bits over a link, but where do the bits come from, and how many are really needed? A plant sends ``normal'' most of the time and ``fire'' almost never. Spending the same number of bits on both is wasteful. To count bits fairly we need a measure of how much a message tells us.
+
+\paragraph{Terms.} A \emph{discrete source} emits one symbol at a time from an alphabet of $M$ symbols, symbol $i$ with probability $p_i$ (so $\sum_ip_i=1$). A \emph{memoryless} source draws each symbol independently of the earlier ones. The \emph{self-information} $I(x)$ of an outcome $x$ of probability $p$ is the surprise it carries, in bits.
+
+\paragraph{Derivation.} We ask for three properties. (i) A certain event carries no surprise, $I(1)=0$, and a rarer event carries more: $I(p)$ falls as $p$ rises. (ii) For two independent events the surprises add, because learning one tells nothing about the other: $I(pq)=I(p)+I(q)$. (iii) $I$ is continuous in $p$. Then:
+\begin{enumerate}
+  \item Repeating (ii) gives $I(p^n)=nI(p)$ for any whole number $n$.
+  \item Take $p=\tfrac12$ and write $c=I(\tfrac12)>0$. Then $I(2^{-n})=nc$.
+  \item A general probability is $p=2^{-t}$ with $t=-\log_2p$. By continuity the relation $I(2^{-t})=tc$ holds for every real $t$ (quoted: the step from whole $t$ to real $t$ uses continuity and monotonicity).
+  \item The constant $c$ fixes the unit. Choosing $c=1$ makes one fair coin toss ($p=\tfrac12$) carry $1$ \emph{bit}. Therefore
+  \begin{equation}
+    I(x)=-\log_2p(x)\ \text{bit}.
+    \label{eq:src-info}
+  \end{equation}
+\end{enumerate}
+
+\paragraph{Interpretation and a tiny example.} A rare symbol is expensive to describe, a common one is cheap. The alarm source of the lab has six states. Equation~\eqref{eq:src-info} gives, from the lab:
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+state & $p$ & $I=-\log_2p$ (bit)\\
+\midrule
+normal & $0.55$ & $0.8625$\\
+low flow & $0.20$ & $2.3219$\\
+high temp & $0.12$ & $3.0589$\\
+high press & $0.07$ & $3.8365$\\
+trip & $0.04$ & $4.6439$\\
+fire & $0.02$ & $5.6439$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Sanity checks.} A fair coin gives $-\log_2\tfrac12=1$ bit; a certain event gives $-\log_21=0$. Additivity: the pair ``low flow, then high temp'' has probability $0.20\times0.12=0.024$ and $-\log_20.024=5.3808$, while $2.3219+3.0589=5.3808$. \emph{Agreed.}
+
+\begin{keyresult}
+$I(x)=-\log_2p(x)$ bit. Rare outcomes carry more information, and the information of independent outcomes adds.
+\end{keyresult}
+
+\section{Entropy: Average Information}
+\label{sec:src-entropy}
+
+\paragraph{The problem.} The channel does not care about one symbol but about the long-run bit rate, so we need the \emph{average} information per symbol. The average is the \emph{entropy}.
+
+\paragraph{Terms.} The \emph{entropy} of a source is the average self-information, $H=\sum_ip_iI(x_i)$, in bit per symbol. By convention $0\log_20=0$.
+
+\paragraph{Formula and a bound.}
+\begin{equation}
+  H=-\sum_{i=1}^{M}p_i\log_2p_i.
+  \label{eq:src-entropy}
+\end{equation}
+Clearly $H\ge0$, because every term $-p_i\log_2p_i\ge0$ when $0\le p_i\le1$. The upper bound needs one inequality: for $x>0$,
+\begin{equation}
+  \ln x\le x-1,\quad\text{with equality only at }x=1.
+  \label{eq:src-lnineq}
+\end{equation}
+\emph{Proof of \cref{eq:src-lnineq}.} Let $f(x)=x-1-\ln x$. Then $f'(x)=1-1/x$ is zero only at $x=1$, and $f''(x)=1/x^2>0$, so $x=1$ is the minimum, and $f(1)=0$. Hence $f(x)\ge0$.
+
+\paragraph{Derivation of $H\le\log_2M$.}
+\begin{enumerate}
+  \item Write $\log_2M=\sum_ip_i\log_2M$ (since $\sum p_i=1$) and subtract: $H-\log_2M=\sum_{i}p_i\log_2\dfrac{1}{Mp_i}$, summed over the $K\le M$ symbols with $p_i>0$.
+  \item Change the logarithm base: $\log_2y=\ln y/\ln2$. So $H-\log_2M=\dfrac{1}{\ln2}\sum_ip_i\ln\dfrac{1}{Mp_i}$.
+  \item Apply \cref{eq:src-lnineq} with $x=1/(Mp_i)$: $\ln\dfrac{1}{Mp_i}\le\dfrac{1}{Mp_i}-1$.
+  \item Multiply by $p_i\ge0$ and add: $\sum_ip_i\ln\dfrac{1}{Mp_i}\le\sum_i\dfrac1M-\sum_ip_i=\dfrac KM-1\le0$, because $K\le M$.
+  \item So $H-\log_2M\le0$. Equality needs $K=M$ and $x=1$ for every $i$, i.e.\ $p_i=1/M$ for all $i$.
+\end{enumerate}
+Therefore
+\begin{equation}
+  0\le H\le\log_2M,
+  \label{eq:src-hbound}
+\end{equation}
+with $H=\log_2M$ only for equal probabilities, and $H=0$ only when one symbol is certain.
+
+\paragraph{Interpretation and a tiny example.} Entropy is largest when the source is hardest to predict. For two symbols, $H_b(p)=-p\log_2p-(1-p)\log_2(1-p)$ peaks at $p=\tfrac12$ (\cref{fig:src-hb}). The lab gives $H_b=1.0000,\ 0.7219,\ 0.4690,\ 0.2864,\ 0.0808$ for $p=0.5,\ 0.2,\ 0.1,\ 0.05,\ 0.01$. The alarm source has $H=1.8730$ bit/symbol, against $\log_26=2.5850$ for six equally likely states.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.62\linewidth,height=5.2cm,xlabel={$p$},ylabel={$H_b(p)$ (bit)},xmin=0,xmax=1,ymin=0,ymax=1.1,
+  axis lines=left,grid=both,minor tick num=0,samples=120,domain=0.0005:0.9995]
+\addplot[thick,blue] {-(x*ln(x)+(1-x)*ln(1-x))/ln(2)};
+\addplot+[only marks,mark=*,mark size=1.8pt,red] coordinates {(0.5,1.0000) (0.2,0.7219) (0.1,0.4690) (0.05,0.2864) (0.01,0.0808)};
+\end{axis}
+\end{tikzpicture}
+\caption{The binary entropy function. The dots are the lab values; the maximum of $1$ bit is at $p=\tfrac12$.}
+\label{fig:src-hb}
+\end{figure}
+
+\paragraph{Sanity checks.} Limiting cases agree with \cref{eq:src-hbound}: $p=\tfrac12$ gives $1=\log_22$ and $p\to0$ gives $H_b\to0$ (the lab value $0.0808$ at $p=0.01$ is already small). Second method for the alarm source: add the products $p_iI_i$ from the table above: $0.55\times0.8625+0.20\times2.3219+0.12\times3.0589+0.07\times3.8365+0.04\times4.6439+0.02\times5.6439=1.8730$, the lab value. \emph{Agreed.}
+
+\begin{keyresult}
+$H=-\sum p_i\log_2p_i$ and $0\le H\le\log_2M$. Entropy is the least average number of bits per symbol that a lossless code can use (shown for prefix codes in the next section).
+\end{keyresult}
+
+\begin{chemlens}
+The Gibbs entropy of a system whose microstates have probabilities $p_i$ is $S=-k_B\sum_ip_i\ln p_i$: the same shape as \cref{eq:src-entropy}, with $k_B\ln$ in place of $\log_2$. The analogy is useful for the maximum: equal probabilities give the most entropy in both. \emph{Where it fails:} Shannon entropy belongs to a \emph{model} of the source (the probabilities we assign) and is measured in bits; thermodynamic entropy belongs to a physical state and carries units of J/K. Two observers with different models give the same message different entropies. Nothing here says anything about heat.
+\end{chemlens}
+
+\section{Source Codes and the Prefix Condition}
+\label{sec:src-codes}
+
+\paragraph{The problem.} Entropy is a number; a transmitter needs actual codewords. The simplest code gives every symbol the same number of bits. For the six alarm states that is $\lceil\log_26\rceil=3$ bits, against an entropy of $1.8730$: about $1.13$ bit per symbol is wasted. Can we do better by giving short codewords to likely symbols?
+
+\paragraph{Terms.} A \emph{codeword} is the bit string for one symbol; the \emph{code} is the table. The \emph{average length} is $L=\sum_ip_il_i$ for codeword lengths $l_i$. A \emph{prefix code} has no codeword that is the beginning of another, so the receiver can cut the stream into codewords as the bits arrive, with no separators.
+
+\paragraph{The Kraft inequality.} Lengths of a prefix code satisfy
+\begin{equation}
+  \sum_{i=1}^{M}2^{-l_i}\le1.
+  \label{eq:src-kraft}
+\end{equation}
+\emph{Derivation.} Let $l_{\max}$ be the longest length and draw the full binary tree of depth $l_{\max}$, with $2^{l_{\max}}$ leaves. A codeword of length $l_i$ sits at a node of depth $l_i$, and that node has $2^{l_{\max}-l_i}$ leaves below it. In a prefix code no codeword node lies below another, so these groups of leaves do not overlap. Hence $\sum_i2^{l_{\max}-l_i}\le2^{l_{\max}}$, and dividing by $2^{l_{\max}}$ gives \cref{eq:src-kraft}. (The converse, that lengths obeying \cref{eq:src-kraft} can always be realised by a prefix code, is quoted without proof.)
+
+\paragraph{Derivation of $L\ge H$.}
+\begin{enumerate}
+  \item $L-H=\sum_ip_il_i+\sum_ip_i\log_2p_i=\sum_ip_i\log_2\dfrac{p_i}{2^{-l_i}}$, since $l_i=-\log_22^{-l_i}$.
+  \item Put $q_i=2^{-l_i}$ and use $\log_2y=\ln y/\ln2$: $L-H=\dfrac1{\ln2}\sum_ip_i\ln\dfrac{p_i}{q_i}$.
+  \item From \cref{eq:src-lnineq} with $x=q_i/p_i$: $\ln\dfrac{q_i}{p_i}\le\dfrac{q_i}{p_i}-1$, so $\ln\dfrac{p_i}{q_i}\ge1-\dfrac{q_i}{p_i}$.
+  \item Multiply by $p_i$ and add: $\sum_ip_i\ln\dfrac{p_i}{q_i}\ge\sum_ip_i-\sum_iq_i=1-\sum_iq_i\ge0$ by \cref{eq:src-kraft}.
+\end{enumerate}
+So $L\ge H$, with equality only when $q_i=p_i$: every probability is a power of $\tfrac12$.
+
+\paragraph{Derivation of $L<H+1$ (Shannon lengths).}
+\begin{enumerate}
+  \item Choose $l_i=\lceil-\log_2p_i\rceil$, the next whole number above the self-information.
+  \item Then $2^{-l_i}\le p_i$, so $\sum_i2^{-l_i}\le\sum_ip_i=1$: the Kraft inequality holds and such a prefix code exists.
+  \item Also $l_i<-\log_2p_i+1$. Multiplying by $p_i$ and adding gives $L<H+1$.
+\end{enumerate}
+The lab: Shannon lengths $1,3,4,4,5,6$ have Kraft sum $0.7969$ and average length $2.2300$, between $H=1.8730$ and $H+1=2.8730$. \emph{Agreed.}
+
+\paragraph{Huffman's algorithm.} \citet{huffman1952} gave a recipe that produces a prefix code of the \emph{smallest possible} average length (quoted without proof). Repeat: (1) take the two least likely symbols, (2) join them into one node whose probability is the sum, giving one of the two branches a $0$ and the other a $1$, until one node remains. For the alarm source the merges are $(0.04,0.02)\to0.06$, then $(0.07,0.06)\to0.13$, then $(0.12,0.13)\to0.25$, then $(0.20,0.25)\to0.45$, then $(0.55,0.45)\to1.00$. \Cref{fig:src-tree} shows the tree and the lab's code.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  nd/.style={circle,fill=blue!50!black,inner sep=1.4pt},
+  lf/.style={circle,fill=green!50!black,inner sep=1.8pt}]
+\node[nd] (r) at (0,0) {};
+\node[lf] (a) at (1.6,1.5) {};
+\node[nd] (b) at (1.6,-0.5) {};
+\node[lf] (c) at (3.2,0.5) {};
+\node[nd] (d) at (3.2,-1.4) {};
+\node[lf] (e) at (4.8,-0.5) {};
+\node[nd] (f) at (4.8,-2.3) {};
+\node[lf] (g) at (6.4,-1.4) {};
+\node[nd] (h) at (6.4,-3.2) {};
+\node[lf] (i) at (8.0,-2.6) {};
+\node[lf] (j) at (8.0,-3.8) {};
+\draw (r) -- node[lab,above]{1} (a);
+\draw (r) -- node[lab,below left]{0} (b);
+\draw (b) -- node[lab,above]{0} (c);
+\draw (b) -- node[lab,below left]{1} (d);
+\draw (d) -- node[lab,above]{0} (e);
+\draw (d) -- node[lab,below left]{1} (f);
+\draw (f) -- node[lab,above]{1} (g);
+\draw (f) -- node[lab,below left]{0} (h);
+\draw (h) -- node[lab,above]{0} (i);
+\draw (h) -- node[lab,below]{1} (j);
+\node[font=\scriptsize,anchor=west] at (a.east) {normal $(0.55)$: \texttt{1}};
+\node[font=\scriptsize,anchor=west] at (c.east) {low flow $(0.20)$: \texttt{00}};
+\node[font=\scriptsize,anchor=west] at (e.east) {high temp $(0.12)$: \texttt{010}};
+\node[font=\scriptsize,anchor=west] at (g.east) {high press $(0.07)$: \texttt{0111}};
+\node[font=\scriptsize,anchor=west] at (i.east) {fire $(0.02)$: \texttt{01100}};
+\node[font=\scriptsize,anchor=west] at (j.east) {trip $(0.04)$: \texttt{01101}};
+\end{tikzpicture}
+\caption{The Huffman tree of the alarm source. Each leaf is a codeword, read from the root along the branch labels. No leaf lies below another, so the code is a prefix code.}
+\label{fig:src-tree}
+\end{figure}
+
+\paragraph{Interpretation and a tiny example.} The code has lengths $1,2,3,4,5,5$ and
+\[
+  L=0.55\times1+0.20\times2+0.12\times3+0.07\times4+0.04\times5+0.02\times5=1.8900\ \text{bit/symbol.}
+\]
+Compared with the $3$-bit fixed-length code that is a saving of $37\,\%$, and it is only $0.017$ bit above the entropy: \emph{efficiency} $H/L=0.9910$. In the lab, $200{,}000$ random alarm symbols became $377{,}469$ bits, i.e.\ $1.8873$ bit/symbol, against the theoretical $1.8900$ (statistical agreement; the fixed-length code would need $600{,}000$ bits). The decoder returned the original stream exactly.
+
+\paragraph{Sanity checks.} The Kraft sum of the Huffman lengths is $2^{-1}+2^{-2}+2^{-3}+2^{-4}+2^{-5}+2^{-5}=1.0000$: the tree is full, no leaf is wasted. The bounds $H\le L<H+1$ hold ($1.8730\le1.8900<2.8730$). \emph{Agreed.}
+
+\begin{keyresult}
+For a prefix code $H\le L$; the Shannon code has $L<H+1$; the Huffman code has the smallest $L$ of all prefix codes, so $H\le L_{\mathrm{Huffman}}<H+1$.
+\end{keyresult}
+
+\section{Coding Blocks of Symbols}
+\label{sec:src-ext}
+
+\paragraph{The problem.} The bound $L<H+1$ allows up to one wasted bit per symbol. For a skewed binary source that is a disaster. Let $P(1)=0.1$: $H=0.4690$ bit, but any code for two symbols needs at least one bit per symbol, an efficiency of $47\,\%$.
+
+\paragraph{Terms.} The \emph{$n$-th extension} of a source treats $n$ successive symbols as one super-symbol from an alphabet of $M^n$ symbols.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item For a memoryless source the probability of a block is the product of its symbol probabilities, $p(x_1\ldots x_n)=p(x_1)\cdots p(x_n)$.
+  \item Its self-information is $-\log_2p(x_1\ldots x_n)=\sum_{k=1}^{n}-\log_2p(x_k)$, so the entropy of the block is the average of this sum: $H_n=nH$.
+  \item Apply $L_n<H_n+1$ to the extension: $L_n<nH+1$, where $L_n$ is the average length per \emph{block}.
+  \item Divide by $n$:
+  \begin{equation}
+    H\le\frac{L_n}{n}<H+\frac1n.
+    \label{eq:src-ext}
+  \end{equation}
+\end{enumerate}
+The waste per symbol is spread over $n$ symbols, so it shrinks as $1/n$.
+
+\paragraph{Interpretation and a tiny example.} Huffman codes for $n=1,2,3,4,6$ symbols of the source with $P(1)=0.1$ give (lab):
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+$n$ & $L_n/n$ & $H+1/n$ & efficiency $H/(L_n/n)$\\
+\midrule
+$1$ & $1.0000$ & $1.4690$ & $0.4690$\\
+$2$ & $0.6450$ & $0.9690$ & $0.7271$\\
+$3$ & $0.5327$ & $0.8023$ & $0.8805$\\
+$4$ & $0.4926$ & $0.7190$ & $0.9522$\\
+$6$ & $0.4702$ & $0.6357$ & $0.9975$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.7\linewidth,height=5.2cm,xlabel={block length $n$},ylabel={bit per symbol},xmin=0.5,xmax=6.5,ymin=0.4,ymax=1.05,
+  axis lines=left,grid=both,minor tick num=0,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,blue,mark=*,mark size=1.8pt] coordinates {(1,1.0000) (2,0.6450) (3,0.5327) (4,0.4926) (6,0.4702)};
+\addlegendentry{$L_n/n$ (lab)}
+\addplot[thick,red,dashed,domain=1:6,samples=40] {0.4690+1/x};
+\addlegendentry{$H+1/n$}
+\addplot[gray,dotted,thick,domain=0.5:6.5] {0.4690};
+\addlegendentry{$H=0.4690$}
+\end{axis}
+\end{tikzpicture}
+\caption{Bits per symbol of the Huffman code for blocks of $n$ symbols of the source with $P(1)=0.1$. The measured curve lies between the entropy and the bound $H+1/n$ of \cref{eq:src-ext}.}
+\label{fig:src-ext}
+\end{figure}
+
+\paragraph{Sanity checks.} Every value lies between $H=0.4690$ and $H+1/n$, as \cref{eq:src-ext} demands, and $L_n/n$ falls toward $H$. The price is a code table with $2^n$ entries and a delay of $n$ symbols. For a source that is \emph{not} memoryless the same idea needs the dependence between symbols, which this chapter does not treat. \emph{Agreed.}
+
+\begin{keyresult}
+Coding $n$ symbols at a time brings the rate within $1/n$ bit of the entropy: $H\le L_n/n<H+1/n$.
+\end{keyresult}
+
+\section{Source Representation: From a Physical Message to Bits}
+\label{sec:src-repr}
+
+\paragraph{Where the sources come from.} Two kinds of source meet the encoder. A \emph{discrete} source (alarm states, characters, a file) already has symbols, and the codes above apply directly. An \emph{analog} source (a temperature, a voice) must first be sampled and quantised (Chapters~3 and~4), which gives $b$ bits per sample at $f_s$ samples per second and a bit rate $R_b=f_sb$ (Chapter~1). Those bits are not yet compact. The samples are correlated, which the predictive coding of Chapter~6 exploits, and their values are unevenly spread, which the non-uniform quantisers of Chapters~4 and~5 exploit.
+
+\paragraph{Why it matters for the link.} For a source emitting $10$ alarm symbols per second the lab numbers give $30$ bit/s with the fixed code, $18.9$ bit/s with Huffman and a floor of $18.73$ bit/s. At fixed $E_b$ the power is $P=E_bR_b$ (Chapter~1), so Huffman coding cuts the bit rate, and with it the transmitted power, by $37\,\%$, which is $10\log_{10}(1.89/3)=-2.01$ dB. A reliable link needs the source rate not to exceed the channel capacity (quoted without proof from \citet{shannon1948}; the capacity formula was introduced in Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3 and is developed in Chapter~42).
+
+\paragraph{The fragility of compressed data.} A fixed-length code localises a bit error: one flipped bit damages one codeword. A variable-length code can lose its place. In the lab a single bit of the Huffman stream was flipped $2000$ times; the decoder needed on average $4.41$ symbols (at most $23$) before it was cutting the stream at the right places again. Removing redundancy removes the protection it gave. Protecting the compressed stream with error-control coding is a separate subject, not treated in this volume.
+
+\begin{commonmistake}
+Believing that entropy depends on the \emph{symbols} rather than their \emph{probabilities}. A source of six symbols can have $H$ anywhere from $0$ to $2.585$ bit. Also, entropy is a property of the source model, not of one message: the codeword for ``fire'' is $5$ bits long but the \emph{average} is $1.89$ bits.
+\end{commonmistake}
+
+\section{A Short Computer Lab}
+\label{sec:src-lab}
+
+The lab computes the self-information and entropy of the alarm source, builds Shannon and Huffman codes (with the heap from the standard library), encodes and decodes a random stream, evaluates block codes of a skewed binary source and measures the effect of one flipped bit.
+
+\lstinputlisting[caption={Entropy, Huffman coding and block codes (\texttt{ch02\_source\_information.py}).},label={lst:src-lab}]{code/ch02_source_information.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+sum of probabilities = 1.00
+state        p      I = -log2 p (bit)
+normal       0.55   0.8625
+low flow     0.20   2.3219
+high temp    0.12   3.0589
+high press   0.07   3.8365
+trip         0.04   4.6439
+fire         0.02   5.6439
+entropy H = 1.8730 bit/symbol; log2 M = 2.5850; fixed length = 3 bits
+
+Shannon lengths ceil(-log2 p): [1, 3, 4, 4, 5, 6]  Kraft sum = 0.7969  average = 2.2300
+Huffman code:
+  normal       1
+  low flow     00
+  high temp    010
+  high press   0111
+  trip         01101
+  fire         01100
+Huffman lengths [1, 2, 3, 4, 5, 5]  Kraft sum = 1.0000
+average length L = 1.8900; H = 1.8730; efficiency H/L = 0.9910; H <= L < H+1: True
+
+200000 symbols -> 377469 bits: 1.8873 bit/symbol (statistical, theory 1.8900)
+round trip exact: True ; fixed length would use 600000 bits
+
+binary entropy Hb(p):
+  p = 0.50  Hb = 1.0000
+  p = 0.20  Hb = 0.7219
+  p = 0.10  Hb = 0.4690
+  p = 0.05  Hb = 0.2864
+  p = 0.01  Hb = 0.0808
+
+source P(1) = 0.1, H = 0.4690 bit/symbol
+n  L_n/n    H + 1/n   efficiency H/(L_n/n)
+1  1.0000   1.4690    0.4690
+2  0.6450   0.9690    0.7271
+3  0.5327   0.8023    0.8805
+4  0.4926   0.7190    0.9522
+6  0.4702   0.6357    0.9975
+
+single bit flip in the Huffman stream, 2000 trials:
+  symbols decoded before the parse is back in step: mean 4.41, maximum 23
+  fixed 3-bit code: one codeword is damaged, the decoder is never lost
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $I=-\log_2p$ and $H=-\sum p_i\log_2p_i$, with $0\le H\le\log_2M$.
+    \item A prefix code has $\sum2^{-l_i}\le1$ and $L\ge H$; Shannon lengths give $L<H+1$; Huffman is the best prefix code.
+    \item Coding $n$ symbols at a time gives $L_n/n<H+1/n$.
+    \item Source coding lowers $R_b$ and so the power: Huffman saved $2.01$ dB for the alarm source.
+    \item Compressed data are fragile: one bit error can scramble several symbols.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find the self-information of an event of probability $\tfrac18$ and of one of probability $0.9$.
+
+\exercise[Warm-up] What is the entropy of one throw of a fair die?
+
+\exercise[Calculation] A source has $p=(\tfrac12,\tfrac14,\tfrac18,\tfrac18)$. Find $H$, a Huffman code and its average length.
+
+\exercise[Calculation] A source has $p=(0.5,0.3,0.2)$. Find $H$, the Huffman average length and the efficiency.
+
+\exercise[Calculation] Do prefix codes exist with lengths $(1,2,3,3)$? With lengths $(1,1,2)$? Use \cref{eq:src-kraft}.
+
+\exercise[Concept] Explain, using the Kraft inequality and \cref{eq:src-lnineq}, why no prefix code can have an average length below the entropy.
+
+\exercise[Calculation] A binary source has $P(1)=0.05$. Find $H$, and the Huffman average length per source symbol for $n=1$ and $n=2$.
+
+\exercise[Calculation] The alarm source emits $10$ symbols per second. Find the bit rate with the fixed code, the Huffman code and the entropy limit.
+
+\exercise[Lab] Change the probabilities to six equal values $1/6$. Report the Huffman lengths, $L$ and $H$.
+
+\exercise[Lab] Run the lab's last test. What do the mean and the maximum of ``symbols decoded before the parse is back in step'' tell you about Huffman codes in a noisy channel?
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{2.1:} $-\log_2\tfrac18=3$ bit; $-\log_20.9=0.152$ bit.
+
+\textbf{2.2:} $\log_26=2.585$ bit.
+
+\textbf{2.3:} $H=\tfrac12(1)+\tfrac14(2)+\tfrac18(3)+\tfrac18(3)=1.75$ bit. Huffman lengths $1,2,3,3$ (for example $0$, $10$, $110$, $111$) give $L=1.75$: efficiency $1$, because all probabilities are powers of $\tfrac12$.
+
+\textbf{2.4:} $H=1.4855$ bit. Merging $0.3+0.2=0.5$ and then $0.5+0.5$ gives lengths $1,2,2$, $L=1.5$, efficiency $1.4855/1.5=0.9903$.
+
+\textbf{2.5:} $(1,2,3,3)$: $\tfrac12+\tfrac14+\tfrac18+\tfrac18=1$, so yes (and the tree is full). $(1,1,2)$: $\tfrac12+\tfrac12+\tfrac14=1.25>1$, so no.
+
+\textbf{2.7:} $H=0.2864$ bit. For $n=1$, $L=1$ bit/symbol. For $n=2$ the block probabilities are $0.9025,\ 0.0475,\ 0.0475,\ 0.0025$; Huffman lengths $1,2,3,3$ give $L_2=1.1475$ and $L_2/2=0.5738$ bit/symbol, efficiency $0.4992$, still above $H$ and below $H+\tfrac12=0.7864$. \emph{Agreed.}
+
+\textbf{2.8:} $30$, $18.9$ and $18.73$ bit/s.
+
+\textbf{2.9:} Lengths $2,2,3,3,3,3$, $L=2.6667$, $H=2.5850$ ($\tfrac16$ is not a power of $\tfrac12$, so $L>H$).
+
+\textbf{2.10:} Mean $4.41$, maximum $23$: after an error the decoder is typically wrong for a few symbols, occasionally for many. The numbers may differ slightly on another Python version.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Entropy and source coding are developed in \citet{shannon1948} and, with full proofs, in \citet{cover2006}. Huffman's algorithm is in \citet{huffman1952}. The coding of analog sources, which this chapter only mentions, is treated in \citet{proakis2007}.

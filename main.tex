@@ -1,14 +1,48 @@
-\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
+\documentclass[11pt,a4paper,twoside,openright]{book}
 
-\title{DC Vol 4}
-\author{Kumar S}
-\date{December 2026}
+% =====================================================================
+% Digital Communication: From First Principles to 6G
+% Volume 4: Digital Communication: From Baseband to Detection
+%
+% Overleaf: main document is main.tex (compiler: pdfLaTeX).
+% Locally:  latexmk -pdf main.tex     (or: make)
+% Chapter list: chapters/chapters.tex
+% Packages, boxes, notation macros: preamble.tex
+% =====================================================================
+
+% ---- Volume settings (must come before the preamble) ----
+\newcommand{\dcvolnum}{4}
+\newcommand{\dcvoltitle}{Digital Communication}
+\newcommand{\dcvolsubtitle}{From Baseband to Detection}
+
+\input{preamble}
+
+% Volume 2 and Volume 3 chapter/section/equation numbers for \ref
+% (see tools/vol2labels.py and tools/vol3labels.py)
+\AtBeginDocument{\input{frontmatter/vol2labels}\input{frontmatter/vol3labels}}
 
 \begin{document}
 
-\maketitle
+\frontmatter
+\input{frontmatter/titlepage}
+\input{frontmatter/preface}
+\input{frontmatter/notation}
+\tableofcontents
+\listoffigures
+\listoftables
 
-\section{Introduction}
+\mainmatter
+\input{chapters/chapters}
+
+\backmatter
+% Appendices: add files under appendices/ and \input them here.
+
+% ---- References ----
+\renewcommand{\bibsection}{%
+  \chapter*{References}%
+  \addcontentsline{toc}{chapter}{References}%
+  \markboth{References}{References}}
+\bibliographystyle{plainnat}
+\bibliography{references/references}
 
 \end{document}

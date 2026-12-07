@@ -1,0 +1,41 @@
+\chapter*{Notation Register}
+\addcontentsline{toc}{chapter}{Notation Register}
+\markboth{Notation Register}{Notation Register}
+
+A symbol keeps one meaning throughout the book. The macros are defined in
+the shared preamble file; new symbols are added there and in this table
+when they first appear. The earlier volumes' registers remain valid. This
+register lists the Volume~3 symbols that Volume~4 uses most, and then the rows that Volume~4
+adds. ``Vol.\,3, Ch.\,6'' means Volume~3, Chapter~6.
+
+\begingroup\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.5\textwidth} >{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
+\toprule
+Symbol & Meaning & First used \\
+\midrule
+\endhead
+$x[n]$ & discrete-time signal, defined at integer $n$ only (round brackets $x(t)$ mean continuous time) & Vol.\,3, Ch.\,2 \\
+$r(t),\ s(t),\ n(t)$ & received signal, transmitted signal and noise, $r(t)=s(t)+n(t)$ & Vol.\,3, Ch.\,1 \\
+$\fs,\ \Ts$ & sampling rate and sampling interval, $x[n]=x(n\Ts)$ & Vol.\,3, Ch.\,2 \\
+$L,\ \hat{x},\ e$ & quantiser levels $2^{b}$; quantised value; quantisation error $\hat{x}-x$ & Vol.\,3, Ch.\,3 \\
+$a_k,\ p(t),\ T$ & symbol, pulse shape and symbol interval in $s(t)=\sum_ka_kp(t-kT)$ & Vol.\,3, Ch.\,3 \\
+$\Ex,\ \Px,\ \Eb$ & energy and average power of $x$ (normalised to $1\ \Omega$); energy per bit & Vol.\,3, Ch.\,6 \\
+$\rect,\ \tri,\ \sinc$ & rectangular, triangular and normalised sinc pulses, $\sinc(x)=\sin\pi x/(\pi x)$ & Vol.\,3, Ch.\,7 \\
+$h(t),\ H(f)$ & impulse response and frequency response of an LTI system & Vol.\,3, Ch.\,15, 17 \\
+$X(f)$ & Fourier transform of $x(t)$ & Vol.\,3, Ch.\,19 \\
+$Q(x)$ & Gaussian tail probability $\Prob(Z>x)$ & Vol.\,2, Ch.\,19 \\
+\midrule
+$\Tb,\ \Rb,\ \Rs$ & bit period, bit rate (bit/s) and symbol rate (baud); $\Rb=1/\Tb$ & Vol.\,4, Ch.\,1 \\
+$\Es$ & energy per symbol & Vol.\,4, Ch.\,1 \\
+$\No$ & one-sided noise power spectral density, W/Hz; the two-sided density is $\No/2$ & Vol.\,4, Ch.\,1 \\
+$\Pe$ & probability of error & Vol.\,4, Ch.\,1 \\
+$\Ent(X)$ & entropy of a source in bit/symbol, $-\sum p_i\log_2p_i$ (defined afresh in Chapter~2) & Vol.\,4, Ch.\,2 \\
+$\SQNR$ & signal-to-quantisation-noise ratio & Vol.\,4, Ch.\,4 \\
+$\mathrm{OSR},\ \sigma_t$ & oversampling ratio $\fs/(2B)$; rms aperture jitter, in s & Vol.\,4, Ch.\,3 \\
+$\kappa$ & quantiser loading factor, $x_{\max}/\sigma$ & Vol.\,4, Ch.\,4 \\
+$d,\ c_k$ & duty ratio $\tau/\Ts$ of natural sampling and the weights $d\,\sinc(kd)$ of the spectral copies & Vol.\,4, Ch.\,4 \\
+$\mu$ & compression parameter of the $\mu$-law compander, $\mu=255$ & Vol.\,4, Ch.\,5 \\
+$G_p,\ a,\ \delta$ & prediction gain $1/(1-\rho^2)$; predictor coefficient; delta-modulation step & Vol.\,4, Ch.\,6 \\
+\bottomrule
+\end{longtable}
+\endgroup

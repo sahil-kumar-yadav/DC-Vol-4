@@ -1,0 +1,284 @@
+\chapter{Architecture of a Digital Communication System}
+\label{ch:architecture-of-a-digital-communication-system}
+
+\begin{prerequisites}
+Chapter~\ref{ch:analog-and-digital-waveforms} of Volume~3 (analog and digital waveforms, the model $s(t)=\sum_ka_kp(t-kT)$), Chapter~\ref{ch:white-noise-and-gaussian-noise} (white noise, the density $N_0$), Chapter~\ref{ch:additive-white-gaussian-noise-channel} (the AWGN channel, $E_b/N_0$, the BPSK error rate), Chapter~\ref{ch:logarithms-decibels} of Volume~2 (decibels).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Name the blocks of a digital link from source to sink and say what signal passes between them.
+    \item Derive $R_b=R_s\log_2M$ and $E_s=E_b\log_2M$ and use them to size a link.
+    \item Derive $\mathrm{SNR}=(E_b/N_0)(R_b/B)$ and convert between SNR and $E_b/N_0$ in decibels.
+    \item Read a BER curve and explain why the error-rate target of a link is set by the source it carries.
+    \item Run a complete source-to-sink simulation and interpret its bit error rate and reconstruction quality.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{The Chain from Source to Sink}
+\label{sec:arc-chain}
+
+\paragraph{The problem.} A pressure transmitter in a remote tank farm must report its readings to a control room kilometres away, over a noisy channel, using limited transmit power and a limited slice of spectrum. No single device does that. The job is split into blocks, each with one task, so that each can be designed, tested and improved on its own.
+
+\paragraph{Terms.} The \emph{source} produces the message (a sensor voltage, speech, a file). The \emph{source encoder} turns it into a stream of bits and removes bits that carry no information. The \emph{channel encoder} adds structured redundancy so that errors can be found and corrected. The \emph{modulator} turns bits into a waveform $s(t)$ suited to the channel. The \emph{channel} is whatever lies between the antennas or the cable ends; here it adds white Gaussian noise (Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3). The \emph{demodulator and detector} turn the received waveform $r(t)=s(t)+n(t)$ back into bit decisions. The \emph{channel decoder} and \emph{source decoder} undo the two encoders, and the \emph{sink} is the user of the message.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=1.35cm]
+\node[blk,minimum width=2.2cm] (src) {Source\\ (sensor)};
+\node[blkTx,minimum width=2.2cm,right=of src] (senc) {Source\\ encoder};
+\node[blkTx,minimum width=2.2cm,dashed,right=of senc] (cenc) {Channel\\ encoder};
+\node[blkTx,minimum width=2.2cm,right=of cenc] (mod) {Modulator\\ (pulse shaping)};
+\node[blkCh,minimum width=2.2cm,below=1.0cm of mod] (ch) {Channel\\ $+\,n(t)$};
+\node[blkRx,minimum width=2.2cm,below=1.0cm of ch] (dem) {Demodulator\\ and detector};
+\node[blkRx,minimum width=2.2cm,dashed,left=of dem] (cdec) {Channel\\ decoder};
+\node[blkRx,minimum width=2.2cm,left=of cdec] (sdec) {Source\\ decoder};
+\node[blk,minimum width=2.2cm,left=of sdec] (sink) {Sink\\ (control room)};
+\draw[flow] (src) -- node[lab,above]{$x(t)$} (senc);
+\draw[flow] (senc) -- node[lab,above]{bits} (cenc);
+\draw[flow] (cenc) -- node[lab,above]{coded} (mod);
+\draw[flow] (mod) -- node[lab,right]{$s(t)$} (ch);
+\draw[flow] (ch) -- node[lab,right]{$r(t)$} (dem);
+\draw[flow] (dem) -- node[lab,above]{bits} (cdec);
+\draw[flow] (cdec) -- node[lab,above]{bits} (sdec);
+\draw[flow] (sdec) -- node[lab,above]{$\hat{x}(t)$} (sink);
+\node[lab,below=0.45cm of cdec,text width=6.5cm]{dashed blocks: channel coding, not treated in this volume};
+\end{tikzpicture}
+\caption{The digital communication chain. The transmitter is the top row, the receiver the bottom row (read right to left). The labels on the arrows name the signal that passes between two blocks.}
+\label{fig:arc-chain}
+\end{figure}
+
+\Cref{fig:arc-chain} shows the chain. The chapters of this volume follow it: Part~I treats the source encoder and decoder (Chapters~2 to~6), Part~II the modulator at baseband and the matched filter (Chapters~7 to~15), Part~III the modulators at passband (Chapters~16 to~28), Part~IV the detector (Chapters~29 to~34), and Parts~V and~VI the numbers that judge the whole link (Chapters~35 to~44). Channel coding is a separate subject and is not treated in this volume. A link can work without it, at a higher cost in power.
+
+\begin{keyidea}
+Each block has one job, and the jobs are independent: the source encoder cares about \emph{how many bits} are needed, the modulator about \emph{what waveform} carries them, the detector about \emph{which bit was most likely sent}. A change inside one block does not force a redesign of the others.
+\end{keyidea}
+
+\begin{chemlens}
+The chain is a \emph{process flowsheet}: feed, reactor, separator, product, each unit with its own duty and efficiency, and a loss at every stage. The analogy is useful for thinking in units and in series. \emph{Where it fails:} in a plant, material lost at one unit can be recycled to an earlier one. In a link there is no recycle: a detail thrown away by the source encoder cannot be recovered by any later block. And a plant's product purity degrades gradually as a unit is stressed, whereas a link shows a \emph{cliff}: almost perfect above a certain $E_b/N_0$, useless a few decibels below it (Section~\ref{sec:arc-perf}).
+\end{chemlens}
+
+\section{Rates: Bits, Symbols and Waveforms}
+\label{sec:arc-rates}
+
+\paragraph{The problem.} The modulator receives bits at the rate the source produces them. It sends \emph{symbols}, each a short waveform. How many symbols per second are needed, and how much energy does each carry?
+
+\paragraph{Terms.} A \emph{symbol} is one of $M$ distinct waveforms, chosen once every $T$ seconds (Chapter~\ref{ch:analog-and-digital-waveforms} of Volume~3 wrote the transmitted signal as $s(t)=\sum_ka_kp(t-kT)$). The \emph{symbol rate} is $R_s=1/T$ in symbols per second (baud). The \emph{bit rate} $R_b$ is the number of bits per second and $T_b=1/R_b$ the bit period. $E_b$ is the energy per bit and $E_s$ the energy per symbol, in joules.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item To tell $M$ symbols apart with bit patterns we need $k$ bits per symbol with $2^k=M$, because $k$ bits make $2^k$ different patterns. So $k=\log_2M$.
+  \item In one symbol interval $T$ the link carries $k$ bits, so the bit rate is $R_b=k/T$. Since $R_s=1/T$,
+  \begin{equation}
+    R_b=R_s\log_2M,\qquad T=T_b\log_2M.
+    \label{eq:arc-rate}
+  \end{equation}
+  \item The energy sent in one symbol interval is the energy of its $k$ bits, $E_s=kE_b$ (this is the average energy per bit, which is what $E_b$ means when the symbols are not all equal):
+  \begin{equation}
+    E_s=E_b\log_2M.
+    \label{eq:arc-es}
+  \end{equation}
+\end{enumerate}
+
+\paragraph{Interpretation and a tiny example.} A larger alphabet packs more bits into each symbol, so for the same bit rate fewer symbols per second are needed. Take the sensor of the lab: $f_s=100$ Hz and $b=8$ bits per sample, so $R_b=f_sb=800$ bit/s and $T_b=1.250$ ms. The lab table gives the symbol rate for each alphabet:
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$M$ & bits/symbol & $R_s$ (baud) & $T$ (ms) & $E_s/E_b$\\
+\midrule
+$2$ & $1$ & $800.0$ & $1.250$ & $1$\\
+$4$ & $2$ & $400.0$ & $2.500$ & $2$\\
+$16$ & $4$ & $200.0$ & $5.000$ & $4$\\
+$64$ & $6$ & $133.3$ & $7.500$ & $6$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Sanity checks.} Limiting case $M=2$: $k=1$, so $R_s=R_b$ and $E_s=E_b$, as it must be when each symbol is one bit. Limiting case $M=1$: one possible symbol carries no choice, $\log_21=0$ and $R_b=0$: a signal that cannot vary cannot carry information. Both agree. Second method: $400$ baud times $2$ bits is $800$ bit/s, the same as $200\times4$ and $133.3\times6$ (to rounding).
+
+\begin{keyresult}
+$R_b=R_s\log_2M$ and $E_s=E_b\log_2M$. Raising $M$ lowers the symbol rate for a given bit rate; the cost in power appears in Chapters~23 to~25 and~41.
+\end{keyresult}
+
+\section{Power, Noise and \texorpdfstring{$E_b/N_0$}{Eb/N0}}
+\label{sec:arc-power}
+
+\paragraph{The problem.} Two designers propose two links with different bit rates and bandwidths. To compare them we need a number that does not depend on either choice. $E_b/N_0$ is that number. This section deepens Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3, where $E_b/N_0$ was defined for BPSK, and shows how it ties to the SNR that an instrument would measure.
+
+\paragraph{Terms.} The \emph{average signal power} $P$ is energy per second, in watts. The \emph{noise density} $N_0$ is the one-sided power spectral density of white noise in W/Hz (the two-sided density is $N_0/2$, Chapter~\ref{ch:white-noise-and-gaussian-noise} of Volume~3). The \emph{noise bandwidth} $B$ is the bandwidth in which the noise is measured. The \emph{signal-to-noise ratio} is $\mathrm{SNR}=P/(N_0B)$. The \emph{spectral efficiency} $\eta=R_b/B$ is the bit rate per hertz.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item One symbol of energy $E_s$ is sent every $T$ seconds, so $P=E_s/T$. Using \cref{eq:arc-es} and \cref{eq:arc-rate}: $P=E_b\log_2M\,/\,(T_b\log_2M)=E_b/T_b=E_bR_b$.
+  \item White noise of density $N_0$ in the bandwidth $B$ has power $N_0B$ (the density times the width).
+  \item Divide: $\displaystyle \mathrm{SNR}=\frac{P}{N_0B}=\frac{E_bR_b}{N_0B}$. With $\eta=R_b/B$,
+  \begin{equation}
+    \mathrm{SNR}=\frac{E_b}{N_0}\,\eta,\qquad \mathrm{SNR}_{\mathrm{dB}}=\Bigl(\frac{E_b}{N_0}\Bigr)_{\mathrm{dB}}+10\log_{10}\frac{R_b}{B}.
+    \label{eq:arc-snr}
+  \end{equation}
+\end{enumerate}
+The factor $\log_2M$ cancelled in step~1: \emph{power depends on $E_b$ and $R_b$ only, not on the alphabet size}. Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3 used the special case $\eta=1$ (one bit per second per hertz of noise bandwidth).
+
+\paragraph{Interpretation and a tiny example.} $E_b/N_0$ says how much energy each bit gets against the noise. SNR also depends on how wide a window the receiver leaves open for noise. The lab finds that BPSK needs $E_b/N_0=9.59$ dB for a bit error rate of $10^{-5}$. For $R_b=800$ bit/s and a receiver with noise bandwidth $B=1600$ Hz, \cref{eq:arc-snr} gives $9.59+10\log_{10}(800/1600)=6.58$ dB.
+
+\paragraph{Sanity checks.} If $B=R_b$ then $\eta=1$ and $\mathrm{SNR}=E_b/N_0$: the lab prints $9.59$ dB for $B=800$ Hz, the same as $E_b/N_0$. \emph{Agreed.} Doubling $B$ at fixed $R_b$ and $P$ lets in twice the noise, so SNR must fall by $10\log_{10}2=3.01$ dB while $E_b/N_0$ is unchanged: the lab gives $6.58$ dB at $1600$ Hz and $3.57$ dB at $3200$ Hz, a drop of $3.01$ dB each time. \emph{Agreed.}
+
+\begin{keyresult}
+$\mathrm{SNR}=(E_b/N_0)(R_b/B)$. $E_b/N_0$ is bandwidth-free and the right figure of merit for comparing schemes; SNR is what a meter in a given bandwidth reads.
+\end{keyresult}
+
+\begin{commonmistake}
+Mixing up $R_b$ and $R_s$, or $E_b/N_0$ and SNR. A 16-QAM link at $R_b=800$ bit/s has $R_s=200$ baud, not $800$. And ``SNR $=9.59$ dB'' is not the same statement as ``$E_b/N_0=9.59$ dB'': they agree only when $B=R_b$.
+\end{commonmistake}
+
+\section{What a Link Must Deliver}
+\label{sec:arc-perf}
+
+\paragraph{The problem.} How good must the link be? The answer depends on what the sink does with the bits, so it cannot be found inside the link alone. This section shows it on one end-to-end simulation (the lab).
+
+\paragraph{Terms.} The \emph{bit error rate} (BER) is the fraction of received bits that differ from the transmitted ones. For BPSK with a matched-filter receiver, Equation~(\ref{eq:awg-ber}) of Volume~3 (see also \citet{proakis2007}) gives
+\[
+  \mathrm{BER}=Q\!\left(\sqrt{2E_b/N_0}\right).
+\]
+\emph{Quantisation} (Chapter~\ref{ch:analog-and-digital-waveforms} of Volume~3) rounds each sample to one of $2^b$ levels; the resulting error limits the best possible reconstruction. \emph{SQNR} is the signal power divided by the mean-square reconstruction error, in decibels.
+
+\paragraph{What the simulation does.} The sensor signal $x(t)=0.6\sin(2\pi5t)+0.3\sin(2\pi12t+0.5)$, with power $0.2250$, is sampled at $100$ Hz and quantised to $8$ bits. This gives $200$ samples and $1600$ bits per frame. The quantisation error alone limits the reconstruction to $\mathrm{SQNR}=47.73$ dB. The bits are sent as BPSK over the AWGN channel at four values of $E_b/N_0$, with $500$ frames ($800{,}000$ bits) per value; the receiver decides by the sign and rebuilds the samples. The lab prints:
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$E_b/N_0$ (dB) & bit errors & BER measured & BER theory & SQNR (dB)\\
+\midrule
+$4$ & $9910$ & $1.239\times10^{-2}$ & $1.250\times10^{-2}$ & $11.37$\\
+$8$ & $168$ & $2.100\times10^{-4}$ & $1.909\times10^{-4}$ & $29.22$\\
+$10$ & $4$ & $5.000\times10^{-6}$ & $3.872\times10^{-6}$ & $46.76$\\
+$12$ & $0$ & $0$ & $9.006\times10^{-9}$ & $47.73$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Interpretation.} The measured error rates agree with the Gaussian formula, but only \emph{statistically}: at $4$ dB there are about $10^4$ errors and the two numbers agree to $1\,\%$; at $10$ dB only $4$ errors were seen, so the measured $5.0\times10^{-6}$ against $3.9\times10^{-6}$ is within what chance allows (about $\pm50\,\%$ for four events); at $12$ dB the expected number of errors is $9.006\times10^{-9}\times800{,}000=0.007$, so seeing none is the most likely outcome and tells us nothing more.
+
+The reconstruction quality does the interesting thing. At $4$ dB the BER is about $1\,\%$ and the SQNR has collapsed from the quantiser's $47.73$ dB to $11.37$ dB: a flipped most-significant bit moves a sample by half the full range. At $8$ dB it is $29.22$ dB, at $10$ dB $46.76$ dB, nearly the quantiser's limit, and at $12$ dB exactly $47.73$ dB: the channel adds nothing. This is the cliff: between $8$ and $12$ dB, a $4$ dB change in $E_b/N_0$ moves the output from poor to perfect. Chapter~\ref{ch:pulse-code-modulation} derives the exact rule: channel errors stay below the quantiser's own error when $p<1/\bigl(4(2^{2b}-1)\bigr)$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.5\linewidth,height=5.2cm,xlabel={$E_b/N_0$ (dB)},ylabel={BER},ymode=log,
+  xmin=0,xmax=12.5,ymin=1e-8,ymax=1,axis lines=left,grid=both,minor tick num=0,
+  title={\small BPSK bit error rate}]
+\addplot[thick,blue] coordinates {(0,7.8650e-02) (1,5.6282e-02) (2,3.7506e-02) (3,2.2878e-02) (4,1.2501e-02) (5,5.9539e-03) (6,2.3883e-03) (7,7.7267e-04) (8,1.9091e-04) (9,3.3627e-05) (10,3.8721e-06) (11,2.6131e-07) (12,9.0060e-09)};
+\addplot+[only marks,mark=*,mark size=1.8pt,red] coordinates {(4,1.239e-2) (8,2.100e-4) (10,5.0e-6)};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.7cm,width=0.43\linewidth,height=5.2cm,
+  xlabel={$E_b/N_0$ (dB)},ylabel={SQNR (dB)},xmin=2,xmax=13,ymin=0,ymax=55,axis lines=left,grid=both,
+  title={\small reconstruction quality}]
+\addplot[thick,blue,mark=*,mark size=1.8pt] coordinates {(4,11.37) (8,29.22) (10,46.76) (12,47.73)};
+\draw[dashed,gray] (axis cs:2,47.73)--(axis cs:13,47.73);
+\node[font=\scriptsize,anchor=south east] at (axis cs:12.9,48.2) {quantiser limit $47.73$ dB};
+\end{axis}
+\end{tikzpicture}
+\caption{Left: the BPSK error rate $Q(\sqrt{2E_b/N_0})$ (curve) and the lab measurements (dots; no point at $12$ dB because no error was seen). Right: the reconstruction SQNR of the sensor link against $E_b/N_0$ (lab); it approaches the quantiser's limit from below.}
+\label{fig:arc-ber}
+\end{figure}
+
+\begin{keyresult}
+The error-rate target of a link is set by the source it carries: errors must be rare enough that the sink's quality is limited by quantisation, not by the channel. For this $8$-bit source BPSK needs about $E_b/N_0=10$ to $12$ dB.
+\end{keyresult}
+
+\begin{sanitycheck}
+Expected errors per frame at $8$ dB: $1600\times1.909\times10^{-4}=0.305$. The lab saw $168$ errors in $500$ frames, $0.336$ per frame. The difference is $10\,\%$, about $1.2$ standard errors for $168$ events ($\sqrt{168}\approx13$, i.e.\ $8\,\%$). \emph{Statistical agreement.}
+\end{sanitycheck}
+
+\section{Three Resources, Three Trade-offs}
+\label{sec:arc-triangle}
+
+A link spends three resources: \emph{power} ($E_b/N_0$), \emph{bandwidth} ($B$) and \emph{reliability} (the BER it achieves). The rest of the volume is about how they trade. A larger alphabet (\cref{eq:arc-rate}) lowers $R_s$ and therefore the bandwidth for a fixed $R_b$, but the symbols sit closer together and need more $E_b/N_0$ for the same BER (Chapters~23 to~25 and~41). The capacity formula of Volume~3, Chapter~\ref{ch:additive-white-gaussian-noise-channel} (Equation~(\ref{eq:awg-capacity})), draws the ultimate boundary of all such trades, developed in Chapters~42 and~43. The link budget (Chapter~44) turns the $E_b/N_0$ requirement into a transmit power for a real distance.
+
+\section{A Short Computer Lab}
+\label{sec:arc-lab}
+
+The lab builds the whole chain of \cref{fig:arc-chain} in about $100$ lines: the sensor signal, an $8$-bit quantiser, BPSK over AWGN, a sign detector and a reconstruction. It uses only the standard library.
+
+\lstinputlisting[caption={The chain from sensor to sink, end to end (\texttt{ch01\_architecture.py}).},label={lst:arc-lab}]{code/ch01_architecture.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+source: fs = 100 Hz, b = 8 bits, 200 samples -> 1600 bits
+bit rate Rb = fs*b = 800 bit/s, bit period Tb = 1.250 ms
+signal power 0.2250, quantisation-only SQNR = 47.73 dB
+
+M   bits/symbol   Rs (baud)   Ts (ms)   Es/Eb
+2   1             800.0       1.250     1
+4   2             400.0       2.500     2
+16  4             200.0       5.000     4
+64  6             133.3       7.500     6
+
+BPSK over AWGN, 500 frames of 1600 bits
+Eb/N0 (dB)  bit errors   BER measured   BER theory     SQNR (dB)
+4           9910          1.239e-02      1.250e-02      11.37
+8           168           2.100e-04      1.909e-04      29.22
+10          4             5.000e-06      3.872e-06      46.76
+12          0             0.000e+00      9.006e-09      47.73
+
+BPSK needs Eb/N0 = 9.59 dB for BER = 1e-5
+noise bandwidth   800 Hz: SNR = Eb/N0 + 10log10(Rb/B) = 9.59 dB
+noise bandwidth  1600 Hz: SNR = Eb/N0 + 10log10(Rb/B) = 6.58 dB
+noise bandwidth  3200 Hz: SNR = Eb/N0 + 10log10(Rb/B) = 3.57 dB
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item The chain is source encoder, modulator, channel, detector and source decoder, with channel coding in between (not treated in this volume).
+    \item $R_b=R_s\log_2M$ and $E_s=E_b\log_2M$; the power is $P=E_bR_b$ whatever $M$ is.
+    \item $\mathrm{SNR}=(E_b/N_0)(R_b/B)$: $E_b/N_0$ is bandwidth-free, SNR is not.
+    \item The BER target comes from the sink: the lab link needs about $10$ to $12$ dB for an $8$-bit source.
+    \item Simulated and theoretical BER agree only statistically; a count of zero or four errors proves little.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] List the blocks of \cref{fig:arc-chain} from source to sink and say which two are not treated in this volume.
+
+\exercise[Warm-up] A source sends $16$-level symbols at $2400$ baud. What is the bit rate?
+
+\exercise[Calculation] A telephone link carries $R_b=64$ kbit/s with QPSK ($M=4$). Find $R_s$ and the symbol duration $T$.
+
+\exercise[Calculation] A 16-QAM link has $R_b=1$ Mbit/s and $E_b=20$ nJ. Find $E_s$, $T$ and the average power $P$.
+
+\exercise[Calculation] $E_b/N_0=8$ dB, $R_b=2$ Mbit/s and noise bandwidth $B=1.5$ MHz. Find the SNR in dB.
+
+\exercise[Concept] Doubling the bandwidth of the receiver at fixed transmit power and bit rate lowers the SNR by $3$ dB. Why does $E_b/N_0$ not change?
+
+\exercise[Calculation] In the lab at $8$ dB there are $1600$ bits per frame and BER $1.909\times10^{-4}$. How many errors are expected per frame, and per $500$ frames?
+
+\exercise[Concept] At $12$ dB the lab saw no error in $800{,}000$ bits. Does that prove the BER is zero? What would an engineer quote instead? (The ``rule of three'', quoted without proof: with zero errors in $N$ trials, the BER is below about $3/N$ with $95\,\%$ confidence.)
+
+\exercise[Lab] Change \texttt{B\_BITS} to $6$ and run the lab. Report $R_b$, $T_b$ and the quantisation-only SQNR.
+
+\exercise[Lab] Change the list of $E_b/N_0$ values to the single value $6$ dB and compare the measured BER with theory.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{1.2:} $k=\log_216=4$, so $R_b=4\times2400=9600$ bit/s.
+
+\textbf{1.3:} $k=2$, $R_s=64000/2=32000$ baud, $T=1/R_s=31.25\ \mu$s.
+
+\textbf{1.4:} $k=4$, $E_s=4\times20=80$ nJ, $R_s=250$ kbaud so $T=4\ \mu$s, and $P=E_bR_b=20\times10^{-9}\times10^{6}=20$ mW. Check: $E_s/T=80\ \mathrm{nJ}/4\ \mu\mathrm{s}=20$ mW. \emph{Agreed.}
+
+\textbf{1.5:} $\mathrm{SNR}=8+10\log_{10}(2/1.5)=8+1.25=9.25$ dB.
+
+\textbf{1.7:} $1600\times1.909\times10^{-4}=0.305$ per frame, $152.7$ per $500$ frames; the lab counted $168$.
+
+\textbf{1.8:} No. Zero errors in $800{,}000$ bits only shows BER $\lesssim3/800000=3.75\times10^{-6}$; the theory value $9\times10^{-9}$ is far below what this run could resolve.
+
+\textbf{1.9:} $R_b=600$ bit/s, $T_b=1.667$ ms, quantisation-only SQNR $34.45$ dB (against $47.73$ dB for $8$ bits: a drop of $13.28$ dB, close to but not equal to $2\times6.02=12.04$ dB; the textbook figure assumes a uniform error, which only $200$ samples approximate).
+
+\textbf{1.10:} One run gave $1884$ errors in $600{,}000$ bits, BER $2.355\times10^{-3}$, against theory $2.388\times10^{-3}$: statistical agreement within $1.4\,\%$ (the exact digits depend on the random generator).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The block diagram of a digital link and the role of each block appear in \citet{proakis2007} and \citet{haykin2001}. The original architecture of communication systems, a source, a transmitter, a noisy channel, a receiver and a destination, is in \citet{shannon1948}.

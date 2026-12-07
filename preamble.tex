@@ -1,0 +1,205 @@
+% =====================================================================
+% Digital Communication: From First Principles to 6G -- Volume 4
+% PREAMBLE: packages, typography, teaching boxes, notation macros.
+% Loaded by main.tex after the volume settings (\dcvolnum, \dcvoltitle,
+% \dcvolsubtitle). Compiler: pdfLaTeX. Spelling: British English.
+% =====================================================================
+
+% ---------- Project metadata: edit here, applies to every volume ----------
+\newcommand{\dcseries}{Digital Communication: From First Principles to 6G}
+\newcommand{\dcauthor}{Author Name}
+\newcommand{\dcdraft}{Draft 0.1}
+\newcommand{\dcdate}{December 2026}
+
+\providecommand{\dcvolnum}{0}
+\providecommand{\dcvoltitle}{Untitled volume}
+\providecommand{\dcvolsubtitle}{}
+
+% ---------- Page layout and typography ----------
+\usepackage[a4paper,inner=1.2in,outer=0.9in,top=1in,bottom=1in,
+            headheight=14pt,footskip=0.5in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.12}
+\usepackage{parskip}
+\usepackage[table]{xcolor}
+\usepackage{emptypage}   % no headers or numbers on intentionally blank pages
+\raggedbottom
+
+% ---------- Mathematics ----------
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{bm}
+\numberwithin{equation}{chapter}
+
+% ---------- Units ----------
+\usepackage{siunitx}
+\sisetup{group-separator={,},group-minimum-digits=4,per-mode=symbol}
+\DeclareSIUnit{\bit}{bit}
+\DeclareSIUnit{\byte}{byte}
+\DeclareSIUnit{\baud}{baud}
+\DeclareSIUnit{\pbar}{bar}
+
+% ---------- Figures, tables and diagrams ----------
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{font=small,labelfont=bf,format=hang}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepgfplotslibrary{fillbetween}
+
+% Shared diagram styles
+\tikzset{
+  blk/.style={draw=blue!50!black,rounded corners=2pt,minimum width=2.3cm,
+              minimum height=1.0cm,align=center,fill=blue!6,font=\small},
+  blkTx/.style={blk,fill=blue!8},
+  blkCh/.style={blk,fill=orange!15,draw=orange!60!black},
+  blkRx/.style={blk,fill=green!9,draw=green!40!black},
+  flow/.style={-{Stealth[length=2.4mm]},thick},
+  lab/.style={font=\scriptsize,align=center},
+}
+
+% ---------- Code listings ----------
+\usepackage{listings}
+\lstdefinestyle{dcpython}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{gray!70!black}\itshape,
+  stringstyle=\color{red!50!black},
+  numbers=left,numberstyle=\tiny\color{gray},numbersep=6pt,
+  frame=single,rulecolor=\color{gray!50},
+  breaklines=true,showstringspaces=false,
+  xleftmargin=1.5em,framexleftmargin=1.5em
+}
+\lstset{style=dcpython}
+\renewcommand{\lstlistingname}{Listing}
+
+% ---------- Lists ----------
+\usepackage{enumitem}
+\setlist{itemsep=3pt,topsep=5pt}
+
+% ---------- References and links ----------
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+% ---------- Headers and footers (two-sided) ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{\small\thepage}
+\fancyhead[RE]{\small\itshape\nouppercase{\leftmark}}
+\fancyhead[LO]{\small\itshape\nouppercase{\rightmark}}
+\fancyfoot[C]{\footnotesize\dcseries\ $\cdot$ Volume~\dcvolnum}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Chapter, part and section appearance ----------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\filleft}
+  {\Large\chaptertitlename\ \Huge\thechapter}{8pt}{\Huge}
+  [\vspace{4pt}\titlerule]
+\titlespacing*{\chapter}{0pt}{-10pt}{26pt}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.8em}{}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% ---------- Teaching boxes ----------
+\usepackage[most]{tcolorbox}
+\tcbset{dcbox/.style={breakable,arc=2pt,boxrule=0.6pt,
+  fonttitle=\bfseries\small,top=4pt,bottom=4pt,left=8pt,right=8pt,
+  before skip=10pt,after skip=10pt}}
+
+\newtcolorbox{learningobjectives}{dcbox,colback=blue!4,colframe=blue!45!black,
+  title=Learning Objectives}
+\newtcolorbox{prerequisites}{dcbox,colback=gray!6,colframe=gray!60!black,
+  title=Prerequisites}
+\newtcolorbox{intuition}{dcbox,colback=green!4,colframe=green!40!black,
+  title=Intuitive Explanation}
+\newtcolorbox{chemlens}{dcbox,colback=orange!6,colframe=orange!60!black,
+  title=Chemical-Engineering Lens}
+\newtcolorbox{keyidea}{dcbox,colback=yellow!8,colframe=yellow!45!black,
+  title=Key Idea}
+\newtcolorbox{keyresult}{dcbox,colback=blue!5,colframe=blue!60!black,
+  title=Key Result}
+\newtcolorbox{sanitycheck}{dcbox,colback=teal!5,colframe=teal!50!black,
+  title=Sanity Check}
+\newtcolorbox{workedexample}[1][]{dcbox,colback=gray!5,colframe=gray!65!black,
+  title={Worked Example\if\relax\detokenize{#1}\relax\else: #1\fi}}
+\newtcolorbox{commonmistake}{dcbox,colback=red!3,colframe=red!45!black,
+  title=Common Mistake}
+\newtcolorbox{techstatus}{dcbox,colback=purple!4,colframe=purple!50!black,
+  title=Technology Status (December 2026)}
+\newtcolorbox{chaptertakeaway}{dcbox,colback=blue!3,colframe=blue!55!black,
+  title=Chapter Takeaways}
+
+% ---------- Theorem-like environments ----------
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[chapter]
+\newtheorem{remark}{Remark}[chapter]
+
+% ---------- Exercises ----------
+\newcounter{exercise}[chapter]
+\newcommand{\exercise}[1][]{\refstepcounter{exercise}%
+  \par\medskip\noindent\textbf{Exercise~\thechapter.\arabic{exercise}}%
+  \ifx\relax#1\relax\else\ \textit{(#1)}\fi\ }
+
+% ---------- Notation register (see frontmatter/notation.tex) ----------
+% A symbol keeps one meaning across ALL volumes. Add new macros here.
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Expect}{\mathbb{E}}
+\newcommand{\Real}{\mathbb{R}}
+\newcommand{\Complex}{\mathbb{C}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\Alphabet}{\mathcal{A}}     % alphabet
+\newcommand{\Info}{I}            % self-information
+\newcommand{\Ent}{H}             % entropy
+\newcommand{\Rb}{R_{\mathrm{b}}} % bit rate
+\newcommand{\Rs}{R_{\mathrm{s}}} % symbol rate
+
+% ---- Volume 3 macros (signals and systems) ----
+\newcommand{\fs}{f_{\mathrm{s}}}          % sampling rate
+\newcommand{\Ts}{T_{\mathrm{s}}}          % sampling interval
+\newcommand{\Ex}{E_{x}}                   % energy of the signal x
+\newcommand{\Px}{P_{x}}                   % average power of the signal x
+\newcommand{\Eb}{E_{\mathrm{b}}}          % energy per bit
+\newcommand{\xe}{x_{\mathrm{e}}}          % even part of a signal
+\newcommand{\xo}{x_{\mathrm{o}}}          % odd part of a signal
+\newcommand{\rect}{\operatorname{rect}}   % rectangular pulse
+\newcommand{\tri}{\operatorname{tri}}     % triangular pulse
+\newcommand{\sinc}{\operatorname{sinc}}   % normalised sinc, sin(pi x)/(pi x)
+\newcommand{\ramp}{\operatorname{ramp}}   % ramp t u(t)
+\newcommand{\Sys}{\mathcal{H}}               % a system (operator on signals)
+
+% ---- Volume 4 macros (baseband, passband, detection) ----
+\newcommand{\Tb}{T_{\mathrm{b}}}          % bit period
+\newcommand{\Es}{E_{\mathrm{s}}}          % energy per symbol
+\newcommand{\No}{N_{0}}                   % one-sided noise power spectral density
+\newcommand{\Pe}{P_{\mathrm{e}}}          % probability of error
+\newcommand{\SQNR}{\mathrm{SQNR}}         % signal-to-quantisation-noise ratio
+
+% ---------- PDF metadata ----------
+\hypersetup{
+  pdftitle={\dcseries{} -- Volume \dcvolnum: \dcvoltitle},
+  pdfauthor={\dcauthor},
+  pdfsubject={Digital and wireless communication textbook}
+}

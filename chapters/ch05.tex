@@ -1,0 +1,312 @@
+\chapter{Pulse Code Modulation}
+\label{ch:pulse-code-modulation}
+
+\begin{prerequisites}
+\Cref{ch:analog-to-digital-conversion} (the converter), \Cref{ch:sampling-quantization-and-encoding} (SQNR, $\Delta^2/12$, natural binary code), Chapter~\ref{ch:analog-and-digital-waveforms} of Volume~3 (digital waveforms and regeneration), Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3 (BPSK error rate), Chapter~\ref{ch:logarithms-decibels} of Volume~2 (logarithms).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Draw the PCM chain and compute its bit rate, including the framing of time-division multiplexed channels.
+    \item Derive the SQNR of a $\mu$-law compander and explain why it is nearly independent of the signal level.
+    \item Derive the exact mean-square error that channel bit errors add to PCM.
+    \item Find the bit error rate and the $E_b/N_0$ at which channel errors begin to dominate.
+    \item State what ITU-T G.711 specifies.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{The PCM System}
+\label{sec:pcm-system}
+
+\paragraph{The problem.} Chapters~3 and~4 gave the pieces: a sampler, a quantiser, an encoder. \emph{Pulse code modulation} puts them in series so that a waveform becomes a stream of bits that any digital link can carry. We need the bit rate it produces and what it costs in bandwidth.
+
+\paragraph{Terms.} \emph{PCM} is sampling at $\fs$, quantising to $b$ bits and encoding each sample as a codeword \citep{oliver1948}. A \emph{regenerative repeater} detects the bits and sends fresh ones, so noise does not accumulate (Chapter~\ref{ch:analog-and-digital-waveforms} of Volume~3). \emph{Time-division multiplexing} (TDM) sends the codewords of several channels one after another in a repeating \emph{frame}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+\node[blkTx,minimum width=1.6cm,minimum height=0.9cm,font=\footnotesize] (lp) {Anti-alias\\ filter};
+\node[blkTx,minimum width=1.6cm,minimum height=0.9cm,font=\footnotesize,right=of lp] (sm) {Sample\\ $\fs$};
+\node[blkTx,minimum width=1.6cm,minimum height=0.9cm,font=\footnotesize,right=of sm] (cp) {Compressor};
+\node[blkTx,minimum width=1.6cm,minimum height=0.9cm,font=\footnotesize,right=of cp] (qe) {Quantise\\ and encode};
+\node[blkCh,minimum width=2.2cm,minimum height=0.9cm,font=\footnotesize,below=0.9cm of qe] (ch) {Channel, repeaters};
+\node[blkRx,minimum width=1.6cm,minimum height=0.9cm,font=\footnotesize,below=0.9cm of ch] (dc) {Decode};
+\node[blkRx,minimum width=1.6cm,minimum height=0.9cm,font=\footnotesize,left=of dc] (ex) {Expander};
+\node[blkRx,minimum width=1.6cm,minimum height=0.9cm,font=\footnotesize,left=of ex] (hold) {Hold};
+\node[blkRx,minimum width=1.6cm,minimum height=0.9cm,font=\footnotesize,left=of hold] (rl) {Low-pass\\ filter};
+\draw[flow,<-] (lp.west) -- ++(-0.6,0) node[lab,above,pos=0.5]{$x(t)$};
+\draw[flow] (lp)--(sm); \draw[flow] (sm)--(cp); \draw[flow] (cp)--(qe);
+\draw[flow] (qe)--node[lab,right]{bits}(ch);
+\draw[flow] (ch)--node[lab,right]{bits}(dc);
+\draw[flow] (dc)--(ex); \draw[flow] (ex)--(hold); \draw[flow] (hold)--(rl);
+\draw[flow] (rl.west) -- ++(-0.6,0) node[lab,above,pos=0.5]{$\hat{x}(t)$};
+\end{tikzpicture}
+\caption{A PCM link. The compressor and expander are present only in companded PCM (Section~\ref{sec:pcm-compand}). The top row is the transmitter, the bottom row the receiver.}
+\label{fig:pcm-chain}
+\end{figure}
+
+\paragraph{Bit rates.} The bit rate is $R_b=\fs b$ per channel. The lab computes: a telephone channel at $8000$ samples/s and $8$ bits gives $64{,}000$ bit/s; CD audio, $44{,}100\times16\times2$ channels, gives $1{,}411{,}200$ bit/s. For TDM the frame repeats every $1/8000=125\ \mu$s. A frame with $24$ voice slots of $8$ bits plus one framing bit has $24\times8+1=193$ bits and a rate of $1{,}544{,}000$ bit/s; a frame of $32$ slots of $8$ bits has $256$ bits and $2{,}048{,}000$ bit/s. The framing bit or slot lets the receiver find the slot boundaries.
+
+\paragraph{The cost in bandwidth.} Chapter~11 will show (quoted here without proof) that a binary baseband signal at $R_b$ bit/s needs at least $R_b/2$ hertz. An analog telephone channel of bandwidth $B$ has $\fs=2B$, so $R_b=2bB$ and the minimum PCM bandwidth is $bB$: $b$ times the analog one. For $b=8$ and a $4$ kHz channel that is $32$ kHz, a factor of $8$. In return, \cref{eq:sqe-sqnr} says $\SQNR_{\mathrm{dB}}=6.02b+1.76$: the quality grows \emph{exponentially} with the bandwidth factor $b$. This is the first example of the bandwidth--power--quality trades of Chapter~43.
+
+\begin{chemlens}
+An orifice-plate flow meter gives a differential pressure proportional to the \emph{square} of the flow, so low flows are measured poorly. A square-root extractor linearises it. Companding (next section) is the deliberate version: a known nonlinearity is placed in front of a uniform quantiser to give roughly constant \emph{relative} resolution. \emph{Where the analogy fails:} the orifice nonlinearity is physics, fixed and inverted by an extractor of limited accuracy; the compressor is chosen by design and inverted \emph{exactly} by the expander. Also, companding makes the noise rise with the signal level, which has no counterpart in a flow meter.
+\end{chemlens}
+
+\section{Companding}
+\label{sec:pcm-compand}
+
+\paragraph{The problem.} A uniform quantiser has the same error $\Delta^2/12$ for loud and quiet signals, so the SQNR falls dB for dB with the signal level. Speech is mostly quiet with occasional loud peaks, so a uniform quantiser with a range for the peaks wastes its resolution. We want an SQNR that does \emph{not} fall for quiet signals.
+
+\paragraph{Terms.} A \emph{compressor} is a nonlinear function $y=c(x)$ applied before a uniform quantiser; the \emph{expander} is its inverse $c^{-1}$ applied after decoding. The \emph{$\mu$-law} compressor, for $|x|\le1$, is
+\begin{equation}
+  y=c(x)=\operatorname{sgn}(x)\,\frac{\ln(1+\mu|x|)}{\ln(1+\mu)}.
+  \label{eq:pcm-mu}
+\end{equation}
+With $\mu=255$ the lab gives $c(0.001)=0.0410$, $c(0.01)=0.2285$, $c(0.1)=0.5910$, $c(0.5)=0.8757$ and $c(1)=1$: small inputs are stretched, large ones compressed.
+
+\paragraph{Derivation of the SQNR.} Let $L=2^b$ and let the uniform quantiser act on $y\in[-1,1]$ with step $\Delta_y=2/L$.
+\begin{enumerate}
+  \item In the $y$ domain the error has power $\Delta_y^2/12$ (\cref{eq:sqe-d}).
+  \item A small step $\Delta_y$ corresponds to the step $\Delta_x=\Delta_y/c'(x)$ in $x$, because $c$ is nearly linear over one cell. From \cref{eq:pcm-mu}, $c'(x)=\dfrac{\mu}{(1+\mu|x|)\ln(1+\mu)}$, so
+  $\Delta_x=\Delta_y\,\dfrac{(1+\mu|x|)\ln(1+\mu)}{\mu}$.
+  \item The error in $x$ for an input of size $|x|$ has power $\Delta_x^2/12$. Averaging over the signal,
+  \[
+    D=\frac{\Delta_y^2}{12}\Bigl(\frac{\ln(1+\mu)}{\mu}\Bigr)^2\Expect\bigl[(1+\mu|x|)^2\bigr]
+      =\frac{\Delta_y^2}{12}\Bigl(\frac{\ln(1+\mu)}{\mu}\Bigr)^2\bigl(1+2\mu\Expect|x|+\mu^2\Expect[x^2]\bigr).
+  \]
+  \item When $\mu|x|\gg1$ for typical inputs, $(1+\mu|x|)^2\approx\mu^2x^2$, so $D\approx\dfrac{\Delta_y^2}{12}\ln^2(1+\mu)\,\Expect[x^2]$ and
+  \begin{equation}
+    \SQNR=\frac{\Expect[x^2]}{D}=\frac{12}{\Delta_y^2\ln^2(1+\mu)}=\frac{3L^2}{\ln^2(1+\mu)}.
+    \label{eq:pcm-mu-sqnr}
+  \end{equation}
+\end{enumerate}
+The signal power has cancelled: the SQNR does not depend on the level. For $L=256$ and $\mu=255$, $\SQNR=3\times65536/\ln^2256=38.06$ dB (lab).
+
+\paragraph{Interpretation and a tiny example.} The lab sends a Laplacian signal (a common model for speech amplitude) of standard deviation $\sigma$ relative to full scale through an $8$-bit uniform quantiser and an $8$-bit $\mu$-law quantiser ($200{,}000$ samples each). The last column is the step-$3$ formula with $\Expect|x|=\sigma/\sqrt2$ and $\Expect[x^2]=\sigma^2$:
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$\sigma$ & level (dBFS) & uniform (dB) & $\mu$-law (dB) & $\mu$-law theory (dB)\\
+\midrule
+$0.001$ & $-60.0$ & $-10.30$ & $24.64$ & $24.65$\\
+$0.003$ & $-50.5$ & $1.25$ & $31.48$ & $31.47$\\
+$0.01$ & $-40.0$ & $12.77$ & $35.71$ & $35.73$\\
+$0.03$ & $-30.5$ & $22.43$ & $37.26$ & $37.26$\\
+$0.1$ & $-20.0$ & $32.93$ & $37.84$ & $37.82$\\
+$0.25$ & $-12.0$ & $40.76$ & $37.50$ & $37.96$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.42\linewidth,height=5.2cm,xlabel={$x$},ylabel={$c(x)$},xmin=0,xmax=1,ymin=0,ymax=1.02,axis lines=left,grid=both,minor tick num=0,
+  title={\small $\mu$-law, $\mu=255$},samples=80]
+\addplot[thick,blue,domain=0:1] {ln(1+255*x)/ln(256)};
+\addplot[gray,dashed,domain=0:1] {x};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.7cm,width=0.5\linewidth,height=5.2cm,xlabel={signal level (dBFS)},ylabel={SQNR (dB)},xmin=-65,xmax=-8,ymin=-15,ymax=45,axis lines=left,grid=both,minor tick num=0,
+  legend pos=south east,legend style={font=\scriptsize},title={\small $8$-bit, Laplacian input}]
+\addplot[thick,red,mark=*,mark size=1.6pt] coordinates {(-60,-10.30) (-50.5,1.25) (-40,12.77) (-30.5,22.43) (-20,32.93) (-12,40.76)};
+\addlegendentry{uniform}
+\addplot[thick,blue,mark=square*,mark size=1.6pt] coordinates {(-60,24.64) (-50.5,31.48) (-40,35.71) (-30.5,37.26) (-20,37.84) (-12,37.50)};
+\addlegendentry{$\mu$-law}
+\end{axis}
+\end{tikzpicture}
+\caption{Left: the $\mu$-law compressor (solid) against the identity (dashed). Right: lab SQNR of an $8$-bit uniform and an $8$-bit $\mu$-law quantiser against the signal level. The $\mu$-law curve is nearly flat from $-40$ to $-12$ dBFS.}
+\label{fig:pcm-mu}
+\end{figure}
+
+\paragraph{Sanity checks.} Above $-40$ dBFS the uniform SQNR rises about $20$ dB per decade of $\sigma$ ($12.77\to32.93$ dB for a factor $10$: $20.16$ dB), exactly the $\sigma^2/(\Delta^2/12)$ law, while the $\mu$-law value stays within $2.4$ dB of $38.06$ dB for $-40$ to $-12$ dBFS. The theory matches the lab within $0.02$ dB for $\sigma\le0.1$. At $\sigma=0.25$ it is $0.46$ dB high. This gap is systematic, not statistical (five repeat runs with other seeds gave $37.49$ to $37.53$ dB): about $0.35\,\%$ of the Laplacian samples exceed full scale and are clipped to the edge of the top cell, where the error is half a cell instead of the uniform error the theory assumes; an estimate of this term has the right order of magnitude. \emph{Agreed away from overload.}
+
+\paragraph{The price.} Companding does not improve everything: at $-12$ dBFS the uniform quantiser is $3.26$ dB \emph{better} ($40.76$ against $37.50$ dB). The $\mu$-law spends resolution on quiet signals and takes it from loud ones; because the noise grows with the signal ($\Delta_x\propto1+\mu|x|$), the noise rises and falls with the speech.
+
+\begin{commonmistake}
+Reading ``flat SQNR'' as ``higher SQNR''. The compander gives a \emph{constant} $38$ dB at all levels; a uniform $8$-bit quantiser gives more at the top and far less at the bottom. Also, the real G.711 coder does not compute logarithms: it uses a piecewise-linear approximation of \cref{eq:pcm-mu} (and an A-law variant); the lab uses the continuous law \citep{itug711}.
+\end{commonmistake}
+
+\begin{keyresult}
+A $\mu$-law compander gives $\SQNR\approx3L^2/\ln^2(1+\mu)$, independent of signal level while $\mu|x|\gg1$: $38.06$ dB for $b=8$, $\mu=255$.
+\end{keyresult}
+
+\section{Bit Errors in PCM}
+\label{sec:pcm-errors}
+
+\paragraph{The problem.} The channel flips bits with probability $p$ (the BER of Chapter~1). A flipped bit is not a small error: it is a jump of $2^i\Delta$ for bit $i$. How much does it add to the error?
+
+\paragraph{Terms.} Take $b$-bit natural binary codewords, $m=\sum_{i=0}^{b-1}b_i2^i$, with the decoded value $-1+(m+\tfrac12)\Delta$, $\Delta=2/L$. Assume independent flips of probability $p$ and a signal whose codewords are uniform and independent (a uniform input on $[-1,1)$).
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item Flipping bit $i$ changes $m$ by $\pm2^i$: $+2^i$ if the bit was $0$, $-2^i$ if it was $1$. So the error in the value is $s_i2^i\Delta$ with $s_i=1-2b_i=\pm1$.
+  \item With flip indicators $F_i$ (probability $p$), the channel error is $e=\sum_iF_is_i2^i\Delta$.
+  \item $\Expect[e^2]=\Delta^2\sum_{i,j}2^{i+j}\Expect[F_iF_js_is_j]$. For $i\neq j$ the flips are independent of each other and of the bits, and $\Expect[s_i]=0$ for equiprobable bits, so these cross terms are $p^2\Expect[s_i]\Expect[s_j]=0$. Only $i=j$ remains, with $F_i^2=F_i$, $s_i^2=1$: $\Expect[e^2]=p\Delta^2\sum_{i=0}^{b-1}4^i$.
+  \item The geometric series is $\sum_{i=0}^{b-1}4^i=(4^b-1)/3$, so $D_{\mathrm{ch}}=p\Delta^2(4^b-1)/3$.
+  \item The quantisation error is independent of the flips and zero-mean for a uniform input, so the cross term vanishes and the powers add: $D=\Delta^2/12+p\Delta^2(L^2-1)/3$. Therefore
+  \begin{equation}
+    \frac{D}{\Delta^2/12}=1+4p\,(L^2-1),\qquad \SQNR=\frac{L^2}{1+4p(L^2-1)}\ \ (\text{uniform input, }P=\tfrac13).
+    \label{eq:pcm-err}
+  \end{equation}
+\end{enumerate}
+
+\paragraph{Interpretation and a tiny example.} The lab ($b=8$, $10^6$ samples each, statistical):
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$p$ & $D/D_q$ measured & $1+4p(L^2-1)$ & SQNR measured (dB) & \cref{eq:pcm-err} (dB)\\
+\midrule
+$10^{-2}$ & $2602.42$ & $2622.40$ & $14.01$ & $13.98$\\
+$10^{-3}$ & $266.74$ & $263.14$ & $23.90$ & $23.96$\\
+$10^{-4}$ & $26.85$ & $27.21$ & $33.87$ & $33.82$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The measured and predicted values agree within $1.4\,\%$ in the ratio, a statistical agreement (the squared error is dominated by rare most-significant-bit flips).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.62\linewidth,height=5.2cm,xlabel={bit error probability $p$},ylabel={SQNR (dB)},xmode=log,xmin=1e-8,xmax=2e-2,ymin=10,ymax=52,
+  axis lines=left,grid=major]
+\addplot[thick,blue,domain=1e-8:2e-2,samples=60] {10*ln(65536/(1+4*x*65535))/ln(10)};
+\addplot+[only marks,mark=*,mark size=1.8pt,red] coordinates {(1e-2,14.01) (1e-3,23.90) (1e-4,33.87)};
+\draw[dashed,gray] (axis cs:3.797e-6,10)--(axis cs:3.797e-6,52);
+\node[font=\scriptsize,anchor=south west] at (axis cs:4.5e-6,12) {$p=3.8\times10^{-6}$: $-3$ dB};
+\end{axis}
+\end{tikzpicture}
+\caption{SQNR of $8$-bit PCM with a uniform input against the bit error probability: \cref{eq:pcm-err} (line) and the lab (dots). The dashed line marks the $3$ dB loss point.}
+\label{fig:pcm-err}
+\end{figure}
+
+\paragraph{Sanity checks.} At $p=0$ the ratio is $1$: only quantisation error remains. For small $p$ the added error is $4p(L^2-1)\approx4pL^2$ times the quantisation error, so for $b=8$ even $p=10^{-4}$ makes the error $27$ times larger. The share of the MSB, bit $b-1$, is $4^{b-1}/\bigl((4^b-1)/3\bigr)=0.7500$ for $b=8$ (computed): three quarters of the channel error comes from the one most significant bit, which is why protecting it first would pay off. \emph{Agreed.}
+
+\paragraph{How reliable must the link be?} Channel errors add $3$ dB to the error power when $4p(L^2-1)=1$, i.e.\ at $p=1/\bigl(4(L^2-1)\bigr)$. The lab:
+\begin{center}
+\begin{tabular}{rr}
+\toprule
+$b$ & $p$ for a $3$ dB loss\\
+\midrule
+$4$ & $9.804\times10^{-4}$\\
+$8$ & $3.815\times10^{-6}$\\
+$12$ & $1.490\times10^{-8}$\\
+$16$ & $5.821\times10^{-11}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+A loss of $1$ dB needs $p=9.877\times10^{-7}$ for $b=8$. With BPSK (Equation~(\ref{eq:awg-ber}) of Volume~3) these $p$ values need $E_b/N_0=10.01$ dB for $3$ dB and $10.53$ dB for $1$ dB, the range quoted in Chapter~1. Each extra bit of the source tightens the BER requirement by a factor of $4$.
+
+\begin{keyresult}
+Channel errors multiply the quantisation error by $1+4p(L^2-1)$. The BER must satisfy $p\ll1/(4L^2)$: $4\times10^{-6}$ for $8$ bits, needing about $10$ dB of $E_b/N_0$ with BPSK.
+\end{keyresult}
+
+\section{PCM in Practice}
+\label{sec:pcm-use}
+
+\begin{techstatus}
+\textbf{Published standard.} ITU-T Recommendation G.711 (1988) specifies PCM of voice frequencies: $8000$ samples per second, $8$ bits per sample, $64$ kbit/s, with $\mu$-law and A-law companding \citep{itug711}. The frame arithmetic of the $24$-slot and $32$-slot systems in Section~\ref{sec:pcm-system} gives their familiar line rates of $1.544$ and $2.048$ Mbit/s. The principles of PCM were set out in \citet{oliver1948}.
+\end{techstatus}
+
+PCM is the baseline against which the later schemes of Chapter~6 (DPCM, delta modulation) are judged: they send fewer bits for similar quality by exploiting the correlation of speech, at the cost of a more delicate response to channel errors. In a modern link the PCM bits are the payload handed to the modulator of Part~III.
+
+\section{A Short Computer Lab}
+\label{sec:pcm-lab}
+
+\lstinputlisting[caption={Bit rates, mu-law companding and channel errors in PCM (\texttt{ch05\_pcm.py}).},label={lst:pcm-lab}]{code/ch05_pcm.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+telephone (G.711 style): 8000 samples/s * 8 bit = 64000 bit/s
+CD audio: 44100 * 16 * 2 = 1411200 bit/s
+24 voice slots + 1 framing bit per 125 us frame: 193 bit/frame, 1544000 bit/s
+32 slots of 8 bit per 125 us frame: 256 bit/frame, 2048000 bit/s
+
+mu = 255, b = 8: compressor values
+  x = 0.001   y = 0.0410
+  x = 0.01    y = 0.2285
+  x = 0.1     y = 0.5910
+  x = 0.5     y = 0.8757
+  x = 1       y = 1.0000
+flat SQNR 3L^2/ln^2(1+mu) = 38.06 dB
+
+Laplacian input, std sigma (full scale = 1), 200000 samples
+sigma    dBFS    uniform 8-bit (dB)   mu-law 8-bit (dB)   mu-law theory (dB)
+0.001    -60.0   -10.30               24.64               24.65
+0.003    -50.5   1.25                 31.48               31.47
+0.01     -40.0   12.77                35.71               35.73
+0.03     -30.5   22.43                37.26               37.26
+0.1      -20.0   32.93                37.84               37.82
+0.25     -12.0   40.76                37.50               37.96
+
+bit errors in 8-bit natural-binary PCM, uniform input on [-1, 1)
+p        D_total/D_q measured   1 + 4p(L^2-1)   SQNR meas (dB)   L^2/(1+4p(L^2-1)) (dB)
+0.01     2602.42                2622.40         14.01            13.98
+0.001    266.74                 263.14          23.90            23.96
+0.0001   26.85                  27.21           33.87            33.82
+
+b = 8: BER p at which channel errors add 1 dB / 3 dB to the error power
+  1 dB: p = 9.877e-07, BPSK needs Eb/N0 = 10.53 dB
+  3 dB: p = 3.797e-06, BPSK needs Eb/N0 = 10.01 dB
+  b = 4 : p(3 dB) = 9.804e-04
+  b = 8 : p(3 dB) = 3.815e-06
+  b = 12: p(3 dB) = 1.490e-08
+  b = 16: p(3 dB) = 5.821e-11
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item PCM is sample, quantise, encode: $R_b=\fs b$; TDM frames of $125\ \mu$s give $1.544$ and $2.048$ Mbit/s.
+    \item Minimum PCM bandwidth is $b$ times the analog bandwidth; SQNR grows $6.02$ dB per bit.
+    \item $\mu$-law companding gives $\SQNR=3L^2/\ln^2(1+\mu)$, flat in the signal level, at the cost of loud-signal SQNR.
+    \item Channel errors multiply the error by $1+4p(L^2-1)$; for $8$ bits $p\ll4\times10^{-6}$.
+    \item The most significant bit carries $75\,\%$ of the channel error.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Audio is sampled at $16$ kHz with $12$ bits. Find the bit rate.
+
+\exercise[Warm-up] A frame of $30$ voice slots plus $2$ signalling slots, all of $8$ bits, repeats every $125\ \mu$s. Find bits per frame and the line rate.
+
+\exercise[Calculation] An analog channel of $4$ kHz becomes $8$-bit PCM. By what factor does the minimum bandwidth grow?
+
+\exercise[Calculation] Find the flat SQNR of a $7$-bit $\mu$-law ($\mu=255$) quantiser.
+
+\exercise[Calculation] Evaluate the compressor \cref{eq:pcm-mu} at $x=0.05$, $\mu=255$.
+
+\exercise[Calculation] A uniform input is sent by $8$-bit PCM with $p=10^{-5}$. Find the SQNR.
+
+\exercise[Calculation] At what $p$ do channel errors add $3$ dB to a $10$-bit PCM link?
+
+\exercise[Concept] Why is the most significant bit responsible for three quarters of the channel error?
+
+\exercise[Concept] The table shows the uniform quantiser better than the compander at $-12$ dBFS. For which signals would you still choose companding?
+
+\exercise[Lab] Set \texttt{MU = 100.0} in the lab and report the flat SQNR.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{5.1:} $16000\times12=192$ kbit/s.
+
+\textbf{5.2:} $32\times8=256$ bits per frame, $256\times8000=2.048$ Mbit/s.
+
+\textbf{5.3:} The minimum bandwidth is $R_b/2=64000/2=32$ kHz, a factor of $8$.
+
+\textbf{5.4:} $3\times128^2/\ln^2256=32.04$ dB (one bit fewer than $8$ costs $6.02$ dB: $38.06-32.04=6.02$). \emph{Agreed.}
+
+\textbf{5.5:} $\ln(1+255\times0.05)/\ln256=\ln13.75/\ln256=0.4727$.
+
+\textbf{5.6:} $L^2/\bigl(1+4p(L^2-1)\bigr)=65536/(1+4\times10^{-5}\times65535)=65536/3.6214=18097$, i.e.\ $42.58$ dB (against $48.16$ dB without channel errors).
+
+\textbf{5.7:} $p=1/\bigl(4(4^{10}-1)\bigr)=2.384\times10^{-7}$.
+
+\textbf{5.10:} The lab prints $39.65$ dB: a smaller $\mu$ means less compression and a higher flat SQNR, but a narrower range of levels over which it stays flat.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The philosophy and early design of PCM are in \citet{oliver1948}. Companding and the telephone standards are covered in \citet{proakis2007} and \citet{haykin2001}, and the voice codec itself in \citet{itug711}. The theory of quantisation noise is in \citet{bennett1948} and \citet{jayant1984}.
