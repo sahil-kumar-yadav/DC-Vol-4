@@ -1,0 +1,313 @@
+\chapter{Amplitude Shift Keying}
+\label{ch:amplitude-shift-keying}
+
+\begin{prerequisites}
+\Cref{ch:carrier-modulation-and-demodulation} (the modulator $x_l=\sum c_kp(t-kT)$, the correlator, the phase error), \Cref{ch:matched-filtering} (the matched filter, $\Pe=Q(\rho\sqrt{2\Eb/\No})$), \Cref{ch:baseband-transmission} (M-PAM, \cref{eq:bbt-ser}), \Cref{ch:power-spectral-density-of-digital-signals} (spectral lines, \cref{eq:psd-lines}).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Write the on-off keying (OOK) signal, find its constellation and its energy per bit, and derive $\Pe=Q(\sqrt{\Eb/\No})$.
+    \item Explain why OOK needs $3$ dB more $\Eb/\No$ than BPSK, and why binary bipolar ASK is BPSK.
+    \item Compare coherent and envelope detection of OOK and read the penalty from the lab.
+    \item Derive the energy of unipolar $M$-level ASK, its symbol error rate, and its loss against bipolar $M$-PAM.
+    \item Compute the fraction of the power that sits in the carrier line, and explain how sensitive the receiver is to the received amplitude.
+\end{enumerate}
+\end{learningobjectives}
+
+Amplitude-shift keying is the simplest way to put data on a carrier: let the data set the carrier's amplitude. It is also the cleanest place to see the questions that every later modulation will ask. What is the constellation? What does it cost in energy? What does the receiver need to know? And what does one gain by giving up some of that knowledge?
+
+\section{On-Off Keying}
+\label{sec:ask-ook}
+
+\paragraph{The problem.} Send one bit per symbol by switching the carrier on or off. What is the error rate in white noise, and what does it cost against BPSK?
+
+\paragraph{Terms.} \emph{On-off keying} (OOK) is binary ASK in which a bit $b=1$ sends the carrier and $b=0$ sends nothing: $s_b(t)=bA\cos(2\pi f_ct)$, $0\le t\le T$ (rectangular pulse), with $f_cT$ an integer. In the language of \cref{eq:cmd-xl}, $c\in\{0,1\}$. The \emph{energy of a ``1''} is $E_1=A^2T/2$ and that of a ``0'' is $0$, so with equiprobable bits the \emph{average energy per bit} is $\Eb=E_1/2$. The \emph{decision threshold} is the level at which the receiver switches between ``0'' and ``1''.
+
+\paragraph{Derivation.} The coherent receiver correlates with $\cos2\pi f_ct$ over one symbol, as in \cref{sec:cmd-phase} with $\theta=0$.
+\begin{enumerate}
+  \item With $T=1$ the output is $Z=b\,A/2+n_c$, where $n_c$ is Gaussian with zero mean and variance $\No/4$ (as for BPSK in \cref{sec:cmd-phase}).
+  \item The two means are $0$ and $A/2$. The threshold that equalises the two error probabilities is the midpoint $A/4$.
+  \item Each error event needs the noise to move the output by half the distance between means, $A/4$: $\Pe=Q\bigl(\tfrac{A/4}{\sqrt{\No}/2}\bigr)=Q\bigl(\tfrac{A}{2\sqrt{\No}}\bigr)$.
+  \item With $A^2=2E_1=4\Eb$ (for $T=1$), $A/(2\sqrt{\No})=\sqrt{\Eb/\No}$:
+  \begin{equation}
+    \Pe=Q\!\left(\sqrt{\frac{\Eb}{\No}}\right).
+    \label{eq:ask-ook}
+  \end{equation}
+\end{enumerate}
+In signal space the two points are at distance $d$ with $d^2=E_1=2\Eb$, and $\Pe=Q(d/\sqrt{2\No})=Q(\sqrt{\Eb/\No})$: the general rule that matches \cref{eq:bbt-dmin}.
+
+\paragraph{Interpretation, a comparison with BPSK, and numbers.} BPSK has the points $\pm\sqrt{\Eb}$, a distance $d^2=4\Eb$, and $\Pe=Q(\sqrt{2\Eb/\No})$ (Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3). OOK has $d^2=2\Eb$: half the squared distance, hence a loss of $10\log_{10}2=3.01$ dB. Put differently, for the same peak amplitude $A$ the BPSK bit has energy $A^2T/2$ and the OOK bit (on half the time) $A^2T/4$. The lab ($\Eb=1$, so $A=2$, threshold $0.5$, $100000$ bits per row) measures:
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$\Eb/\No$ & BER measured & $Q(\sqrt{\Eb/\No})$ & (meas.\ $-$ th.)/std\\
+\midrule
+$4$ dB & $5.622\times10^{-2}$ & $5.650\times10^{-2}$ & $-0.38$\\
+$7$ dB & $1.276\times10^{-2}$ & $1.259\times10^{-2}$ & $0.49$\\
+$10$ dB & $7.30\times10^{-4}$ & $7.83\times10^{-4}$ & $-0.60$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The three rows agree with \cref{eq:ask-ook} \emph{statistically}. The lab's first check also shows that the correlator noise at sample level (white noise, $20000$ trials, $\No=0.5$) has variance $0.1246$ and $0.1276$ in the cosine and sine correlators against $\No/4=0.1250$, with correlation $0.002$: the model used in \cref{sec:cmd-phase} and here.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[->] (-3.2,0)--(3.2,0) node[right]{\footnotesize $\mathrm{Re}\,c$};
+\foreach \x/\l in {0/0,2/1} {\fill (\x-0.0,0) circle (2.2pt); \node[below,font=\footnotesize] at (\x,-0.15) {$\l$};}
+\node[font=\footnotesize] at (-2.4,0.35) {OOK};
+\begin{scope}[yshift=-1.4cm]
+\draw[->] (-3.2,0)--(3.2,0);
+\foreach \x/\l in {-1.5/0,-0.5/1,0.5/2,1.5/3} {\fill (\x*1.33,0) circle (2.2pt); \node[below,font=\footnotesize] at (\x*1.33,-0.15) {$\l$};}
+\node[font=\footnotesize] at (-2.4,0.35) {unipolar 4-ASK};
+\draw[dashed,gray] (0,-0.6)--(0,0.6);
+\end{scope}
+\begin{scope}[yshift=-2.8cm]
+\draw[->] (-3.2,0)--(3.2,0);
+\foreach \x/\l in {-1.5/{-3},-0.5/{-1},0.5/{+1},1.5/{+3}} {\fill (\x*1.33,0) circle (2.2pt); \node[below,font=\footnotesize] at (\x*1.33,-0.15) {$\l$};}
+\node[font=\footnotesize] at (-2.4,0.35) {bipolar 4-PAM};
+\draw[dashed,gray] (0,-0.6)--(0,0.6);
+\end{scope}
+\end{tikzpicture}
+\caption{Constellations on the real axis. OOK has the points $0$ and $1$; unipolar $4$-ASK $0,1,2,3$; the bipolar $4$-PAM with the same spacing has $\pm1,\pm3$ and zero mean. The unipolar sets are the bipolar ones shifted away from the origin; the shift costs energy but no distance.}
+\label{fig:ask-const}
+\end{figure}
+
+\paragraph{Sanity checks.} (i) At $\Eb/\No=10$ dB, $Q(\sqrt{10})=7.83\times10^{-4}$ for OOK against $Q(\sqrt{20})=3.87\times10^{-6}$ for BPSK: the ratio of $200$ is the price of $3$ dB at this operating point. (ii) The distance rule gives the same $\Pe$ as the direct derivation: \emph{agreed}. (iii) A different check: to reach $\Pe=10^{-4}$ OOK needs $\Eb/\No=Q^{-1}(10^{-4})^2=3.719^2=13.83$, i.e.\ $11.41$ dB, and BPSK needs $13.83/2=6.92$, i.e.\ $8.40$ dB: $11.41-8.40=3.01$ dB: \emph{agreed}.
+
+\begin{keyresult}
+OOK: points $0$ and $\sqrt{E_1}$, $\Eb=E_1/2$, $d^2=2\Eb$, $\Pe=Q(\sqrt{\Eb/\No})$ with coherent detection and the threshold at the midpoint. It needs $3.01$ dB more $\Eb/\No$ than BPSK.
+\end{keyresult}
+
+\paragraph{A remark on names.} If a binary ASK signal used the amplitudes $+A$ and $-A$ (``bipolar'') it would have the points $\pm\sqrt{\Eb}$ and the BER of BPSK: it \emph{is} BPSK. So the useful meaning of ``ASK'' is the one with levels that do not change sign, as in OOK and \cref{sec:ask-m}.
+
+\section{Envelope Detection: When the Phase Is Unknown}
+\label{sec:ask-env}
+
+\paragraph{The problem.} The coherent receiver needs a local carrier with the right phase and frequency (\cref{ch:carrier-modulation-and-demodulation}). For OOK there is a cheaper receiver that needs no carrier. What does it give up?
+
+\paragraph{Terms.} The \emph{envelope} of the received signal is the magnitude $R=\sqrt{Z_c^2+Z_s^2}$ of the two correlator outputs (cosine and sine). Deciding on $R$ is \emph{envelope detection} (also \emph{non-coherent}: it does not use the carrier phase).
+
+\paragraph{Derivation of what the envelope sees.}
+\begin{enumerate}
+  \item If the carrier has an unknown phase $\phi$, the signal part of $(Z_c,Z_s)$ is $b\,\frac A2(\cos\phi,\sin\phi)$, a vector of length $b\,A/2$ whose angle is unknown.
+  \item The noise adds independent $N(0,\No/4)$ to each component (\cref{sec:ask-ook}).
+  \item The length $R$ does not depend on $\phi$: for $b=0$ it is the length of a pure noise vector, for $b=1$ the length of the signal vector plus noise. The decision is $R>\gamma$ for a threshold $\gamma$.
+\end{enumerate}
+Nothing in this chapter derives the error probability of this detector in closed form; the lab measures it. The treatment of non-coherent detection comes in a later chapter of this volume.
+
+\paragraph{Numbers.} For each $\Eb/\No$ the lab draws a random phase per bit, applies the threshold $\gamma=0.5$ (half the ``1'' amplitude $A/2=1$), then also scans $\gamma$ from $0.40$ to $0.70$ and keeps the best on the same data:
+\begin{center}\small
+\begin{tabular}{ccccccc}
+\toprule
+$\Eb/\No$ & coherent BER & envelope, $\gamma=0.5$ & best $\gamma$ & envelope, best $\gamma$ & penalty\\
+\midrule
+$4$ dB & $5.622\times10^{-2}$ & $1.593\times10^{-1}$ & $0.70$ & $1.064\times10^{-1}$ & $2.09$ dB\\
+$7$ dB & $1.276\times10^{-2}$ & $4.551\times10^{-2}$ & $0.60$ & $2.759\times10^{-2}$ & $1.35$ dB\\
+$10$ dB & $7.30\times10^{-4}$ & $3.790\times10^{-3}$ & $0.55$ & $2.100\times10^{-3}$ & $0.86$ dB\\
+\bottomrule
+\end{tabular}
+\end{center}
+The \emph{penalty} is the extra $\Eb/\No$ the envelope detector needs: the actual $\Eb/\No$ minus the $\Eb/\No$ at which \emph{coherent} OOK has the measured BER, from $\Pe=Q(\sqrt{x})$, $x=Q^{-1}(\Pe)^2$. At $10$ dB, for instance, $Q^{-1}(2.1\times10^{-3})^2=2.86^2=8.2$, i.e.\ $9.1$ dB equivalent, a penalty $0.86$ dB.
+
+\paragraph{Sanity checks.} (i) The envelope detector is worse than the coherent one in every row, as it must be: it throws away the phase and so has less information. (ii) The best threshold falls toward $0.5$ as the SNR rises ($0.70$, $0.60$, $0.55$) and the penalty shrinks ($2.09$, $1.35$, $0.86$ dB): at high SNR the cost of not knowing the phase is small. This is an observation from three points, not a theorem. (iii) The best threshold is chosen on the data on which it is scored, so those entries are a little optimistic; the trend is not affected.
+
+\begin{keyresult}
+An envelope detector for OOK needs no carrier phase and costs about $1$ to $2$ dB in $\Eb/\No$ at the error rates of the lab ($0.86$ dB at $10$ dB, rising at lower SNR), measured here and not derived; its best threshold is above half the ``1'' amplitude and falls toward it as the SNR grows.
+\end{keyresult}
+
+\section{Several Amplitude Levels}
+\label{sec:ask-m}
+
+\paragraph{The problem.} Send $\log_2M$ bits per symbol by using $M$ amplitude levels. What does this cost?
+
+\paragraph{Terms.} \emph{Unipolar $M$-ASK} uses $c\in\{0,1,\ldots,M-1\}$ times a step. Let $E_d$ be the energy of the level-$1$ signal, so that adjacent signal points are at distance $\sqrt{E_d}$ (the level-$\ell$ energy is $\ell^2E_d$). The \emph{bipolar} version, \cref{ch:baseband-transmission}'s $M$-PAM on a carrier, uses symmetric levels.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item \emph{Average energy.} $\Es=E_d\cdot\frac1M\sum_{\ell=0}^{M-1}\ell^2=E_d\,\frac{(M-1)(2M-1)}6$, and $\Eb=\Es/\log_2M$.
+  \item \emph{Error probability.} In the correlator output with noise variance $\No/2$ per dimension in signal-space units, a point with two neighbours is in error if the noise exceeds half the spacing on either side: probability $2Q\bigl(\sqrt{E_d}/(2\sqrt{\No/2})\bigr)=2Q\bigl(\sqrt{E_d/(2\No)}\bigr)$. The two end points have one neighbour each and probability $Q(\cdot)$. Averaging over $M$ equiprobable levels, $\frac{2(M-2)+2}M=\frac{2(M-1)}M$:
+  \begin{equation}
+    \mathrm{SER}=\frac{2(M-1)}M\,Q\!\left(\sqrt{\frac{E_d}{2\No}}\right).
+    \label{eq:ask-ser}
+  \end{equation}
+  \item \emph{Loss against the bipolar set.} Shift the unipolar levels by their mean $\frac{M-1}2$ and one gets the symmetric levels with the \emph{same distances}. Shifting changes the energy by $-(\text{mean})^2E_d$, so the bipolar energy is $E_d\bigl[\frac{(M-1)(2M-1)}6-\frac{(M-1)^2}4\bigr]=E_d\,\frac{M^2-1}{12}$, in agreement with \cref{eq:bbt-es} (equal to $d^2(M^2-1)/12$ with $d^2=E_d$). For the same SER, the ratio of the energies is
+  \begin{equation}
+    \frac{\Es^{\mathrm{uni}}}{\Es^{\mathrm{bip}}}=\frac{2(2M-1)}{M+1}.
+    \label{eq:ask-loss}
+  \end{equation}
+\end{enumerate}
+(Check of \cref{eq:ask-loss}: $\frac{(M-1)(2M-1)/6}{(M^2-1)/12}=\frac{2(2M-1)}{M+1}$.)
+
+\paragraph{Interpretation and numbers.} \Cref{eq:ask-loss} gives $2$ ($3.01$ dB) for $M=2$, $2.8$ ($4.47$ dB) for $M=4$, $3.33$ ($5.23$ dB) for $M=8$ and $3.65$ ($5.62$ dB) for $M=16$. The extra energy goes into a \emph{carrier line}: the mean level is a constant that carries no information. By \cref{eq:psd-lines} the fraction of the power in the line at $f_c$ is $(\Expect c)^2/\Expect c^2=1-\Es^{\mathrm{bip}}/\Es^{\mathrm{uni}}$: $50\%$ for OOK, $64.3\%$ for $M=4$, $70\%$ for $M=8$. The lab measures these on random symbols: OOK $0.4993$ (exact $0.5000$), $4$-ASK $0.6428$ ($0.6429$), BPSK $0.0000$ ($0$). For $4$-ASK, $\Eb=1.75E_d$, so $\sqrt{E_d/(2\No)}=\sqrt{0.2857\,\Eb/\No}$ against $\sqrt{0.8\,\Eb/\No}$ for bipolar $4$-PAM; the ratio is $2.80=4.47$ dB, as predicted.
+
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$\Eb/\No$ & SER measured & \cref{eq:ask-ser} & (meas.\ $-$ th.)/std & bipolar $4$-PAM SER\\
+\midrule
+$10$ dB & $6.867\times10^{-2}$ & $6.823\times10^{-2}$ & $0.96$ & $3.51\times10^{-3}$\\
+$12$ dB & $2.501\times10^{-2}$ & $2.500\times10^{-2}$ & $0.01$ & $2.77\times10^{-4}$\\
+$14$ dB & $5.53\times10^{-3}$ & $5.54\times10^{-3}$ & $-0.07$ & $5.5\times10^{-6}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The measured and theoretical SERs agree \emph{statistically} ($300000$ symbols each).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=7cm,xlabel={$\Eb/\No$ (dB)},ylabel={error rate},xmin=0,xmax=16,ymin=1e-6,ymax=1,ymode=log,grid=major,legend pos=south west,legend style={font=\scriptsize}]
+\addplot[thick,blue] table[x=db,y=bpsk] {figures/ask_ber.dat};
+\addplot[thick,red!70!black] table[x=db,y=ook] {figures/ask_ber.dat};
+\addplot[thick,blue,dashed] table[x=db,y=pam4] {figures/ask_ber.dat};
+\addplot[thick,red!70!black,dashed] table[x=db,y=ask4] {figures/ask_ber.dat};
+\addplot+[only marks,mark=*,mark size=1.8pt,red!70!black] coordinates {(4,5.622e-2)(7,1.276e-2)(10,7.30e-4)};
+\addplot+[only marks,mark=square*,mark size=1.8pt,green!40!black] coordinates {(4,1.064e-1)(7,2.759e-2)(10,2.100e-3)};
+\legend{BPSK (BER),OOK coherent (BER),bipolar 4-PAM (SER),unipolar 4-ASK (SER),{OOK, lab, coherent},{OOK, lab, envelope}}
+\end{axis}
+\end{tikzpicture}
+\caption{Error rates against $\Eb/\No$. Curves: theory ($Q(\sqrt{2x})$, $Q(\sqrt x)$, and the SER formulas for $M=4$). Points: lab measurements of OOK, coherent (circles) and envelope with the best threshold (squares). The unipolar $4$-ASK curve lies about $4.5$ dB to the right of the bipolar one, the OOK curve $3$ dB to the right of BPSK.}
+\label{fig:ask-ber}
+\end{figure}
+
+\begin{keyresult}
+Unipolar $M$-ASK: $\Es=E_d(M-1)(2M-1)/6$, $\mathrm{SER}=\frac{2(M-1)}MQ\bigl(\sqrt{E_d/(2\No)}\bigr)$. It needs $\frac{2(2M-1)}{M+1}$ times the energy of bipolar $M$-PAM ($3.0$, $4.5$, $5.2$ dB for $M=2,4,8$), the difference being a carrier line of $50$--$70\%$ of the power.
+\end{keyresult}
+
+\section{Sensitivity to the Received Amplitude}
+\label{sec:ask-gain}
+
+\paragraph{The problem.} The information in ASK is in the amplitude. A real channel changes the amplitude (distance, fading, a drifting amplifier). How much does this hurt?
+
+\paragraph{Derivation.} Let the received amplitude be $g$ times the nominal one while the threshold stays at its nominal place. For OOK in correlator units ($\Eb=1$, nominal ``1'' level $1$, threshold $0.5$, noise standard deviation $\sigma=\sqrt{\No/4}$):
+\begin{enumerate}
+  \item A ``0'' is in error if the noise exceeds the threshold: $Q(0.5/\sigma)$.
+  \item A ``1'' is in error if the noise lowers the level $g$ below $0.5$: $Q\bigl((g-0.5)/\sigma\bigr)$.
+  \item Averaging, $\Pe=\frac12Q(0.5/\sigma)+\frac12Q\bigl((g-0.5)/\sigma\bigr)$.
+  \item BPSK with the same $\Eb$ has the levels $\pm\sqrt2/2$ in the same units and the threshold $0$, which does not depend on $g$: $\Pe=Q\bigl(g\,\tfrac{\sqrt2}2/\sigma\bigr)$.
+\end{enumerate}
+
+\paragraph{Numbers.} At $\Eb/\No=10$ dB ($\sigma=0.158$), $200000$ bits per case:
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$g$ & OOK measured & OOK theory & BPSK measured & BPSK theory\\
+\midrule
+$1.0$ & $8.50\times10^{-4}$ & $7.83\times10^{-4}$ & $5.0\times10^{-6}$ & $3.87\times10^{-6}$\\
+$0.8$ & $1.469\times10^{-2}$ & $1.484\times10^{-2}$ & $1.30\times10^{-4}$ & $1.73\times10^{-4}$\\
+$0.6$ & $1.310\times10^{-1}$ & $1.322\times10^{-1}$ & $3.69\times10^{-3}$ & $3.65\times10^{-3}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The OOK rows agree with theory within statistical error. The first BPSK entry is a single error in $200000$ bits, too few to compare with $3.87\times10^{-6}$; the second is $26$ errors against $34.7$ expected, about $-1.5$ standard deviations. A drop of the amplitude by $20\%$ (to $g=0.8$, $-1.9$ dB) multiplies the OOK error rate by $19$ ($7.83\times10^{-4}\to1.48\times10^{-2}$), and by $0.6$ the OOK receiver is at $13\%$. BPSK has the same drop in signal margin but needs no re-setting of its threshold.
+
+\paragraph{Sanity checks.} (i) At $g=1$ the formula gives $\frac12Q(3.16)+\frac12Q(3.16)=Q(\sqrt{10})=7.83\times10^{-4}$, the matched value: \emph{agreed}. (ii) The OOK rows agree with the formula to about one standard deviation or better: \emph{statistical agreement}.
+
+\begin{commonmistake}
+(a) Quoting $Q(\sqrt{2\Eb/\No})$ for ASK: that is BPSK; OOK is $Q(\sqrt{\Eb/\No})$. (b) Mixing up the energy of a ``1'' and the average energy per bit: $\Eb=E_1/2$ for OOK. (c) Fixing the decision threshold at the nominal value and forgetting that a gain change moves the right threshold with it (\cref{sec:ask-gain}). (d) Forgetting what the $3$ dB refers to: it is at equal \emph{average} energy per bit. At equal peak amplitude the OOK bit has half the energy of the BPSK bit, the same $3$ dB seen from the other side.
+\end{commonmistake}
+
+\begin{chemlens}
+OOK resembles a tracer experiment in which a bit is a slug of dye injected or not: concentration $0$ for ``0'' and a finite value for ``1'', detected downstream by thresholding a concentration signal, with dispersion smearing neighbouring slugs into each other (the ISI of \cref{ch:inter-symbol-interference}). \emph{Where the analogy fails:} a concentration cannot be negative, so the only code available is unipolar, which is the $3$ dB loss of this chapter. A radio carrier has a phase and can be sent with the sign reversed, so the bipolar code (BPSK) and its $3$ dB gain are available. The chemical case is stuck with OOK and the radio case is not, and that is the reason why OOK is rarely the first choice for a radio link.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where ASK and OOK are used.} OOK and simple ASK are found where simplicity matters more than efficiency: remote key fobs, some RFID and low-cost sensors, and intensity-modulated optical fibre links (light cannot be negative, like the dye). Higher-order ASK is mostly used inside QAM (the next chapters). These statements come from general knowledge and have not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:ask-lab}
+
+\lstinputlisting[caption={OOK, envelope detection, unipolar ASK (\texttt{ch18\_ask.py}).},label={lst:ask-lab}]{code/ch18_ask.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+sample-level noise, N0 = 0.50: variance of Z_c 0.1246, of Z_s 0.1276,
+N0/4 = 0.1250, correlation of Z_c and Z_s 0.0023
+
+OOK, 100000 bits per row; s = b A cos(2 pi fc t + phase), Eb = 1
+Eb/N0   coherent BER   Q(sqrt(Eb/N0))   (c-th)/std   envelope BER  (thr 0.5)   best thr   BER      penalty
+ 4.0 dB   5.622e-02      5.650e-02         -0.38        1.593e-01              0.70       1.064e-01  2.09 dB
+ 7.0 dB   1.276e-02      1.259e-02          0.49        4.551e-02              0.60       2.759e-02  1.35 dB
+10.0 dB   7.300e-04      7.827e-04         -0.60        3.790e-03              0.55       2.100e-03  0.86 dB
+(the best threshold is picked on the same data, so its BER is a little optimistic)
+
+four-level unipolar ASK: levels 0,1,2,3; Es = 3.50 Ed, Eb = Es/2
+Eb/N0   SER measured   2(M-1)/M Q(sqrt(Ed/2N0))   (meas-th)/std   bipolar 4-PAM SER
+10.0 dB  6.8670e-02       6.8227e-02                   0.96           3.508e-03
+12.0 dB  2.5007e-02       2.5005e-02                   0.01           2.773e-04
+14.0 dB  5.5300e-03       5.5389e-03                  -0.07           5.526e-06
+argument^2 / (Eb/N0): unipolar 0.2857, bipolar 0.8000, ratio 2.800 = 4.47 dB
+
+fraction of the transmitted power in the carrier line = (E a)^2 / E a^2
+OOK a in {0,1}         measured 0.4993   exact 0.5000
+4-ASK a in {0,1,2,3}   measured 0.6428   exact 0.6429
+BPSK a in {-1,+1}      measured 0.0000   exact 0.0000
+
+OOK threshold fixed at its nominal value; received amplitude times g; Eb/N0 = 10 dB
+g      OOK BER measured   OOK theory     BPSK BER measured   BPSK theory
+1.0    8.500e-04          7.827e-04      5.000e-06           3.872e-06
+0.8    1.469e-02          1.484e-02      1.300e-04           1.733e-04
+0.6    1.310e-01          1.322e-01      3.690e-03           3.645e-03
+
+wrote figures/ask_ber.dat (BPSK, OOK, 4-PAM, unipolar 4-ASK)
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item OOK: $\Pe=Q(\sqrt{\Eb/\No})$, $3$ dB worse than BPSK because the points are at $d^2=2\Eb$ instead of $4\Eb$.
+    \item Bipolar binary ASK is BPSK.
+    \item An envelope detector needs no carrier phase and costs about $1$ to $2$ dB in the lab.
+    \item Unipolar $M$-ASK: $\mathrm{SER}=\frac{2(M-1)}MQ(\sqrt{E_d/2\No})$; it needs $\frac{2(2M-1)}{M+1}$ times the energy of bipolar PAM, because a carrier line of $50$--$70\%$ of the power carries no data.
+    \item ASK needs the amplitude to be known: a gain error moves the right threshold.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find the BER of coherent OOK at $\Eb/\No=10$ dB.
+
+\exercise[Warm-up] Find the BER of BPSK at the same $\Eb/\No$.
+
+\exercise[Calculation] What $\Eb/\No$ (in dB) do coherent OOK and BPSK need for $\Pe=10^{-4}$?
+
+\exercise[Calculation] Find the energy ratio of unipolar to bipolar $M$-ASK for $M=2,4,8,16$ in dB.
+
+\exercise[Calculation] What fraction of the power of unipolar $8$-ASK (levels $0,\ldots,7$) is in the carrier line?
+
+\exercise[Calculation] Show that shifting the unipolar levels $0,\ldots,M-1$ by their mean gives energy $E_d(M^2-1)/12$.
+
+\exercise[Calculation] OOK at $\Eb/\No=10$ dB has the threshold at its nominal $0.5$ and the received amplitude is $g=0.7$ of nominal. Find $\Pe$.
+
+\exercise[Concept] Why does BPSK not need to know the received amplitude, while OOK does?
+
+\exercise[Concept] Explain why bipolar binary ASK is BPSK, and what that implies about the role of ASK.
+
+\exercise[Lab] From the lab, find the penalty of the envelope detector at $10$ dB when the threshold is fixed at $0.5$ (not optimised).
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{18.1:} $Q(\sqrt{10})=7.83\times10^{-4}$.
+
+\textbf{18.2:} $Q(\sqrt{20})=3.87\times10^{-6}$.
+
+\textbf{18.3:} $Q^{-1}(10^{-4})=3.719$. OOK: $3.719^2=13.83$, $11.41$ dB. BPSK: $13.83/2=6.92$, $8.40$ dB.
+
+\textbf{18.4:} $\frac{2(2M-1)}{M+1}$: $2$ ($3.01$ dB), $2.8$ ($4.47$ dB), $3.33$ ($5.23$ dB), $3.65$ ($5.62$ dB).
+
+\textbf{18.5:} $(\Expect c)^2/\Expect c^2=3.5^2/17.5=0.70$.
+
+\textbf{18.6:} The mean of the levels is $\frac{M-1}2$ and $\frac1M\sum\ell^2=\frac{(M-1)(2M-1)}6$. The shifted energy is the variance: $\frac{(M-1)(2M-1)}6-\frac{(M-1)^2}4=\frac{(M-1)(4M-2-3M+3)}{12}=\frac{(M-1)(M+1)}{12}$.
+
+\textbf{18.7:} $\sigma=\sqrt{\No/4}=0.158$: $\frac12Q(0.5/0.158)+\frac12Q(0.2/0.158)=\frac12(7.83\times10^{-4})+\frac12(0.1029)=5.19\times10^{-2}$.
+
+\textbf{18.10:} At $10$ dB the envelope BER with $\gamma=0.5$ is $3.790\times10^{-3}$; $Q^{-1}(3.79\times10^{-3})=2.670$, $x=7.13$, i.e.\ $8.53$ dB: a penalty of $10-8.53=1.47$ dB (against $0.86$ dB with the best threshold).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Binary and $M$-ary ASK are treated in \citet{proakis2007} and \citet{haykin2001}. The next chapters move from changing the amplitude to changing the frequency and the phase of the carrier.

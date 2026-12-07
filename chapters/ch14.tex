@@ -1,0 +1,336 @@
+\chapter{Eye Diagrams}
+\label{ch:eye-diagrams}
+
+\begin{prerequisites}
+\Cref{ch:inter-symbol-interference} (the sample model $y_m=a_mg_0+\sum a_{m-i}g_i+n_m$, peak distortion $D$, the bound and the exact pattern average, one-pole channel $D=e^{-x}/(1-e^{-x})$), \Cref{ch:raised-cosine-and-root-raised-cosine-filtering} (the raised-cosine pulse and its $1/|t|^3$ tail), \Cref{ch:pulse-shaping} (the Gaussian pulse).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Explain how an eye diagram is built and which impairments each feature shows.
+    \item Derive the worst-case eye opening $2g_0(1-D)$ and the condition for a closed eye.
+    \item Predict where an eye closes for a one-pole channel and find its width in time for a raised-cosine pulse.
+    \item Relate the eye opening to the bit error rate, with the worst-case bound and the exact pattern average.
+    \item Say why an eye drawn from few traces can look better than the worst case.
+\end{enumerate}
+\end{learningobjectives}
+
+\Cref{ch:inter-symbol-interference} computed ISI from the samples $g_i$ of the pulse. In the laboratory nobody has $g_i$. What one has is an oscilloscope on the output of the receive filter. The \emph{eye diagram} is that picture, and it shows ISI, noise and timing error in a single glance. This chapter shows where the picture comes from, derives what can be read off it, and checks the readings against the theory of Chapters~\ref{ch:inter-symbol-interference}--\ref{ch:raised-cosine-and-root-raised-cosine-filtering}.
+
+\section{How an Eye Is Built}
+\label{sec:eye-build}
+
+\paragraph{The problem.} The received waveform $y(t)=\sum_ka_kg(t-kT)$ is a long, random-looking trace. The ISI and the margin against noise are properties of \emph{all} the possible neighbourhoods of a symbol, not of one stretch of the trace. We want one picture that contains all of them.
+
+\paragraph{Terms.} The \emph{eye diagram} is $y(t)$ cut into segments of length $2T$ (or $T$) and drawn on top of each other, with every segment aligned to the symbol clock. The \emph{sampling instant} is the point on the horizontal axis where the receiver samples. The \emph{eye opening} (vertical) is the gap, at the sampling instant, between the lowest trace that carries $a=+1$ and the highest trace that carries $a=-1$. The \emph{eye width} (horizontal) is the range of sampling instants for which that gap is positive. A \emph{closed eye} has no gap.
+
+\paragraph{Derivation.} Let the time origin be the sampling instant of symbol $a_0$, and let the segment be $|t|\le T$.
+\begin{enumerate}
+  \item In the segment, $y(t)=\sum_ka_kg(t-kT)$. Only a handful of terms are non-zero in practice: for $K$ symbols on each side, $2K+1$ symbols decide the trace.
+  \item For binary symbols there are $2^{2K+1}$ different traces. Half of them have $a_0=+1$ and half have $a_0=-1$. Drawing a long random sequence plots them all (eventually).
+  \item At $t=0$ the trace is $a_0g(0)+\sum_{k\ne0}a_kg(-kT)$, the sample model \cref{eq:isi-sample} without noise. The \emph{lowest} trace with $a_0=+1$ is the one in which every neighbour pushes down: $g_0-\sum_{k\ne0}|g_k|=g_0(1-D)$. By symmetry the highest trace with $a_0=-1$ is $-g_0(1-D)$.
+  \item So the vertical opening at the sampling instant is
+  \begin{equation}
+    H=2g_0(1-D),
+    \label{eq:eye-height}
+  \end{equation}
+  and the eye is open if and only if $D<1$ (the same condition as in \cref{ch:inter-symbol-interference}).
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1.0]
+\draw[->] (-3.3,0)--(3.5,0) node[right]{$t$};
+\draw[->] (0,-1.9)--(0,1.9) node[above]{$y$};
+% lens (open eye)
+\fill[blue!10] plot[domain=-1.5:1.5,samples=60] ({2*\x},{1.0*cos(60*\x)^2}) -- plot[domain=1.5:-1.5,samples=60] ({2*\x},{-1.0*cos(60*\x)^2}) -- cycle;
+\draw[thick,blue!60!black,domain=-1.5:1.5,samples=60] plot ({2*\x},{1.0*cos(60*\x)^2});
+\draw[thick,blue!60!black,domain=-1.5:1.5,samples=60] plot ({2*\x},{-1.0*cos(60*\x)^2});
+% outer traces
+\draw[gray,domain=-1.5:1.5,samples=60] plot ({2*\x},{1.55*cos(60*\x)^2});
+\draw[gray,domain=-1.5:1.5,samples=60] plot ({2*\x},{-1.55*cos(60*\x)^2});
+\draw[dashed] (0,-1.7)--(0,1.7);
+\draw[<->,red!70!black] (-0.3,-1.0)--(-0.3,1.0);
+\node[font=\footnotesize,red!70!black,anchor=west] at (1.2,1.55) {$H=2g_0(1-D)$};
+\draw[red!70!black,thin] (1.15,1.55)--(-0.3,0.4);
+\draw[<->,red!70!black] (-1.0,-0.02)--(1.0,-0.02);
+\node[font=\footnotesize,red!70!black] at (0.65,-0.28) {width};
+\node[font=\footnotesize,align=center] at (-2.6,1.2) {upper rail:\\ $a_0=+1$};
+\node[font=\footnotesize,align=center] at (-2.6,-1.2) {lower rail:\\ $a_0=-1$};
+\node[font=\footnotesize,below] at (1.2,-1.75) {sampling instant};
+\draw[->,thin] (1.2,-1.75)--(0.05,-1.6);
+\end{tikzpicture}
+\caption{Schematic eye. The shaded lens is the open region; its height at the sampling instant is $H=2g_0(1-D)$ \cref{eq:eye-height}, the grey curves are traces with less ISI. The width is the range of sampling instants for which the lens still has height.}
+\label{fig:eye-sketch}
+\end{figure}
+
+\paragraph{Interpretation and a tiny example.} Take $g_0=1$ and ISI terms $0.1,0.1,0.05,0.05$ (so $D=0.3$): the eye opens to $H=2(1-0.3)=1.4$ out of $2$, a $30\%$ loss. If the neighbours' terms sum to $1.2$, then $H=2(1-1.2)=-0.4$: the lowest $+1$ trace has sunk below the highest $-1$ trace, the eye is closed. A negative $H$ means that no sampling threshold separates the two sets of traces.
+
+\section{Reading the Eye}
+\label{sec:eye-read}
+
+\paragraph{The problem.} What does each feature of the picture tell us, and is the picture trustworthy?
+
+\paragraph{Terms.} \emph{Slope} is how fast the traces cross the decision level. \emph{Zero-crossing jitter} is the horizontal spread of the traces where they cross the decision level. \emph{Noise margin} is half the opening divided by the noise standard deviation $\sigma$, the number of $\sigma$ that noise must move a sample to cause an error.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=1.0\linewidth,height=4.4cm,xmin=-1,xmax=1,ymin=-1.5,ymax=1.5,xlabel={$t/T$},ylabel={$y$},title={\scriptsize RC, $\alpha=0.35$},tick label style={font=\tiny},label style={font=\scriptsize},axis lines=left,grid=major]
+\addplot[thin,blue!70!black,opacity=0.45,unbounded coords=jump] table[x index=0,y index=1] {figures/eye_rc35.dat};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=1.0\linewidth,height=4.4cm,xmin=-1,xmax=1,ymin=-1.5,ymax=1.5,xlabel={$t/T$},title={\scriptsize one pole, $\tau=0.8T$},tick label style={font=\tiny},label style={font=\scriptsize},axis lines=left,grid=major]
+\addplot[thin,blue!70!black,opacity=0.45,unbounded coords=jump] table[x index=0,y index=1] {figures/eye_lp08.dat};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=1.0\linewidth,height=4.4cm,xmin=-1,xmax=1,ymin=-1.5,ymax=1.5,xlabel={$t/T$},title={\scriptsize one pole, $\tau=2T$},tick label style={font=\tiny},label style={font=\scriptsize},axis lines=left,grid=major]
+\addplot[thin,blue!70!black,opacity=0.45,unbounded coords=jump] table[x index=0,y index=1] {figures/eye_lp20.dat};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\caption{Eye diagrams (lab data, $150$ random traces each, no noise). Left: a raised-cosine pulse, $\alpha=0.35$: the traces pass through $y=\pm1$ at $t=0$ with no spread (zero ISI at the sampling instant) and the eye is open. Middle: a rectangle through a one-pole low-pass, $\tau=0.8T$: the eye is open but lower. Right: $\tau=2T$: the eye is closed.}
+\label{fig:eye-three}
+\end{figure}
+
+\paragraph{Derivation of the closing condition for the one-pole channel.} \Cref{ch:inter-symbol-interference} found that a rectangle of width $T$ through a one-pole low-pass of time constant $\tau$, sampled at the end of the symbol, gives $g_i=g_0r^i$ for $i\ge1$ and nothing before the cursor, where $r=e^{-T/\tau}$ and $g_0=1-r$. Hence \cref{eq:isi-rc}
+\[
+  D=\frac r{1-r}.
+\]
+\begin{enumerate}
+  \item The eye is closed when $D\ge1$, i.e.\ $r\ge1-r$, i.e.\ $r\ge\frac12$.
+  \item $e^{-T/\tau}\ge\frac12$ means $T/\tau\le\ln2$, so the eye is closed when
+  \[
+    \tau\ge\frac T{\ln2}=1.443\,T.
+  \]
+  \item The opening is $H=2g_0(1-D)=2(1-r)\dfrac{1-2r}{1-r}=2(1-2r)$.
+\end{enumerate}
+For $\tau=0.8T$: $r=0.2865$, $D=0.4016$, $H=0.854$. For $\tau=2T$: $r=0.6065$, $D=1.541>1$, closed.
+
+\paragraph{What the lab measures.} For five pulses the lab compares three numbers at the best sampling instant (six neighbours on each side): the formula $2g_0(1-D)$; the exhaustive minimum over all $2^{12}=4096$ neighbour patterns; and the opening read off a random run of $500$ and of $20000$ symbols.
+
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+pulse (sampling offset) & $g_0$ & $D$ & $2g_0(1-D)$ & $500$ sym. & $20000$ sym.\\
+\midrule
+RC $\alpha=0.35$ & $1.0000$ & $0.0000$ & $2.0000$ & $2.0000$ & $2.0000$\\
+RC $\alpha=1$ & $1.0000$ & $0.0000$ & $2.0000$ & $2.0000$ & $2.0000$\\
+Gaussian $BT=0.3$ & $0.7424$ & $0.3470$ & $0.9695$ & $0.9695$ & $0.9695$\\
+one pole $\tau=0.8T$ & $0.7135$ & $0.4013$ & $0.8543$ & $0.8543$ & $0.8543$\\
+one pole $\tau=2T$ & $0.3935$ & $1.4647$ & $-0.3657$ & $-0.3657$ & $-0.3657$\\
+RC $\alpha=0.35$, $\varepsilon=0.15T$ & $0.9609$ & $0.4074$ & $1.1389$ & $1.1511$ & $1.1389$\\
+RC $\alpha=1$, $\varepsilon=0.15T$ & $0.9433$ & $0.1267$ & $1.6476$ & $1.6495$ & $1.6476$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(The exhaustive column equals the formula column in every row, to $10^{-9}$, and is omitted; the lab asserts it.)
+
+\paragraph{Sanity checks.} (i) The formula and the exhaustive search agree on every row: \emph{agreed}, as step 3 predicts. (ii) For $\tau=2T$ the closed-form $D=1.541$ is for an infinite tail, and the lab's six-neighbour sum is $r(1-r^6)/(1-r)=1.465$, the same number as in the table: \emph{agreed}. For $\tau=0.8T$ it is $0.4013$ against $0.4016$. (iii) The one-pole eye closes at $\tau=1.443T$: $\tau=0.8T$ is below it (open) and $\tau=2T$ above it (closed), as in \cref{fig:eye-three}. (iv) A short random run can \emph{overstate} the opening. In the last two rows the run of $500$ symbols gives $1.1511$ and $1.6495$, larger than the worst case $1.1389$ and $1.6476$: the worst pattern needs all twelve neighbours to line up, which among $500$ symbols did not happen. The run of $20000$ symbols found it ($1.1389$, $1.6476$). An eye drawn from a short capture is therefore an optimistic estimate of the worst case; the optimism is small here ($1\%$) but grows with the number of significant ISI terms.
+
+\begin{keyresult}
+The vertical opening is $H=2g_0(1-D)$ at the sampling instant; the eye is closed if and only if $D\ge1$. A one-pole channel closes the eye at $\tau\ge T/\ln2$. An eye from a short capture can look better than the true worst case.
+\end{keyresult}
+
+\section{Timing and the Width of the Eye}
+\label{sec:eye-time}
+
+\paragraph{The problem.} The sampling clock is never exactly at the best instant. How much horizontal room does a pulse leave?
+
+\paragraph{Derivation.} Sampling at a distance $\varepsilon$ from the ideal instant replaces $g_i$ by $g(iT+\varepsilon)$, so the peak distortion becomes
+\begin{equation}
+  D(\varepsilon)=\frac{\sum_{i\ne0}|g(iT+\varepsilon)|}{|g(\varepsilon)|},
+  \label{eq:eye-Deps}
+\end{equation}
+and the opening is $2g(\varepsilon)\bigl(1-D(\varepsilon)\bigr)$. Relative to its ideal value $2g(0)$, the vertical opening is $\bigl(1-D(\varepsilon)\bigr)g(\varepsilon)/g(0)$. The eye \emph{width} is the range of $\varepsilon$ where $D(\varepsilon)<1$.
+
+\paragraph{Interpretation and numbers.} The lab evaluates \cref{eq:eye-Deps} for the raised cosine with $\alpha=0.35$ and $\alpha=1$ (sums over $\pm200$ symbols):
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+$\varepsilon/T$ & $D$, $\alpha=0.35$ & height & $D$, $\alpha=1$ & height\\
+\midrule
+$0$ & $0.0000$ & $1.0000$ & $0.0000$ & $1.0000$\\
+$0.05$ & $0.1343$ & $0.8619$ & $0.0390$ & $0.9548$\\
+$0.10$ & $0.2707$ & $0.7165$ & $0.0806$ & $0.8959$\\
+$0.20$ & $0.5590$ & $0.4106$ & $0.1827$ & $0.7364$\\
+$0.30$ & $0.8859$ & $0.0969$ & $0.3340$ & $0.5250$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The widths, from the range of $\varepsilon$ with $D<1$ (grid of $0.01T$, sums of $\pm60$ neighbours):
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+pulse & eye width\\
+\midrule
+RC $\alpha=0.35$ & $0.66\,T$ ($\pm0.33T$)\\
+RC $\alpha=1$ & $0.98\,T$ ($\pm0.49T$)\\
+Gaussian $BT=0.3$ & $0.96\,T$\\
+one pole $\tau=0.8T$ & $0.72\,T$ ($-0.44T$ to $+0.28T$)\\
+one pole $\tau=2T$ & closed\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Sanity checks.} (i) The values $D(0.1T)=0.2707$ ($\alpha=0.35$) and $0.0806$ ($\alpha=1$) are the ones found independently in \cref{ch:raised-cosine-and-root-raised-cosine-filtering} (peak distortion for a timing error of $0.1T$): \emph{agreed}. (ii) The wider the spectrum, the wider the eye: $\alpha=1$ leaves $0.98T$, almost the whole symbol interval, while $\alpha=0.35$ leaves $0.66T$. This is the same trade-off as the $1/|t|^3$ tail against the bandwidth in \cref{ch:raised-cosine-and-root-raised-cosine-filtering}: \emph{consistent}. (iii) The one-pole eye is asymmetric (it starts at $-0.44T$ and ends at $+0.28T$) because the pulse itself is not symmetric: it has a precursor of zero and a long tail, and a late sample sees more of the tail. \emph{Consistent.}
+
+\begin{commonmistake}
+(a) Setting the sampling instant at the \emph{centre of the symbol} instead of at the widest part of the eye: for a one-pole channel the best instant is at the end of the symbol, not the centre. (b) Reading the width of the eye at the middle of the picture: the width that counts is that at the decision level. (c) Trusting an eye with a few hundred traces to give the worst case (\cref{sec:eye-read}).
+\end{commonmistake}
+
+\begin{keyresult}
+Timing error $\varepsilon$ turns $g_i$ into $g(iT+\varepsilon)$ and the ISI into $D(\varepsilon)$ of \cref{eq:eye-Deps}. Large roll-off gives a wide eye: at $\varepsilon=0.1T$ the eye keeps $72\%$ of its height at $\alpha=0.35$ and $90\%$ at $\alpha=1$.
+\end{keyresult}
+
+\section{Noise and the Bit Error Rate}
+\label{sec:eye-noise}
+
+\paragraph{The problem.} Noise adds a random amount to every sample, blurring the lines of the eye. How do the opening and the noise together fix the error rate?
+
+\paragraph{Derivation.} By \cref{eq:isi-pe}, conditioned on the neighbours, the error probability is $Q\bigl((g_0+\text{ISI})/\sigma\bigr)$ and the average over all patterns is
+\[
+  \Pe=\frac1{2^n}\sum_{\text{patterns}}Q\!\left(\frac{g_0+\sum_is_ig_i}{\sigma}\right),
+\]
+while the worst-case bound is $Q\bigl(g_0(1-D)/\sigma\bigr)$, i.e.\ $Q\bigl(H/(2\sigma)\bigr)$ in terms of the opening. In the eye picture, the noise margin $H/(2\sigma)$ is the half-height of the lens expressed in noise standard deviations.
+
+\paragraph{Interpretation and numbers.} The lab takes the RC pulse with $\alpha=0.35$, a timing error $0.15T$ (so $g(\varepsilon)=0.9609$), noise with $g(\varepsilon)/\sigma=4$ ($12.04$ dB), and six neighbours on each side:
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+quantity & value\\
+\midrule
+ISI-free, no timing error: $Q(4)$ & $3.17\times10^{-5}$\\
+worst-case bound $Q\bigl(g(1-D)/\sigma\bigr)$, $D=0.4074$ & $8.89\times10^{-3}$\\
+exact average over the $4096$ patterns & $6.84\times10^{-4}$\\
+simulation, $400000$ bits & $6.30\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The simulation is $-1.30$ standard deviations from the exact value: \emph{statistical agreement}. The bound is $13$ times higher than the exact value, and the exact value is $22$ times higher than the ISI-free one. In terms of an equivalent amplitude: $Q(x)=6.84\times10^{-4}$ for $x=3.20$, so the average ISI costs $20\log_{10}(4/3.20)=1.9$ dB, whereas the worst-case bound would say $20\log_{10}\frac1{1-D}=4.5$ dB.
+
+\paragraph{Sanity checks.} (i) The ordering ISI-free $<$ exact $<$ bound holds: $3.2\times10^{-5}<6.8\times10^{-4}<8.9\times10^{-3}$ \emph{(agreed)}. (ii) The bound is large because the worst pattern is one out of $4096$ and the exact value is dominated by the common patterns. Both ends are right in their own way: the worst-case reading is what a design guarantee has to survive, the average is what is measured on a long run. (iii) For multi-level signalling the vertical gaps shrink: the middle eye of $4$-PAM with levels $\pm1,\pm3$ has the opening $2g_0(1-3D)$ (Exercise~14.6), and closes at $D=\frac13$ already.
+
+\begin{chemlens}
+An eye diagram is the overlay of many runs on the same clock, like the overlay of many batches of a batch process on a common time axis to see how much they spread and whether any run leaves the envelope of the good ones. The plant engineer also reads a width and a height. \emph{Where the analogy fails:} the spread of the batch overlay is run-to-run variability, caused by feed and disturbances, and a perfect repeat shows a single line. The spread of an eye is there \emph{even in a noise-free system}: it comes from the data itself (the neighbours of each symbol) and is a property of the pulse. A second difference is that a batch spread belongs to the product, whereas an eye opens or closes at the sampling instant that the receiver chooses.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Eye masks.} High-speed serial standards commonly define an \emph{eye mask}, a forbidden region inside the eye, and require the measured eye to stay clear of it. This practice (for example in optical and wired data standards) is stated from general knowledge; the standards were not checked here.
+\end{techstatus}
+
+\begin{keyresult}
+At the sampling instant: noise margin $=H/(2\sigma)=g_0(1-D)/\sigma$, worst case $\Pe\le Q\bigl(g_0(1-D)/\sigma\bigr)$, average $\Pe=2^{-n}\sum Q\bigl((g_0+\sum s_ig_i)/\sigma\bigr)$. In the example the bound is $13\times$ and the average $22\times$ above the ISI-free value.
+\end{keyresult}
+
+\section{A Short Computer Lab}
+\label{sec:eye-lab}
+
+\lstinputlisting[caption={Eye opening, timing, noise and the traces for the figures (\texttt{ch14\_eye\_diagrams.py}).},label={lst:eye-lab}]{code/ch14_eye_diagrams.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+binary PAM, a = +-1; eye opening (neighbours: 6 on each side)
+pulse                        g0      D     2g0(1-D)  exhaustive  500 sym  20000 sym
+RC a=0.35, eps=0.00        1.0000  0.0000    2.0000    2.0000     2.0000   2.0000
+RC a=1.00, eps=0.00        1.0000  0.0000    2.0000    2.0000     2.0000   2.0000
+Gaussian BT=0.3, eps=0.00  0.7424  0.3470    0.9695    0.9695     0.9695   0.9695
+one-pole tau=0.8T, eps=0.00 0.7135  0.4013    0.8543    0.8543     0.8543   0.8543
+one-pole tau=2.0T, eps=0.00 0.3935  1.4647   -0.3657   -0.3657    -0.3657  -0.3657
+RC a=0.35, eps=0.15        0.9609  0.4074    1.1389    1.1389     1.1511   1.1389
+RC a=1.00, eps=0.15        0.9433  0.1267    1.6476    1.6476     1.6495   1.6476
+
+RC pulses: D(eps) = sum |g(i+eps)| / g(eps), i != 0, and the height
+of the eye relative to its ideal height, (1 - D) g(eps)/g(0)
+eps     a=0.35: D      height     a=1.00: D      height
+0.00    0.0000      1.0000    0.0000      1.0000
+0.05    0.1343      0.8619    0.0390      0.9548
+0.10    0.2707      0.7165    0.0806      0.8959
+0.20    0.5590      0.4106    0.1827      0.7364
+0.30    0.8859      0.0969    0.3340      0.5250
+
+horizontal opening: range of sampling instants with D < 1
+RC a=0.35          from -0.33 T to +0.33 T  (width 0.66 T)
+RC a=1.00          from -0.49 T to +0.49 T  (width 0.98 T)
+Gaussian BT=0.3    from -0.48 T to +0.48 T  (width 0.96 T)
+one-pole tau=0.8T  from -0.44 T to +0.28 T  (width 0.72 T)
+one-pole tau=2.0T  eye closed at every sampling instant
+
+RC a=0.35, timing error 0.15 T, g/sigma = 4 (12.04 dB)
+no ISI, no timing error : Q(4)                     = 3.167e-05
+worst-case bound        : Q(g(1-D)/sigma), D=0.4074   = 8.885e-03
+exact average over the 4096 ISI patterns          = 6.839e-04
+simulation, 400000 bits                         = 6.300e-04
+(simulation - exact)/std = -1.30
+
+wrote figures/eye_rc35.dat  (150 traces, RC a=0.35)
+wrote figures/eye_lp08.dat  (150 traces, one-pole tau=0.8T)
+wrote figures/eye_lp20.dat  (150 traces, one-pole tau=2.0T)
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item An eye diagram overlays all the symbol neighbourhoods; ISI, noise and timing error are read off as closing, blurring and narrowing.
+    \item The opening at the sampling instant is $H=2g_0(1-D)$; the eye is closed when $D\ge1$.
+    \item A one-pole channel closes the eye at $\tau\ge T/\ln2=1.443T$.
+    \item Timing error $\varepsilon$ gives $D(\varepsilon)$; the RC eye is $0.66T$ wide at $\alpha=0.35$ and $0.98T$ at $\alpha=1$.
+    \item A short capture overstates the opening; $\Pe\le Q(g_0(1-D)/\sigma)$ is the safe bound and the pattern average is the typical value.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] A binary eye has $g_0=1$ and neighbours' terms $0.1,0.1,0.05,0.05$. Find the opening.
+
+\exercise[Warm-up] Another pulse has $D=1.2$. Is its eye open? What is $2g_0(1-D)$ when $g_0=1$?
+
+\exercise[Calculation] For the one-pole channel, find the $\tau$ (in units of $T$) at which the eye just closes.
+
+\exercise[Calculation] For $\tau=0.5T$ find $g_0$, $D$ and the opening.
+
+\exercise[Calculation] From the table of \cref{sec:eye-time}, by how many dB is the vertical eye height lower at $\varepsilon=0.1T$ than at $\varepsilon=0$, for $\alpha=0.35$ and $\alpha=1$?
+
+\exercise[Calculation] Show that the middle eye of $4$-PAM with levels $\pm1,\pm3$ has the opening $2g_0(1-3D)$ and find $D$ at which it closes.
+
+\exercise[Calculation] For the RC pulse with $\alpha=1$ and $\varepsilon=0.15T$ the lab finds $g_0=0.9433$ and $D=0.1267$. Verify the opening $1.6476$.
+
+\exercise[Concept] Why is an eye drawn from a short random sequence more open than the worst case?
+
+\exercise[Concept] Explain why the worst-case bound can be an order of magnitude higher than the measured error rate.
+
+\exercise[Lab] In the lab's noise test set $g(\varepsilon)/\sigma=3$ instead of $4$. What does the exact pattern average become?
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{14.1:} $D=0.3$, $H=2(1-0.3)=1.4$.
+
+\textbf{14.2:} No: $D\ge1$. $H=2(1-1.2)=-0.4$, a negative opening, so the eye is closed.
+
+\textbf{14.3:} $\tau=T/\ln2=1.443\,T$ (the eye closes for $D=r/(1-r)\ge1$, $r\ge\frac12$).
+
+\textbf{14.4:} $r=e^{-2}=0.1353$, $g_0=1-r=0.8647$, $D=r/(1-r)=0.1565$, $H=2(0.8647)(0.8435)=1.459$; also $2(1-2r)=1.459$.
+
+\textbf{14.5:} $\alpha=0.35$: $20\log_{10}(1/0.7165)=2.90$ dB. $\alpha=1$: $20\log_{10}(1/0.8959)=0.95$ dB.
+
+\textbf{14.6:} Levels $\pm1,\pm3$: the worst neighbour contribution is $3\sum|g_i|=3g_0D$. The lowest trace of level $+1$ is $g_0-3g_0D$, the highest trace of level $-1$ is $-g_0+3g_0D$, so the opening is $2g_0(1-3D)$; it closes at $D=\frac13$.
+
+\textbf{14.7:} $2\times0.9433\times(1-0.1267)=1.6476$.
+
+\textbf{14.10:} With $g(\varepsilon)/\sigma=3$ the exact average over the $4096$ patterns is $5.09\times10^{-3}$ (ISI-free $Q(3)=1.35\times10^{-3}$, worst-case bound $3.77\times10^{-2}$).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Eye diagrams and the ISI they show are described in \citet{proakis2007} and \citet{haykin2001}. The next chapter looks at what the receive filter does to the noise, and why the filter that gives the best eye height against noise is the matched filter.

@@ -1,0 +1,306 @@
+\chapter{Introduction to Passband Communication}
+\label{ch:introduction-to-passband-communication}
+
+\begin{prerequisites}
+\Cref{ch:baseband-transmission} and \Cref{ch:raised-cosine-and-root-raised-cosine-filtering} (baseband pulses and the bandwidth $(1+\alpha)/(2T)$), Chapter~\ref{ch:euler-phasors} of Volume~2 (phasors and Euler's formula), Chapter~\ref{ch:frequency-wavelength} and Chapter~\ref{ch:antennas} of Volume~2 (frequency, wavelength, antennas), Chapter~\ref{ch:continuous-time-fourier-transform} of Volume~3 (shift property and conjugate symmetry of the Fourier transform), Chapter~\ref{ch:white-noise-and-gaussian-noise} (white noise).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Say why a digital signal is moved to a carrier frequency.
+    \item Write a passband signal through its complex envelope, $x=x_I\cos2\pi f_ct-x_Q\sin2\pi f_ct$, and convert between $(x_I,x_Q)$ and amplitude and phase.
+    \item Derive the spectrum of a passband signal from that of its complex envelope, and the factor $\frac12$ between passband and envelope power.
+    \item Explain how mixing with $2\cos$ and $-2\sin$ followed by a low-pass filter recovers $x_I$ and $x_Q$.
+    \item State the properties of bandpass noise: $n_I$ and $n_Q$ are uncorrelated and each has the power of $n(t)$.
+\end{enumerate}
+\end{learningobjectives}
+
+Part~II built a complete baseband link: pulses, filters, an eye, a matched filter. Almost no real channel carries such a signal. This chapter starts Part~III by moving the signal to a carrier, and sets up the one mathematical tool that the rest of the volume uses: the complex envelope.
+
+\section{Why Move to a Carrier}
+\label{sec:pbi-why}
+
+\paragraph{The problem.} A baseband signal has its energy near $f=0$. Three things stop it from being sent as it is.
+\begin{enumerate}
+  \item \emph{Antennas.} An antenna radiates efficiently only when its size is a sizeable fraction of the wavelength $\lambda=c/f$ (a rule of thumb; Chapter~\ref{ch:antennas} of Volume~2). At $1$ MHz, $\lambda=300$ m and a quarter-wave antenna is $75$ m long; at $2.4$ GHz, $\lambda=12.5$ cm and a quarter wave is $3.1$ cm.
+  \item \emph{Sharing.} If every transmitter used the band near $0$ Hz, all signals would overlap. Giving each its own carrier frequency lets many share the medium (frequency division).
+  \item \emph{The medium itself.} Many channels (radio paths, coaxial cable, optical fibre) pass only a band of frequencies and do not pass $0$ Hz.
+\end{enumerate}
+
+\paragraph{Terms.} A \emph{carrier} is a sinusoid $\cos(2\pi f_ct)$ at the \emph{carrier frequency} $f_c$. \emph{Modulation} varies some parameter of the carrier in step with the data. A \emph{passband} (or \emph{bandpass}) signal has its spectrum in a band around $\pm f_c$, with width $B\ll f_c$. The \emph{baseband equivalent} is the low-frequency description of the same signal, derived below.
+
+\paragraph{Interpretation.} The carrier only provides a home address in frequency. The information is in the slow variation of amplitude and phase around it. All of the theory of Part~II (pulses, ISI, matched filters) still applies to that slow variation. What is new is how to describe it with the fewest symbols.
+
+\begin{chemlens}
+A carrier is like the carrier gas of a gas chromatograph or the solvent of a liquid line: it moves the analyte through hardware designed for that mobile phase, and the analyte is something one would not pump directly. \emph{Where the analogy fails:} carrier gas physically transports mass and is consumed, and the analyte is later \emph{separated} from it by retention. A radio carrier transports nothing; the modulation changes the carrier's own amplitude and phase, and the receiver recovers the data by \emph{multiplying} with a local copy of the carrier, not by separating a substance from it.
+\end{chemlens}
+
+\section{The Complex Envelope}
+\label{sec:pbi-envelope}
+
+\paragraph{The problem.} A passband signal oscillates at $f_c$, perhaps $10^9$ times per second, though the data change a million times per second. Writing the signal sample by sample at the carrier rate is wasteful and hides the structure. We want the slow part alone.
+
+\paragraph{Terms.} The \emph{in-phase component} $x_I(t)$ and the \emph{quadrature component} $x_Q(t)$ are real low-pass signals. The \emph{complex envelope} is $x_l(t)=x_I(t)+jx_Q(t)$. The \emph{amplitude} is $A(t)=|x_l(t)|$ and the \emph{phase} is $\theta(t)=\arg x_l(t)$.
+
+\paragraph{Derivation.} A general narrowband signal is $x(t)=A(t)\cos\bigl(2\pi f_ct+\theta(t)\bigr)$.
+\begin{enumerate}
+  \item Expand with $\cos(a+b)=\cos a\cos b-\sin a\sin b$:
+  \begin{equation}
+    x(t)=\underbrace{A\cos\theta}_{x_I}\cos2\pi f_ct-\underbrace{A\sin\theta}_{x_Q}\sin2\pi f_ct.
+    \label{eq:pbi-iq}
+  \end{equation}
+  \item Since $x_le^{j2\pi f_ct}=(x_I+jx_Q)(\cos+j\sin)$ has real part $x_I\cos-x_Q\sin$, equivalently
+  \begin{equation}
+    x(t)=\mathrm{Re}\bigl\{x_l(t)\,e^{j2\pi f_ct}\bigr\}.
+    \label{eq:pbi-env}
+  \end{equation}
+  \item Conversely $A=\sqrt{x_I^2+x_Q^2}$ and $\theta=\operatorname{atan2}(x_Q,x_I)$.
+\end{enumerate}
+So amplitude and phase, or $(x_I,x_Q)$, are two descriptions of the same two real numbers per instant. A real signal with two independent low-pass components therefore carries \emph{twice} the information of one baseband signal. This is the whole reason why QPSK and QAM exist (\cref{sec:pbi-bw}).
+
+\paragraph{Interpretation and a tiny example.} Take $x_l=3+4j$ (constant). Then $A=5$, $\theta=\operatorname{atan2}(4,3)=53.13^\circ$ and $x(t)=3\cos2\pi f_ct-4\sin2\pi f_ct=5\cos(2\pi f_ct+53.13^\circ)$. The complex number $x_l$ is the phasor of Volume~2 (Chapter~\ref{ch:euler-phasors}), allowed to move slowly with time.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\node[blk] (m1) at (0,1) {$\times\cos$};
+\node[blk] (m2) at (0,-1) {$\times(-\sin)$};
+\node[left=8mm of m1] (xi) {$x_I(t)$};
+\node[left=8mm of m2] (xq) {$x_Q(t)$};
+\node[circle,draw,inner sep=1pt] (s) at (3,0) {$+$};
+\node[right=10mm of s] (x) {$x(t)$};
+\node[blk,above=4mm of m1,minimum width=1.6cm] (osc) {$\cos2\pi f_ct$};
+\node[blk,below=4mm of m2,minimum width=1.6cm] (osc2) {$\sin2\pi f_ct$};
+\draw[->] (xi)--(m1); \draw[->] (xq)--(m2);
+\draw[->] (m1)-|(s); \draw[->] (m2)-|(s); \draw[->] (s)--(x);
+\draw[->] (osc)--(m1); \draw[->] (osc2)--(m2);
+\end{tikzpicture}
+\caption{The I/Q modulator: two low-pass signals multiply a cosine and a minus sine at the carrier frequency, and the products are added. The result is \cref{eq:pbi-iq}.}
+\label{fig:pbi-mod}
+\end{figure}
+
+\paragraph{The spectrum.} Write $\mathrm{Re}\{z\}=\frac12(z+z^*)$ in \cref{eq:pbi-env}.
+\begin{enumerate}
+  \item $x(t)=\frac12x_l(t)e^{j2\pi f_ct}+\frac12x_l^*(t)e^{-j2\pi f_ct}$.
+  \item The Fourier transform of $x_l(t)e^{j2\pi f_ct}$ is $X_l(f-f_c)$ (shift property), and that of $x_l^*(t)e^{-j2\pi f_ct}$ is $X_l^*(-f-f_c)$ (conjugation reverses the frequency axis).
+  \item So
+  \begin{equation}
+    X(f)=\tfrac12X_l(f-f_c)+\tfrac12X_l^*(-f-f_c).
+    \label{eq:pbi-spec}
+  \end{equation}
+\end{enumerate}
+The positive-frequency half is $X_l$ shifted up to $f_c$, the negative-frequency half is its mirror image; they do not overlap when the band of $x_l$ is narrower than $f_c$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.94\linewidth,height=4.6cm,xmin=-8,xmax=8,ymin=0,ymax=1.3,axis lines=left,xtick={-6,-1,0,1,6},xticklabels={$-f_c$,$-W$,$0$,$W$,$f_c$},ytick=\empty,xlabel={$f$},clip=false]
+\addplot[thick,blue,domain=-1:1,samples=3] {1-abs(x)};
+\addplot[thick,red!70!black,domain=5:7,samples=3] {0.5*(1-abs(x-6))};
+\addplot[thick,red!70!black,domain=-7:-5,samples=3] {0.5*(1-abs(x+6))};
+\node[blue,font=\footnotesize] at (axis cs:0,1.15) {$X_l(f)$};
+\node[red!70!black,font=\footnotesize] at (axis cs:6,0.7) {$X(f)$};
+\node[red!70!black,font=\footnotesize] at (axis cs:-6,0.7) {$X(f)$};
+\end{axis}
+\end{tikzpicture}
+\caption{A low-pass spectrum $X_l$ of width $W$ (blue) and the passband spectrum $X$ of \cref{eq:pbi-spec} (red): two copies at $\pm f_c$, each half as high. The passband width is $2W$.}
+\label{fig:pbi-spec}
+\end{figure}
+
+\paragraph{Bandwidth and power.} If $x_l$ is real and limited to $|f|\le W$, the passband signal occupies $f_c-W\le|f|\le f_c+W$, a width $B=2W$: \emph{moving to a carrier doubles the occupied width}. For the power,
+\begin{enumerate}
+  \item $x^2=\frac12|x_l|^2+\frac12\mathrm{Re}\{x_l^2e^{j4\pi f_ct}\}$ (from $\cos^2=\frac12(1+\cos2\cdot)$).
+  \item The second term oscillates at $2f_c$ and averages to zero if the band is much narrower than $f_c$.
+  \item Hence
+  \begin{equation}
+    P_x=\tfrac12P_l,\qquad E_x=\tfrac12E_l.
+    \label{eq:pbi-power}
+  \end{equation}
+\end{enumerate}
+Check with $x_l=1$: $x=\cos2\pi f_ct$ has power $\frac12$ and $|x_l|^2=1$.
+
+\paragraph{The lab.} The lab shapes two random $\pm1$ streams ($256$ symbols, $32$ samples per symbol, RRC $\alpha=0.35$, cut to $|f|\le1/T$ by an exact FFT filter), forms $x=I\cos-Q\sin$ with $f_c=6/T$, and finds:
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+quantity & result\\
+\midrule
+$x$ against $\mathrm{Re}\{x_le^{j2\pi f_ct}\}$ & identical ($0.0$)\\
+$P_x$, $P_l$, $P_x/P_l$ & $1.000445$, $2.000890$, $0.500000$\\
+$99\%$ bandwidth: baseband $I(t)$, up to & $0.578/T$\\
+$99\%$ bandwidth: passband $x(t)$, around $f_c$ & $1.156/T$\\
+ratio & $2.000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Sanity checks.} (i) The power ratio is $0.500000$, as \cref{eq:pbi-power} predicts: \emph{agreed} (the signal is exactly band-limited, so the $2f_c$ term has no leakage). (ii) The passband width is exactly twice the baseband one-sided width, as in \cref{eq:pbi-spec}: \emph{agreed} (to the frequency resolution of the record, $1/(256T)$). (iii) The identity of the first row is algebra, so it tests only the code.
+
+\begin{keyresult}
+$x(t)=x_I\cos2\pi f_ct-x_Q\sin2\pi f_ct=\mathrm{Re}\{x_le^{j2\pi f_ct}\}$; $X(f)=\frac12X_l(f-f_c)+\frac12X_l^*(-f-f_c)$; the occupied width is doubled and $P_x=\frac12P_l$.
+\end{keyresult}
+
+\section{Mixing Back Down}
+\label{sec:pbi-mix}
+
+\paragraph{The problem.} How does a receiver get $x_I$ and $x_Q$ from $x(t)$?
+
+\paragraph{Terms.} A \emph{mixer} multiplies two signals. A \emph{local oscillator} (LO) is the receiver's own carrier. An ideal \emph{low-pass filter} (LPF) removes everything above a cutoff chosen between $W$ and $2f_c-W$.
+
+\paragraph{Derivation.} Multiply \cref{eq:pbi-iq} by $2\cos2\pi f_ct$ and by $-2\sin2\pi f_ct$.
+\begin{enumerate}
+  \item $2x\cos=x_I\,2\cos^2-x_Q\,2\sin\cos=x_I(1+\cos4\pi f_ct)-x_Q\sin4\pi f_ct$.
+  \item $-2x\sin=-x_I\,2\cos\sin+x_Q\,2\sin^2=-x_I\sin4\pi f_ct+x_Q(1-\cos4\pi f_ct)$.
+  \item Terms at $2f_c$ are removed by the LPF, leaving $x_I$ and $x_Q$.
+\end{enumerate}
+The factor $2$ in front of the LO is chosen so that the gain is $1$.
+
+\paragraph{Phase error of the LO.} If the LO is $\cos(2\pi f_ct+\theta)$ and $-\sin(2\pi f_ct+\theta)$ instead, the same algebra gives
+\begin{equation}
+  x_I'+jx_Q'=x_l\,e^{-j\theta}:
+  \label{eq:pbi-rot}
+\end{equation}
+a rotation of the received point by $-\theta$. (Using $\cos a\cos(a+\theta)\to\frac12\cos\theta$ and $\sin a\cos(a+\theta)\to-\frac12\sin\theta$ for the low-pass parts.) The next chapter turns this rotation into a requirement on the receiver.
+
+\paragraph{The analytic signal.} A second route to the envelope: keep only positive frequencies of $X(f)$ and double them. By \cref{eq:pbi-spec} that leaves $X_l(f-f_c)$, i.e.\ $z(t)=x_l(t)e^{j2\pi f_ct}$, whose magnitude is the envelope $|z|=|x_l|=A(t)$ and whose product with $e^{-j2\pi f_ct}$ is $x_l$.
+
+\paragraph{Numbers and checks.} On the lab signal, mixing and ideal low-pass filtering (cut-off $3/T$) recovers $I$ and $Q$ with the largest errors $6.9\times10^{-13}$ and $6.8\times10^{-13}$; the analytic signal gives $\bigl||z|-|x_l|\bigr|\le1.1\times10^{-12}$ and $|ze^{-j2\pi f_ct}-x_l|\le1.8\times10^{-12}$; and an LO phase of $+30^\circ$ gives $(I',Q')$ equal to $x_le^{-j30^\circ}$ to $1.4\times10^{-12}$: all \emph{agreed} (rounding error only).
+
+\begin{keyresult}
+Mixing with $2\cos$ and $-2\sin$ and low-pass filtering returns $x_I$ and $x_Q$. An LO with phase error $\theta$ returns $x_le^{-j\theta}$.
+\end{keyresult}
+
+\section{Bandpass Noise}
+\label{sec:pbi-noise}
+
+\paragraph{The problem.} The noise at the receiver is also a bandpass signal (white noise after the front-end filter). How does it look in the I/Q description?
+
+\paragraph{Terms.} Let white noise of two-sided density $\No/2$ pass through an ideal band-pass filter that keeps $f_c-B/2\le|f|\le f_c+B/2$. Write the result as $n(t)=n_I\cos2\pi f_ct-n_Q\sin2\pi f_ct$ and $n_l=n_I+jn_Q$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item \emph{Power of $n$.} Two bands, each of width $B$ and height $\No/2$: $P_n=2\cdot B\cdot\frac{\No}2=\No B$.
+  \item \emph{Equal powers.} The low-pass components obtained by mixing have $P_I=P_Q$ and $P_n=\frac12(P_I+P_Q)$ by \cref{eq:pbi-power}. Hence $P_I=P_Q=P_n=\No B$.
+  \item \emph{Uncorrelated.} (Quoted without proof; it follows from the symmetry of the filtered spectrum about $f_c$.) $n_I(t)$ and $n_Q(t)$ are uncorrelated at the same instant, and the pseudo-power $\Expect[n_l^2]$ is zero: the complex envelope is \emph{circularly symmetric}, with $\Expect|n_l|^2=2\No B$.
+\end{enumerate}
+
+\paragraph{Numbers and checks.} The lab draws white Gaussian samples with variance $1$ per sample ($f_s=32/T$, so $\No/2=1/32$), keeps $5\le|f|\le7$ ($B=2/T$), and mixes down:
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+quantity & value\\
+\midrule
+$\No B$ (expected, $=$ fraction $2\cdot2/32$ of the unit variance) & $0.1250$\\
+measured $P_n$ & $0.1241$\\
+$P_I$, $P_Q$, $(P_I+P_Q)/2$ & $0.1295$, $0.1187$, $0.1241$\\
+correlation of $n_I$ and $n_Q$ & $-0.0366$\\
+$|\Expect[n_l^2]|/\Expect|n_l|^2$ & $0.0566$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each of $n_I$ and $n_Q$ is a low-pass signal of one-sided width $B/2=1/T$, so the record of $256T$ holds about $2\cdot(B/2)\cdot256T=512$ independent samples of each, so a correlation estimate has a standard deviation near $1/\sqrt{512}=0.044$ and a power estimate one near $\sqrt{2/512}=6\%$. The measured power $0.1241$ is $0.7\%$ below $0.1250$, $P_I$ and $P_Q$ lie $4\%$ above and below their mean, and the correlation and the pseudo-power ratio are of the size expected from noise. This is \emph{statistical agreement}, not identity. The exact relation $P_n=(P_I+P_Q)/2$ holds (to rounding) in the record.
+
+\begin{commonmistake}
+(a) Using $\cos$ and $\sin$ without the factor $2$ (or without the matching $\frac12$ in the power) and getting the noise or the signal level wrong by $3$ dB. The conventions of this chapter are: $x=\mathrm{Re}\{x_le^{j2\pi f_ct}\}$, the LO has amplitude $2$, $P_x=\frac12P_l$. (b) Believing that the passband signal needs the same bandwidth as the baseband signal; it needs twice as much, until $I$ and $Q$ both carry data (\cref{sec:pbi-bw}). (c) Taking $n_I$ and $n_Q$ to have power $\No B/2$ each, because the passband noise has power $\No B$ in total: the two components together are weighted by $\frac12$ in $P_n$, so each has the full $\No B$.
+\end{commonmistake}
+
+\begin{keyresult}
+Bandpass noise of power $P_n=\No B$ has $P_I=P_Q=P_n$, uncorrelated components, and a circularly symmetric complex envelope of power $2P_n$.
+\end{keyresult}
+
+\section{Why Both I and Q: Bandwidth Efficiency}
+\label{sec:pbi-bw}
+
+\paragraph{The problem.} Moving to a carrier doubled the occupied width. Is the price paid?
+
+\paragraph{Derivation (a preview).} Take Nyquist pulses with roll-off $\alpha$ and symbol rate $\Rs=1/T$.
+\begin{enumerate}
+  \item The baseband signal is limited to $W=(1+\alpha)\Rs/2$ (\cref{ch:raised-cosine-and-root-raised-cosine-filtering}).
+  \item If only $x_I$ carries data (binary antipodal, or ASK), the passband width is $B=2W=(1+\alpha)\Rs$, so $\Rs/B=1/(1+\alpha)$ symbols per second per hertz.
+  \item If \emph{both} $x_I$ and $x_Q$ carry independent symbols, each at rate $\Rs$ in the same band, the number of symbols per second per hertz is doubled: $2\Rs/B$ at the same bandwidth $B$, i.e.\ $2/(1+\alpha)$ real symbols per second per hertz.
+\end{enumerate}
+For $\alpha=0.35$: $0.741$ against $1.481$. The quadrature component recovers the factor two lost in moving to the carrier, which is why QPSK and QAM (Part~III) use both. The details are in the chapters on those modulations.
+
+\begin{techstatus}
+\textbf{Carriers in use.} Typical carriers are around $1$ MHz for AM broadcast, $100$ MHz for FM, $0.9$--$2.6$ GHz for the cellular generations and $2.4$ and $5$ GHz for Wi-Fi. These ranges are given from general knowledge, not checked against any allocation table.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:pbi-lab}
+
+\lstinputlisting[caption={Complex envelope, I/Q mixing, analytic signal and bandpass noise (\texttt{ch16\_passband.py}).},label={lst:pbi-lab}]{code/ch16_passband.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+x = I cos - Q sin against Re{x_l exp(j 2 pi fc t)}: largest difference 0.0e+00
+average power: P_x = 1.000445   P_l = 2.000890   P_x / P_l = 0.500000
+99% of the power: baseband I(t), up to f = 0.578 /T
+99% of the power: passband x(t), width around fc = 1.156 /T
+RF width / baseband one-sided width = 2.000
+mix with 2cos, 2sin, low-pass: largest error in I 6.9e-13, in Q 6.8e-13
+analytic signal: |z| - |x_l| 1.1e-12 ; z exp(-j2 pi fc t) - x_l 1.8e-12
+local carrier phase +30 deg: (I', Q') against x_l exp(-j theta): 1.4e-12
+
+white noise, variance 1 per sample, kept in 5 <= |f| <= 7 (B = 2/T)
+fraction of the band: 0.1250   power of n(t): 0.1241
+power of n_I: 0.1295   power of n_Q: 0.1187   (P_I + P_Q)/2: 0.1241
+correlation of n_I and n_Q: -0.0366
+|E[n_l^2]| / E|n_l|^2: 0.0566
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item A carrier gives antennas of reasonable size, sharing in frequency and access to bandpass channels.
+    \item $x=x_I\cos-x_Q\sin=\mathrm{Re}\{x_le^{j2\pi f_ct}\}$; amplitude $|x_l|$, phase $\arg x_l$.
+    \item $X(f)=\frac12X_l(f-f_c)+\frac12X_l^*(-f-f_c)$: doubled width, $P_x=\frac12P_l$.
+    \item Mixing with $2\cos$ and $-2\sin$ and low-pass filtering recovers $x_I,x_Q$; an LO phase error rotates the pair by $-\theta$.
+    \item Bandpass noise: $P_I=P_Q=P_n=\No B$, uncorrelated.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find the length of a quarter-wave antenna at $1$ MHz and at $2.4$ GHz.
+
+\exercise[Warm-up] The complex envelope is $x_l=3+4j$. Find the amplitude, the phase and the power of the passband signal.
+
+\exercise[Calculation] $x_I=1$ and $x_Q=1$. Write $x(t)$ as $A\cos(2\pi f_ct+\theta)$ and find $P_x$.
+
+\exercise[Calculation] A real baseband signal occupies $|f|\le1$ MHz. What passband width does it occupy on a carrier?
+
+\exercise[Calculation] A channel of $10$ MHz carries RRC-shaped $\alpha=0.25$ symbols on $I$ and $Q$. Find the symbol rate and, for $1$ bit per $I$ or $Q$ symbol, the bit rate; compare with the same channel carrying $I$ only.
+
+\exercise[Calculation] White noise with $\No=4.0\times10^{-21}$ W/Hz passes a band-pass filter of width $B=1$ MHz. Find $P_n$, $P_I$, $P_Q$ and $\Expect|n_l|^2$.
+
+\exercise[Calculation] Show that low-pass filtering $-2x(t)\sin2\pi f_ct$ gives $x_Q$.
+
+\exercise[Concept] Why is a second real component ($x_Q$) needed, and what is gained by it?
+
+\exercise[Concept] Why is the power of the complex envelope twice that of the passband signal?
+
+\exercise[Lab] The LO phase in the lab is $+30^\circ$. What do $I'$ and $Q'$ become for $+90^\circ$?
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{16.1:} $\lambda=c/f$: $300$ m, $\lambda/4=75$ m at $1$ MHz; $0.125$ m, $\lambda/4=3.1$ cm at $2.4$ GHz.
+
+\textbf{16.2:} $A=5$, $\theta=53.13^\circ$, $P_x=\frac12\cdot25=12.5$.
+
+\textbf{16.3:} $A=\sqrt2$, $\theta=45^\circ$: $x=\sqrt2\cos(2\pi f_ct+45^\circ)$, $P_x=\frac12\cdot2=1$.
+
+\textbf{16.4:} $2$ MHz.
+
+\textbf{16.5:} $B=(1+\alpha)\Rs$ gives $\Rs=10/1.25=8$ Mbaud on each of $I$ and $Q$: $16$ Mbit/s. $I$ only: $8$ Mbit/s.
+
+\textbf{16.6:} $P_n=\No B=4.0\times10^{-15}$ W; $P_I=P_Q=4.0\times10^{-15}$ W; $\Expect|n_l|^2=8.0\times10^{-15}$ W.
+
+\textbf{16.7:} $-2x\sin=-2x_I\cos\sin+2x_Q\sin^2=-x_I\sin4\pi f_ct+x_Q(1-\cos4\pi f_ct)$; the terms at $2f_c$ are removed, leaving $x_Q$.
+
+\textbf{16.10:} By \cref{eq:pbi-rot} with $\theta=90^\circ$, $x_le^{-j90^\circ}=-jx_l=-j(I+jQ)=Q-jI$: $I'=Q$ and $Q'=-I$. (This follows from the formula, which the lab confirmed at $30^\circ$; it was not re-run at $90^\circ$.)
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The complex envelope and bandpass noise are treated in \citet{proakis2007} and \citet{haykin2001}. The next chapter uses this description to build the modulator and demodulator and to count the cost of a phase or frequency error in the local oscillator.

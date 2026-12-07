@@ -1,0 +1,307 @@
+\chapter{Carrier Modulation and Demodulation}
+\label{ch:carrier-modulation-and-demodulation}
+
+\begin{prerequisites}
+\Cref{ch:introduction-to-passband-communication} (the complex envelope, $x=\mathrm{Re}\{x_le^{j2\pi f_ct}\}$, mixing with $2\cos$ and $-2\sin$, $P_x=\frac12P_l$), \Cref{ch:matched-filtering} (the correlator, $\Pe=Q(\rho\sqrt{2\Eb/\No})$), Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3 (BPSK over AWGN), Chapter~\ref{ch:euler-phasors} of Volume~2 (phasors).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Describe a digital modulator as complex symbols $c_k$ times a pulse on a carrier, and place ASK, PSK, FSK and QAM in that frame.
+    \item Derive the output of a coherent correlator with a phase error $\theta$ and the resulting BER $Q(\sqrt{2\Eb/\No}\cos\theta)$.
+    \item Derive the gain and phase of an I/Q correlator with a frequency offset $\Delta f$, and the time to the first error.
+    \item Derive the squaring estimator of the carrier phase and its first-order error $\sigma/\sqrt N$.
+    \item Explain the phase ambiguity of the estimator and why it leads to differential encoding.
+\end{enumerate}
+\end{learningobjectives}
+
+\Cref{ch:introduction-to-passband-communication} gave the language: complex envelope, I/Q, mixing. This chapter writes the modulator and the demodulator for \emph{data} in that language, then asks what the receiver needs in order to work. The answer is a copy of the carrier with the right phase and the right frequency. That copy has to be \emph{recovered} from the received signal, and the cost of getting it wrong sets the shape of the next chapters.
+
+\section{The Modulator}
+\label{sec:cmd-mod}
+
+\paragraph{The problem.} Given a stream of bits, how is the carrier varied?
+
+\paragraph{Terms.} A \emph{symbol} $c_k$ is a complex number chosen from a finite set (the \emph{constellation}). The \emph{modulator} forms the complex envelope
+\begin{equation}
+  x_l(t)=\sum_kc_k\,p(t-kT),
+  \label{eq:cmd-xl}
+\end{equation}
+with a pulse $p(t)$ (\cref{ch:pulse-shaping}), and transmits $x(t)=\mathrm{Re}\{x_l(t)e^{j2\pi f_ct}\}$ with the I/Q modulator of \cref{fig:pbi-mod}. \emph{Amplitude modulation} of the carrier varies $|c_k|$, \emph{phase modulation} varies $\arg c_k$, and \emph{frequency modulation} varies the \emph{rate of change} of the phase. \emph{Amplitude-shift keying} (ASK), \emph{phase-shift keying} (PSK), \emph{frequency-shift keying} (FSK) and \emph{quadrature amplitude modulation} (QAM) are the digital versions.
+
+\paragraph{Derivation of the symbol energy.} By \cref{eq:pbi-power} the passband pulse energy is half the envelope energy: for one symbol $c_kp(t)$, $E_s=\frac12|c_k|^2E_p$ with $E_p=\int p^2\,\mathrm dt$. For a rectangular pulse of height $A$ and $c=\pm1$, $E_p=A^2T$ and $E_s=\frac12A^2T$: the energy of $\pm A\cos2\pi f_ct$ over $T$.
+
+\paragraph{Interpretation.} The table shows how the families sit in the frame \cref{eq:cmd-xl}. The following chapters take them one by one.
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+scheme & symbols $c_k$ & what changes\\
+\midrule
+ASK, OOK & $\{0,1\}$ or $\{0,1,2,3\}$ & amplitude\\
+BPSK & $\{+1,-1\}$ & phase ($0$ or $\pi$)\\
+QPSK & $\{\pm1\pm j\}/\sqrt2$ & phase (four values)\\
+QAM & grid in the complex plane & amplitude and phase\\
+FSK & $e^{j2\pi\Delta f\,t}$ with $\Delta f$ chosen by the data & frequency\\
+\bottomrule
+\end{tabular}
+\end{center}
+FSK does not fit \cref{eq:cmd-xl} with a fixed pulse; its envelope is a rotating phasor whose speed carries the data. It is treated in a later chapter of this volume.
+
+\begin{keyresult}
+A digital modulator is $x_l=\sum c_kp(t-kT)$ on a carrier; $E_s=\frac12|c|^2E_p$. Families differ in what the set $\{c_k\}$ and the pulse do.
+\end{keyresult}
+
+\section{The Coherent Demodulator and the Phase Error}
+\label{sec:cmd-phase}
+
+\paragraph{The problem.} The receiver multiplies the received signal by a local copy of the carrier and integrates over a symbol. What if the copy has the wrong phase?
+
+\paragraph{Terms.} A demodulator is \emph{coherent} if its local carrier has the frequency and phase of the received carrier (up to a known constant). The \emph{phase error} $\theta$ is the difference between the two phases.
+
+\paragraph{Derivation.} Take BPSK, $s(t)=aA\cos2\pi f_ct$ with $a=\pm1$ over $0\le t\le T$, and $f_cT$ an integer (so that $2f_cT$ is also an integer). Correlate with $\cos(2\pi f_ct+\theta)$:
+\begin{enumerate}
+  \item $\int_0^TaA\cos(2\pi f_ct)\cos(2\pi f_ct+\theta)\,\mathrm dt=\frac{aA}2\int_0^T\bigl[\cos\theta+\cos(4\pi f_ct+\theta)\bigr]\mathrm dt$.
+  \item The second term integrates to zero over a whole number of periods of $2f_c$.
+  \item The result is $\dfrac{aAT}2\cos\theta$: the signal part is scaled by $\cos\theta$.
+  \item The noise part is unchanged: for a unit-norm local carrier rotated by $\theta$ the noise variance stays $\No T/4$ (a rotation does not change the energy of the reference). With $\theta=0$ this is the matched filter, so with $\theta\ne0$ the correlation coefficient of \cref{ch:matched-filtering} is $\rho=\cos\theta$, and by \cref{eq:mfl-ber}
+  \begin{equation}
+    \Pe=Q\!\left(\sqrt{\frac{2\Eb}{\No}}\,\cos\theta\right).
+    \label{eq:cmd-ber}
+  \end{equation}
+\end{enumerate}
+The loss is $-20\log_{10}\cos\theta$ dB. At $\theta=\pi/2$ the local carrier is orthogonal to the received one: the output is zero and the $I$ and $Q$ branches have exchanged roles.
+
+\paragraph{Interpretation and numbers.} The lab ($T=1$, $f_c=4/T$, rectangular pulses, $A=\sqrt2$ so that $\Eb=1$) gives the noise-free output divided by $A/2$, and then measures the BER at $\Eb/\No=6$ dB, $60000$ bits, with the same noise in every row:
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$\theta$ & output$/(A/2)$ & $\cos\theta$ & loss (dB)\\
+\midrule
+$0^\circ$ & $1.000000$ & $1.000000$ & $0$\\
+$10^\circ$ & $0.984808$ & $0.984808$ & $0.13$\\
+$30^\circ$ & $0.866025$ & $0.866025$ & $1.25$\\
+$45^\circ$ & $0.707107$ & $0.707107$ & $3.01$\\
+$60^\circ$ & $0.500000$ & $0.500000$ & $6.02$\\
+$90^\circ$ & $0.000000$ & $0.000000$ & $\infty$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$\theta$ & BER measured & \cref{eq:cmd-ber} & (meas.\ $-$ th.)/std\\
+\midrule
+$0^\circ$ & $2.267\times10^{-3}$ & $2.388\times10^{-3}$ & $-0.61$\\
+$20^\circ$ & $3.733\times10^{-3}$ & $4.006\times10^{-3}$ & $-1.06$\\
+$40^\circ$ & $1.518\times10^{-2}$ & $1.533\times10^{-2}$ & $-0.28$\\
+$60^\circ$ & $7.990\times10^{-2}$ & $7.914\times10^{-2}$ & $0.69$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Sanity checks.} (i) The noise-free output equals $\cos\theta$ to six digits: \emph{agreed}. (ii) $\theta=0$ reproduces the matched-filter BER $Q(\sqrt{2\Eb/\No})$ of \cref{ch:matched-filtering}: \emph{agreed} (statistically). (iii) The four BER rows lie within about one standard deviation of \cref{eq:cmd-ber}: \emph{statistical agreement}. (iv) A loss of $3.01$ dB at $45^\circ$ is $-20\log_{10}0.7071=-10\log_{10}0.5$, the signal \emph{power} halved.
+
+\begin{keyresult}
+A constant phase error $\theta$ scales the BPSK decision statistic by $\cos\theta$ and gives $\Pe=Q(\sqrt{2\Eb/\No}\cos\theta)$, a loss of $-20\log_{10}\cos\theta$ dB; $90^\circ$ gives no signal at all.
+\end{keyresult}
+
+\section{Frequency Offset}
+\label{sec:cmd-freq}
+
+\paragraph{The problem.} The local oscillator never runs at exactly the received frequency. What does a frequency offset $\Delta f$ do?
+
+\paragraph{Derivation.} Use the I/Q demodulator of \cref{ch:introduction-to-passband-communication} with an LO at $f_c+\Delta f$. By \cref{eq:pbi-rot} (a slowly changing phase), the baseband output is $x_l(t)e^{-j2\pi\Delta f\,t}$. For a constant symbol $c$ with a rectangular pulse of height $A/2$ in the envelope, the integrator over $0\le t\le T$ gives
+\[
+  z=\frac A2\int_0^Te^{-j2\pi\Delta f\,t}\,\mathrm dt=\frac{AT}2\,\frac{\sin(\pi\Delta fT)}{\pi\Delta fT}\,e^{-j\pi\Delta fT}.
+\]
+\begin{enumerate}
+  \item The magnitude is reduced by $\sinc(\Delta fT)$ and the phase is $-\pi\Delta fT$ (the phase at the middle of the symbol).
+  \item In the next symbol the phase is $2\pi\Delta fT$ further on: \emph{the phase keeps rotating}, symbol after symbol.
+  \item The decision for BPSK uses $\mathrm{Re}\,z$, which turns negative once the accumulated phase exceeds $\pi/2$. In the symbol with index $n$ the phase is $2\pi\Delta fT(n+\frac12)$, so the first noise-free error is at the first integer $n>\dfrac1{4\Delta fT}-\dfrac12$.
+\end{enumerate}
+
+\paragraph{Interpretation and numbers.} The gain and phase from the lab (a $32$-point sum per symbol, so the last digits are grid error):
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+$\Delta fT$ & $|z|/(AT/2)$ & $\sinc(\Delta fT)$ & $\arg z$ & $-\pi\Delta fT$\\
+\midrule
+$0.05$ & $0.995897$ & $0.995893$ & $-0.15708$ & $-0.15708$\\
+$0.10$ & $0.983647$ & $0.983632$ & $-0.31416$ & $-0.31416$\\
+$0.25$ & $0.900407$ & $0.900316$ & $-0.78540$ & $-0.78540$\\
+$0.50$ & $0.636876$ & $0.636620$ & $-1.57080$ & $-1.57080$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The first wrong decision in noise-free BPSK: $\Delta fT=0.001$ at symbol $250$ (formula: first integer above $249.5$), $0.01$ at $25$ (above $24.5$), $0.05$ at $5$ (above $4.5$).
+
+\paragraph{Sanity checks.} (i) The gain agrees with $\sinc(\Delta fT)$ to $3\times10^{-4}$ at most, which is the size of the grid error of a $32$-point sum: \emph{agreed}. (ii) The phase agrees to five digits. (iii) The first-error symbols $250$, $25$, $5$ are the integers just above the formula values $249.5$, $24.5$, $4.5$: \emph{agreed}.
+
+\begin{workedexample}[A $1$ ppm oscillator]
+A carrier at $1$ GHz with a $1$ part per million frequency error is off by $\Delta f=1$ kHz. At $1$ Mbaud, $\Delta fT=10^{-3}$. Without any correction, the first error occurs at symbol $250$, that is after $250\ \mu$s. Even a very good oscillator cannot be left uncorrected; the receiver must estimate and follow the frequency and the phase (\cref{sec:cmd-recover}). With a crystal tolerance of $20$ ppm at $2.4$ GHz and $1$ Mbaud: $\Delta f=48$ kHz, $\Delta fT=0.048$, first error at symbol $5$.
+\end{workedexample}
+
+\begin{keyresult}
+A frequency offset $\Delta f$ multiplies the output by $\sinc(\Delta fT)$ and rotates the phase by $2\pi\Delta fT$ per symbol; uncorrected, the first decision error comes after about $1/(4\Delta fT)$ symbols.
+\end{keyresult}
+
+\section{Recovering the Carrier Phase}
+\label{sec:cmd-recover}
+
+\paragraph{The problem.} The phase $\theta$ is not known and the data are random. How can the receiver estimate $\theta$ from a signal whose sign changes randomly?
+
+\paragraph{Terms.} Work with the complex envelope after mixing and integrating: for BPSK $r_k=a_ke^{j\theta}+w_k$, with $a_k=\pm1$ (unit energy) and $w_k$ complex Gaussian with variance $\sigma^2$ in each of its real and imaginary parts, $\sigma^2=\No/(2\Eb)$. The \emph{squaring estimator} is
+\begin{equation}
+  \hat\theta=\tfrac12\arg\sum_{k=1}^Nr_k^2.
+  \label{eq:cmd-square}
+\end{equation}
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item Write $r_k=a_ke^{j\theta}(1+v_k)$ with $v_k=a_ke^{-j\theta}w_k$, which is again complex Gaussian with variance $\sigma^2$ per component (multiplication by a unit-modulus number does not change it).
+  \item Square: $r_k^2=a_k^2e^{j2\theta}(1+v_k)^2=e^{j2\theta}(1+2v_k+v_k^2)$, since $a_k^2=1$. \emph{The data have disappeared.}
+  \item For small noise, $\sum r_k^2\approx e^{j2\theta}\bigl(N+2\sum v_k\bigr)$, and $\arg(N+2\sum v_k)\approx\mathrm{Im}\bigl(2\sum v_k\bigr)/N$.
+  \item So $\hat\theta\approx\theta+\frac1N\sum_k\mathrm{Im}(v_k)$. The imaginary parts are independent with variance $\sigma^2$, so
+  \begin{equation}
+    \mathrm{std}(\hat\theta-\theta)\approx\frac{\sigma}{\sqrt N}.
+    \label{eq:cmd-std}
+  \end{equation}
+  \item \emph{The ambiguity.} The estimator measures $2\theta$ modulo $2\pi$, so $\hat\theta$ is determined modulo $\pi$. A true phase $\theta$ and $\theta+\pi$ give the same $\hat\theta$. If $\theta+\pi$ is the true phase, the decisions are \emph{all inverted}.
+\end{enumerate}
+
+\paragraph{Interpretation and numbers.} At $\Eb/\No=6$ dB, $\sigma=\sqrt{1/(2\cdot3.981)}=0.3544$. The lab runs $3000$ trials per length at $\theta=0.7$ rad:
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$N$ & mean error & std of error & std$\cdot\sqrt N$\\
+\midrule
+$25$ & $+0.0012$ & $0.0766$ & $0.383$\\
+$50$ & $+0.0017$ & $0.0520$ & $0.368$\\
+$100$ & $+0.0005$ & $0.0379$ & $0.379$\\
+$200$ & $-0.0002$ & $0.0266$ & $0.375$\\
+$400$ & $+0.0001$ & $0.0188$ & $0.376$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For the ambiguity, with a true phase of $2.2$ rad, no noise and $1000$ BPSK bits, the estimate is $-0.9416=2.2-\pi$ rad; all $1000$ bits are decided wrongly, but none of the $999$ differences between neighbouring bits is wrong.
+
+\paragraph{Sanity checks.} (i) The mean error is of the order of $10^{-3}$ rad or smaller: no bias worth the name. (ii) The std falls as $1/\sqrt N$ (the last column is constant to about $4\%$): \emph{agreed with \cref{eq:cmd-std}}. (iii) The constant is $0.376$ against the first-order value $\sigma=0.354$, $6\%$ larger. The first-order derivation dropped the term $v_k^2$; I read the $6\%$ as the effect of that term but have not proved it, so this is statistical agreement in the scaling and only approximate in the constant. (iv) The ambiguity result agrees with step 5: the estimate differs from the true phase by exactly $\pi$.
+
+\paragraph{What the ambiguity implies.} The receiver cannot tell $+$ from $-$ from the carrier alone. The fix used in practice is to put the information in the \emph{change} between neighbouring symbols, which the ambiguity does not affect (the lab's $0$ of $999$). That is \emph{differential encoding}, and differential PSK is treated later in this volume.
+
+\begin{chemlens}
+A carrier-recovery loop is a feedback controller: an error signal (the phase difference between the received signal and the local oscillator) drives a correction of the oscillator, just as a controller trims a valve to hold a temperature. The loop gain sets the speed of tracking against the noise it lets through, the familiar trade-off in tuning. \emph{Where the analogy fails:} a controller has a measured process variable. Here the phase of the carrier is \emph{not measured}; it is hidden under the random data, and has to be inferred by an operation (squaring) that removes the data. A plant also has one operating point for given inputs, whereas the phase loop has several equally good lock points ($\theta$ and $\theta+\pi$), and sits at either one, with no way to tell which.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Carrier recovery in practice.} The squaring loop and its relatives (the Costas loop) are the classical devices, and the ambiguity is removed by differential encoding or by a known preamble. Oscillator tolerances of a few ppm to tens of ppm are normal for crystal oscillators. These statements are from general knowledge and were not checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:cmd-lab}
+
+\lstinputlisting[caption={Carrier phase, frequency and recovery (\texttt{ch17\_carrier.py}).},label={lst:cmd-lab}]{code/ch17_carrier.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+local carrier cos(2 pi fc t + theta); output / (A/2) for a = +1
+theta (deg)   output/(A/2)   cos(theta)   loss (dB)
+    0          1.000000       1.000000   -0.00
+   10          0.984808       0.984808   0.13
+   30          0.866025       0.866025   1.25
+   45          0.707107       0.707107   3.01
+   60          0.500000       0.500000   6.02
+   90          0.000000       0.000000   infinite
+
+BPSK, Eb/N0 = 6 dB, 60000 bits, constant phase error theta
+theta   BER measured   Q(sqrt(2Eb/N0) cos theta)   (meas-th)/std
+  0     2.2667e-03     2.3883e-03                -0.61
+ 20     3.7333e-03     4.0061e-03                -1.06
+ 40     1.5183e-02     1.5326e-02                -0.28
+ 60     7.9900e-02     7.9142e-02                 0.69
+
+local carrier at fc + df, I/Q correlator, a = +1: gain and phase
+df*T     |z|/(A/2)   sinc(df T)   arg z (rad)   -pi df T
+0.00     1.000000    1.000000     +0.00000      -0.00000
+0.05     0.995897    0.995893     -0.15708      -0.15708
+0.10     0.983647    0.983632     -0.31416      -0.31416
+0.25     0.900407    0.900316     -0.78540      -0.78540
+0.50     0.636876    0.636620     -1.57080      -1.57080
+
+noise-free BPSK, constant offset df: first wrong decision
+df*T      first error at symbol   formula 1/(4 df T) - 1/2
+0.001       250                     249.5
+0.010        25                      24.5
+0.050         5                       4.5
+
+squaring estimator theta_hat = arg(sum r_k^2)/2, Eb/N0 = 6 dB,
+true theta = 0.700 rad, 3000 trials per length
+symbols N   mean error   std of error   std*sqrt(N)
+   25      +0.00121      0.07659        0.3830
+   50      +0.00169      0.05203        0.3679
+  100      +0.00052      0.03787        0.3787
+  200      -0.00019      0.02655        0.3754
+  400      +0.00009      0.01881        0.3762
+
+true phase 2.200 rad, no noise, 1000 BPSK symbols
+estimate -0.9416 rad (true 2.2000, true - pi = -0.9416)
+bits decided wrongly: 1000 of 1000
+differences between neighbouring bits wrong: 0 of 999
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item A modulator is $x_l=\sum c_kp(t-kT)$ on a carrier; ASK, PSK, FSK and QAM differ in $c_k$.
+    \item A phase error $\theta$ gives $\Pe=Q(\sqrt{2\Eb/\No}\cos\theta)$: $1.25$ dB at $30^\circ$, $3$ dB at $45^\circ$, total loss at $90^\circ$.
+    \item A frequency offset gives $\sinc(\Delta fT)$ and a phase that rotates by $2\pi\Delta fT$ per symbol: errors after $\approx1/(4\Delta fT)$ symbols.
+    \item The squaring estimator $\hat\theta=\frac12\arg\sum r_k^2$ has $\mathrm{std}\approx\sigma/\sqrt N$ and a $\pi$ ambiguity.
+    \item The ambiguity is the reason for differential encoding.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] A BPSK receiver has a phase error of $20^\circ$. What is the loss in dB, and what is the BER at $\Eb/\No=6$ dB?
+
+\exercise[Warm-up] What phase error causes a loss of exactly $1$ dB?
+
+\exercise[Calculation] A $100$ kbaud link has a frequency offset of $500$ Hz. Find $\Delta fT$, the amplitude gain $\sinc(\Delta fT)$ in dB and the symbol of the first error if nothing is corrected.
+
+\exercise[Calculation] A $2.4$ GHz oscillator has a tolerance of $20$ ppm and the symbol rate is $1$ Mbaud. Verify the first-error symbol of the worked example.
+
+\exercise[Calculation] At $\Eb/\No=6$ dB with $N=100$ symbols, find the first-order standard deviation of the squaring estimator in radians and in degrees, and compare with the lab.
+
+\exercise[Calculation] How many symbols does the squaring estimator need for a standard deviation of $0.01$ rad at $6$ dB (first order)?
+
+\exercise[Calculation] Show that $\int_0^T\cos(2\pi f_ct)\cos(2\pi f_ct+\theta)\,\mathrm dt=\frac T2\cos\theta$ when $2f_cT$ is an integer.
+
+\exercise[Concept] Why is a constant frequency offset much more harmful than a constant phase error of the same size at one instant?
+
+\exercise[Concept] Explain why squaring the BPSK signal removes the data, and why it leaves a $\pi$ ambiguity.
+
+\exercise[Lab] What BER does \cref{eq:cmd-ber} predict at $\theta=80^\circ$ and $\Eb/\No=6$ dB?
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{17.1:} Loss $-20\log_{10}\cos20^\circ=0.54$ dB. BER $4.006\times10^{-3}$ (the table value).
+
+\textbf{17.2:} $\cos\theta=10^{-1/20}=0.8913$, $\theta=26.97^\circ$.
+
+\textbf{17.3:} $\Delta fT=500/100\,000=0.005$. $\sinc(0.005)=0.99996$, i.e.\ $0.0004$ dB. The first error: $n>1/(4\cdot0.005)-0.5=49.5$, symbol $50$, i.e.\ $0.5$ ms.
+
+\textbf{17.4:} $\Delta f=2.4\times10^9\times20\times10^{-6}=48$ kHz, $\Delta fT=0.048$, $n>1/(4\cdot0.048)-0.5=4.71$, so symbol $5$.
+
+\textbf{17.5:} $\sigma/\sqrt N=0.3544/10=0.0354$ rad $=2.03^\circ$. The lab: $0.0379$ rad $=2.17^\circ$ ($7\%$ higher, see the third check).
+
+\textbf{17.6:} $N=(\sigma/0.01)^2=(35.44)^2=1256$.
+
+\textbf{17.7:} $\cos a\cos(a+\theta)=\frac12[\cos\theta+\cos(2a+\theta)]$ with $a=2\pi f_ct$; the second term has an integer number of periods over $[0,T]$ when $2f_cT$ is an integer, so the integral is $\frac T2\cos\theta$.
+
+\textbf{17.10:} $\sqrt{2\Eb/\No}=2.822$, $\cos80^\circ=0.1736$, argument $0.490$, $\Pe=Q(0.490)=0.312$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Coherent demodulation and carrier synchronisation are treated in \citet{proakis2007} and \citet{haykin2001}. The next chapter applies this chapter to the simplest modulation, amplitude-shift keying.

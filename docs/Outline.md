@@ -23,12 +23,12 @@ Writing batches: 1 = Ch 1-6, 2 = Ch 7-12, 3 = Ch 13-18, 4 = Ch 19-24, 5 = Ch 25-
 | 10 | Inter-Symbol Interference | Draft |
 | 11 | Nyquist Criterion for Zero ISI | Draft |
 | 12 | Raised Cosine and Root Raised Cosine Filtering | Draft |
-| 13 | Pulse Shaping | Planned |
-| 14 | Eye Diagrams | Planned |
-| 15 | Matched Filtering | Planned |
-| 16 | Introduction to Passband Communication | Planned |
-| 17 | Carrier Modulation and Demodulation | Planned |
-| 18 | Amplitude Shift Keying | Planned |
+| 13 | Pulse Shaping | Draft |
+| 14 | Eye Diagrams | Draft |
+| 15 | Matched Filtering | Draft |
+| 16 | Introduction to Passband Communication | Draft |
+| 17 | Carrier Modulation and Demodulation | Draft |
+| 18 | Amplitude Shift Keying | Draft |
 | 19 | Frequency Shift Keying | Planned |
 | 20 | Phase Shift Keying | Planned |
 | 21 | Binary Phase Shift Keying | Planned |

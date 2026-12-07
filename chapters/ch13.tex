@@ -1,0 +1,422 @@
+\chapter{Pulse Shaping}
+\label{ch:pulse-shaping}
+
+\begin{prerequisites}
+\Cref{ch:power-spectral-density-of-digital-signals} (the PSD $S_s=|P|^2S_a/T$), \Cref{ch:inter-symbol-interference} (peak distortion $D$, the penalty $20\log_{10}\frac1{1-D}$), \Cref{ch:nyquist-criterion-for-zero-isi} and \Cref{ch:raised-cosine-and-root-raised-cosine-filtering} (Nyquist pulses, RC and RRC), Chapter~\ref{ch:properties-of-fourier-transform} of Volume~3 (a product in time is a convolution in frequency), Chapter~\ref{ch:convolution} (the sum that a digital filter computes).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item State what a transmit pulse has to achieve, and compare pulses by the bandwidth that holds $99\%$ or $99.9\%$ of the power.
+    \item Explain what truncating and windowing a pulse does in the frequency domain, and why a windowed sinc keeps zero ISI while a truncated RRC does not.
+    \item Derive the Gaussian pulse for a given $BT$ and read its ISI from the table.
+    \item Compute the worst-case peak-to-average power ratio of a shaped pulse train.
+    \item Count the multiplications of a pulse-shaping filter, direct and polyphase.
+\end{enumerate}
+\end{learningobjectives}
+
+\Cref{ch:nyquist-criterion-for-zero-isi,ch:raised-cosine-and-root-raised-cosine-filtering} answered one question: which pulse has zero ISI? A real transmitter has more questions to answer. How much of the power leaks outside the allotted band? How large must the amplifier be? How long must the filter be, and what does it cost to run? This chapter puts those questions next to each other. Zero ISI is one requirement among several, and for some systems it is the one that is given up.
+
+\section{What the Transmit Pulse Must Do}
+\label{sec:psh-need}
+
+\paragraph{The problem.} The transmitted signal is $s(t)=\sum_ka_kp(t-kT)$. The pulse $p(t)$ is the only thing the designer controls once the symbols $a_k$ are fixed. Three demands pull on it in different directions.
+\begin{enumerate}
+  \item \emph{Spectral containment.} By \cref{eq:psd-main} the power spectrum is $|P(f)|^2/T$ for independent zero-mean symbols, so $P$ decides how much power spills into the neighbouring channel.
+  \item \emph{ISI at the sampler.} The samples of the end-to-end pulse at $kT$ should be $0$ for $k\ne0$ (\cref{ch:inter-symbol-interference}), or at least small.
+  \item \emph{Amplitude behaviour.} The peak of $s(t)$ decides how linear the power amplifier has to be (\cref{sec:psh-papr}).
+\end{enumerate}
+
+\paragraph{Terms.} The \emph{fractional-power bandwidth} $B_\gamma$ is the smallest $B$ such that a fraction $\gamma$ of the \emph{one-sided} power lies below $B$:
+\begin{equation}
+  \int_0^{B_\gamma}|P(f)|^2\,\mathrm df=\gamma\int_0^{\infty}|P(f)|^2\,\mathrm df .
+  \label{eq:psh-bgamma}
+\end{equation}
+It is the honest measure of how much room a signal takes, because the ``null-to-null'' width of a pulse hides how fast the tails fall. The \emph{roll-off} of a spectrum is how fast $|P|^2$ falls for large $f$. A \emph{Gaussian pulse} is a rectangle smoothed by a Gaussian filter; its \emph{$BT$ product} is the 3 dB bandwidth of that filter times the symbol duration.
+
+\paragraph{Derivation: the tail of a rectangular and of a half-sine pulse.} Take $T=1$. A rectangle of unit height has $P(f)=\sinc f$ and $|P|^2=\sin^2(\pi f)/(\pi f)^2$. The numerator oscillates between $0$ and $1$ with mean $\frac12$, so for large $f$ the average of $|P|^2$ is $1/(2\pi^2f^2)$.
+\begin{enumerate}
+  \item The one-sided energy is $\int_0^\infty\sinc^2f\,\mathrm df=\frac12$.
+  \item The energy beyond $B$ is about $\int_B^\infty\frac{\mathrm df}{2\pi^2f^2}=\frac1{2\pi^2B}$.
+  \item The fraction beyond $B$ is therefore $\dfrac{1}{\pi^2B}$. Setting it to $1-\gamma$: $B_\gamma\approx\dfrac1{\pi^2(1-\gamma)}$, which gives $10.1$ for $\gamma=0.99$ and $101.3$ for $\gamma=0.999$.
+\end{enumerate}
+The half-sine pulse $p(t)=\sin(\pi t)$, $0\le t\le1$, has $|P(f)|^2=\dfrac{4\cos^2(\pi f)}{\pi^2(1-4f^2)^2}$ and energy $\frac12$ (one-sided $\frac14$). For large $f$ the mean of the cosine squared is $\frac12$ and $(1-4f^2)^2\approx16f^4$, so $|P|^2\approx\dfrac1{8\pi^2f^4}$. The energy beyond $B$ is $\dfrac1{24\pi^2B^3}$, the fraction is $\dfrac1{6\pi^2B^3}$, and $B_\gamma\approx\bigl[6\pi^2(1-\gamma)\bigr]^{-1/3}$: $1.19$ for $99\%$ and $2.57$ for $99.9\%$.
+
+\paragraph{Interpretation, a table, and a check.} A pulse with a corner or a jump has a power spectrum that falls only as $1/f^2$ (the rectangle jumps) or $1/f^4$ (the half-sine has a corner but no jump). Each degree of smoothness buys two powers of $f$. The lab computes \cref{eq:psh-bgamma} numerically for several pulses.
+
+\begin{table}[t]
+\centering
+\caption{One-sided bandwidth in units of $1/T$ that holds $99\%$ and $99.9\%$ of the power (lab output). ``RC pulse'' means that $G_{\mathrm{RC}}$ itself is the transmit pulse; ``RRC pulse'' is the transmit half of the matched pair.}
+\label{tab:psh-bgamma}
+\begin{tabular}{lcc}
+\toprule
+pulse & $B_{99\%}\,T$ & $B_{99.9\%}\,T$\\
+\midrule
+rectangular & $10.29$ & $101.4$\\
+half-sine & $1.18$ & $2.74$\\
+RC pulse, $\alpha=0.35$ & $0.528$ & $0.586$\\
+RRC pulse, $\alpha=0.35$ & $0.584$ & $0.634$\\
+RRC pulse, $\alpha=0.22$ & $0.544$ & $0.580$\\
+Gaussian, $BT=0.5$ & $0.678$ & $0.840$\\
+Gaussian, $BT=0.3$ & $0.536$ & $0.672$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=6.4cm,xlabel={$fT$},ylabel={$|P(f)|^2/|P(0)|^2$ (dB)},xmin=0,xmax=3,ymin=-80,ymax=5,axis lines=left,grid=major,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,black,domain=0.0037:3,samples=600] {10*log10(max((sin(deg(pi*x))/(pi*x))^2,1e-8))};
+\addplot[thick,red!70!black,domain=0.0037:3,samples=600] {10*log10(max((cos(deg(pi*x))/(1-4*x^2))^2,1e-8))};
+\addplot[thick,blue,domain=0:3,samples=600] {10*log10(max((x<=0.325 ? 1 : (x<=0.675 ? 0.5*(1+cos(deg(pi/0.35*(x-0.325)))) : 0)),1e-8))};
+\addplot[thick,green!40!black,dashed,domain=0.0037:3,samples=600] {10*log10(max((sin(deg(pi*x))/(pi*x))^2*exp(-0.693147*(x/0.3)^2),1e-8))};
+\legend{rectangular,half-sine,RRC $\alpha=0.35$,Gaussian $BT=0.3$}
+\end{axis}
+\end{tikzpicture}
+\caption{Power spectra of four transmit pulses, each normalised to its value at $f=0$. The rectangle falls by $20$ dB per decade ($1/f^2$), the half-sine by $40$ dB per decade, and the band-limited RRC and the Gaussian pulse fall faster still. The floor at $-80$ dB is the edge of the plot.}
+\label{fig:psh-spec}
+\end{figure}
+
+\paragraph{Sanity checks.} (i) The asymptotic estimates $10.1$ and $101.3$ for the rectangle agree with the lab ($10.29$, $101.4$) to $2\%$ and $0.1\%$: \emph{agreed}. (ii) For the half-sine, $1.19$ against $1.18$ (agreed) and $2.57$ against $2.74$. The second differs by $6\%$. The estimate replaces $\cos^2$ by its mean and $1-4f^2$ by $-4f^2$, so it is only an estimate; I have not separated which of the two causes the $6\%$, and the claim is only that the formula is good to about that much here. (iii) A pulse limited to the band $|f|\le(1+\alpha)/2$ cannot have a $B_\gamma$ above $(1+\alpha)/2$: for the RRC with $\alpha=0.35$ the table shows $0.634<0.675$, for the RC pulse $0.586<0.675$: \emph{agreed}.
+
+\begin{keyresult}
+A pulse's usable bandwidth is $B_\gamma$ from \cref{eq:psh-bgamma}, not the width of its main lobe. The rectangle needs about $10/T$ for $99\%$ and $100/T$ for $99.9\%$, so it is useless where the spectrum is shared; band-limited pulses such as the RRC need $0.6/T$.
+\end{keyresult}
+
+\section{Cutting and Windowing a Pulse}
+\label{sec:psh-window}
+
+\paragraph{The problem.} A band-limited pulse, such as the sinc or the RRC, lasts for ever. A filter has a finite number of taps. What does the cut do to the spectrum, and can it be softened?
+
+\paragraph{Terms.} A \emph{window} $w(t)$ is a function that is $1$ at the middle of the pulse and decays to $0$ at the ends; it multiplies the pulse. The \emph{rectangular window} (``just cut'') has $w=1$ throughout $|t|\le NT$ and $0$ outside, so $N$ is the \emph{span} in symbols on each side. The \emph{Hamming window} is
+\begin{equation}
+  w(t)=0.54+0.46\cos\!\left(\frac{\pi t}{NT}\right),\qquad|t|\le NT,
+  \label{eq:psh-hamming}
+\end{equation}
+which falls smoothly to $0.08$ at the ends. The \emph{stopband} is the frequency range where the filter should pass nothing.
+
+\paragraph{Derivation.} The windowed pulse is $p_w(t)=p(t)w(t)$.
+\begin{enumerate}
+  \item A product in time is a convolution in frequency (Chapter~\ref{ch:properties-of-fourier-transform} of Volume~3): $P_w(f)=(P\circledast W)(f)$.
+  \item For the rectangular window, $W(f)=2NT\,\sinc(2NTf)$: a main lobe of half-width $1/(2NT)$ and side lobes that fall only as $1/f$. Convolving the brick-wall spectrum of the sinc with it gives a transition band of width about $1/(2NT)$ and ripples near the edge, from the side lobes (the Gibbs ripple).
+  \item The Hamming window has a wider main lobe (about twice as wide, quoted without proof) but side lobes that are much lower. Its transform is a weighted sum of three shifted copies of $W$ in which the side lobes of the three copies largely cancel.
+  \item \emph{Zero ISI survives windowing of the sinc.} The sinc is $\sinc(t/T)$ and vanishes at $t=kT$, $k\ne0$. Then
+  \[
+    p_w(kT)=\sinc(k)\,w(kT)=\begin{cases}w(0)=1,&k=0,\\0,&k\ne0,\end{cases}
+  \]
+  whatever the window, because $w(0)=1$. By \cref{ch:nyquist-criterion-for-zero-isi} the windowed sinc is still a Nyquist pulse: the ripple in $|P_w|$ is exactly compensated in the aliased sum $\sum_nP_w(f-n/T)=T$.
+  \item The RRC is different: it is \emph{not} zero at $kT$ (\cref{ch:raised-cosine-and-root-raised-cosine-filtering}). Only the product of the transmit and the receive filter is a Nyquist pulse, and cutting each half destroys the exact cancellation, which leaves the residual ISI shown in the table of that chapter.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=5.8cm,xlabel={$fT$},ylabel={$|H(f)|/|H(0)|$ (dB)},xmin=0,xmax=2,ymin=-90,ymax=5,axis lines=left,grid=major,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,red!70!black] table[x=f,y=rect] {figures/psh_window.dat};
+\addplot[thick,blue] table[x=f,y=hamming] {figures/psh_window.dat};
+\legend{rectangular window,Hamming window}
+\end{axis}
+\end{tikzpicture}
+\caption{Frequency response of a sinc pulse cut to $\pm4$ symbols with $8$ samples per symbol, with and without the Hamming window (lab data). Both have the edge near $fT=\frac12$. The Hamming window lowers the stopband by about $27$ dB at the price of a slightly wider transition.}
+\label{fig:psh-win}
+\end{figure}
+
+\paragraph{Interpretation and numbers.} The lab designs a sinc pulse cut to $\pm4$ and $\pm8$ symbols, $8$ samples per symbol (so $65$ and $129$ taps), and measures three things: the largest sample at $kT$, $k\ne0$; the ripple of the response for $fT<0.3$ (the largest deviation from $1$); and the highest stopband level for $fT>0.8$.
+
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+span & window & ripple, $fT<0.3$ & stopband peak, $fT>0.8$\\
+\midrule
+$4$ & rectangular & $0.107$ & $-31.8$ dB\\
+$4$ & Hamming & $0.0046$ & $-58.8$ dB\\
+$8$ & rectangular & $0.059$ & $-36.0$ dB\\
+$8$ & Hamming & $0.0037$ & $-61.1$ dB\\
+\bottomrule
+\end{tabular}
+\end{center}
+The largest $|p_w(kT)|$ with $k\ne0$ is $4\times10^{-17}$ or smaller in all four cases: rounding error, i.e.\ zero.
+
+\paragraph{Sanity checks.} (i) The ISI at $kT$ is zero for the windowed sinc, as step 4 predicts: \emph{agreed}. (ii) Doubling the span halves the transition width but the rectangular window's stopband improves only from $-31.8$ to $-36.0$ dB, not by a large factor: the side lobes of a rectangular window do not shrink as it grows, only get narrower. \emph{Agreed with step 2.} (iii) The Hamming window gains $27$ dB at span $4$ and $25$ dB at span $8$ over the rectangular one, for the same number of taps.
+
+\begin{commonmistake}
+(a) Believing that a longer cut with no window will fix the ripple: the height of the Gibbs overshoot at the edge (about $9\%$ of the step, a classical result quoted here without proof) does not shrink, the ripple only moves nearer to the edge. (b) Windowing an RRC filter and expecting a Nyquist pulse at the output: the RRC itself is not Nyquist, so the windowing and the cutting leave ISI in the product, whereas the windowed \emph{sinc} is ISI-free by construction. (c) Reading $-60$ dB of stopband as ``no leakage'': a neighbouring channel $60$ dB lower may still sit under a receiver's noise floor in a high-power transmission, so the required level comes from the spectrum mask (\cref{sec:psh-need}), not from the filter-design tool.
+\end{commonmistake}
+
+\begin{keyresult}
+Windowing multiplies the pulse by $w(t)$ and convolves its spectrum with $W(f)$. The Hamming window trades a wider transition band for $25$--$27$ dB lower stopband than the rectangular cut. A windowed sinc stays exactly ISI-free; a windowed RRC does not.
+\end{keyresult}
+
+\section{Gaussian Pulses: Giving Up Zero ISI on Purpose}
+\label{sec:psh-gauss}
+
+\paragraph{The problem.} Suppose the transmitter must keep its spectrum very narrow and a Nyquist pulse is too wide, or the modulation (continuous-phase modulation and minimum shift keying, later in this volume) needs a smooth pulse of no sharp corners. A Gaussian pulse is the standard choice. It is \emph{not} a Nyquist pulse: it is smooth to every order, so the spectrum has no tails, and the price is a controlled amount of ISI.
+
+\paragraph{Derivation.} Let the unit rectangle $\rect(t/T)$ pass through a Gaussian filter with $H(f)=\exp\bigl[-\tfrac{\ln2}{2}(f/B)^2\bigr]$.
+\begin{enumerate}
+  \item \emph{The $3$ dB bandwidth is $B$:} $|H(B)|^2=e^{-\ln2}=\tfrac12$.
+  \item \emph{The impulse response.} A Gaussian $e^{-2\pi^2\sigma^2f^2}$ transforms to $\dfrac1{\sqrt{2\pi}\,\sigma}e^{-t^2/(2\sigma^2)}$. Matching $2\pi^2\sigma^2=\dfrac{\ln2}{2B^2}$ gives
+  \[
+    \sigma=\frac{\sqrt{\ln2}}{2\pi B}.
+  \]
+  So $h(t)$ is a Gaussian density of standard deviation $\sigma$ and unit area.
+  \item \emph{The pulse} is the rectangle convolved with $h$, i.e.\ the area of $h$ in a window of width $T$ around $t$:
+  \begin{equation}
+    g(t)=Q\!\left(\frac{t-T/2}{\sigma}\right)-Q\!\left(\frac{t+T/2}{\sigma}\right).
+    \label{eq:psh-gauss}
+  \end{equation}
+  \item For $B\to\infty$, $\sigma\to0$ and $g\to\rect(t/T)$: $g(0)\to1$ and $g(kT)\to0$.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=5.6cm,xlabel={$t/T$},ylabel={$g(t)$},xmin=-2.5,xmax=2.5,ymin=0,ymax=1.1,axis lines=left,grid=major,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,red!70!black] table[x=t,y=g03] {figures/psh_gauss.dat};
+\addplot[thick,blue] table[x=t,y=g05] {figures/psh_gauss.dat};
+\addplot[thick,green!40!black,dashed] table[x=t,y=g10] {figures/psh_gauss.dat};
+\addplot+[only marks,mark=*,mark size=1.6pt,black] coordinates {(-2,0.0003)(-1,0.1285)(1,0.1285)(2,0.0003)};
+\legend{$BT=0.3$,$BT=0.5$,$BT=1$,{$g(kT)$, $BT=0.3$}}
+\end{axis}
+\end{tikzpicture}
+\caption{The Gaussian pulse \cref{eq:psh-gauss} for three $BT$ products (lab data). For $BT=0.3$ the pulse is wide and low, and the dots at $t=\pm T$ show that it is not a Nyquist pulse: the neighbouring symbols contribute $17\%$ each.}
+\label{fig:psh-gauss}
+\end{figure}
+
+\paragraph{Interpretation and numbers.} The lab evaluates \cref{eq:psh-gauss} at $t=kT$ and divides by $g(0)$:
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+$BT$ & $g(0)$ & $g(T)/g(0)$ & $g(2T)/g(0)$ & $\sum_{k\ne0}|g(kT)|/g(0)$\\
+\midrule
+$0.3$ & $0.7424$ & $0.1731$ & $0.00046$ & $0.3470$\\
+$0.5$ & $0.9408$ & $0.0315$ & $<10^{-5}$ & $0.0629$\\
+$1.0$ & $0.9998$ & $0.0001$ & $<10^{-5}$ & $0.0002$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last column is the peak distortion $D$ of \cref{eq:isi-D}, so \cref{eq:isi-penalty} gives the penalty. $BT=0.5$: $D=0.063$, $20\log_{10}\frac1{1-D}=0.56$ dB. $BT=0.3$: $D=0.347$, $3.7$ dB (and the peak $g(0)$ is $0.74$ instead of $1$, a further drop of the sample if the amplitude is not renormalised). Narrow filter, smooth pulse and narrow spectrum on the one side; ISI on the other.
+
+\paragraph{Sanity checks.} (i) For any unit-area $h$ the samples of $g=\rect\circledast h$ add up to $1$: $\sum_kg(kT)=\int h(u)\sum_k\rect\bigl((kT-u)/T\bigr)\mathrm du=\int h=1$, because exactly one lattice point lies in any window of width $T$. For $BT=0.3$: $g(0)\bigl[1+2(0.1731)+2(0.00046)\bigr]=0.7424\times1.0000=1.0000$ \emph{(agreed)}. (ii) The limit $BT\to\infty$ is the rectangle: the lab shows $g(0)=0.9998$ at $BT=1$ and the ISI column falling to $2\times10^{-4}$ \emph{(agreed)}. (iii) The $99\%$ bandwidth of the $BT=0.3$ pulse is $0.536/T$ (\cref{tab:psh-bgamma}), about $8\%$ below the $0.584/T$ of the zero-ISI RRC with $\alpha=0.35$, and the price is the ISI of the table. This is consistent with the trade-off, but it is one comparison and not a proof.
+
+\begin{techstatus}
+\textbf{Gaussian pulses in practice.} Gaussian filtering with $BT=0.3$ is the pulse shape of the GMSK modulation of the GSM mobile system, and $BT=0.5$ is used by the Bluetooth radio (Gaussian frequency-shift keying). Both are stated from general knowledge and have not been checked against the standards here. The ISI is then handled by the receiver (equalisation or sequence detection), which later volumes go further into.
+\end{techstatus}
+
+\begin{keyresult}
+$g(t)=Q\bigl((t-T/2)/\sigma\bigr)-Q\bigl((t+T/2)/\sigma\bigr)$ with $\sigma=\sqrt{\ln2}/(2\pi BT)\,T$. It is not a Nyquist pulse; the ISI is $D=0.35$ at $BT=0.3$, $0.063$ at $BT=0.5$, $0.0002$ at $BT=1$. The samples satisfy $\sum_kg(kT)=1$.
+\end{keyresult}
+
+\section{Peak Power and the Amplifier}
+\label{sec:psh-papr}
+
+\paragraph{The problem.} A power amplifier is linear only up to some output level. If the signal sometimes exceeds the average by a large factor, the amplifier must be run far below its limit (``backed off''), wasting power, or it distorts the peaks and splashes energy into neighbouring channels. How large is the peak of a shaped signal?
+
+\paragraph{Terms.} The \emph{peak-to-average power ratio} (PAPR) is $\max_ts^2(t)\big/\overline{s^2}$, where the bar is the long-term average. The \emph{back-off} is the number of dB by which the average power is kept below the amplifier's limit.
+
+\paragraph{Derivation of the worst case.} Take binary symbols $a_k=\pm1$ and a pulse $p(t)$ of energy $E_p$.
+\begin{enumerate}
+  \item At time $t=\tau+mT$ the signal is $s=\sum_ka_kp(\tau+(m-k)T)$. Its magnitude is largest when every $a_k$ has the sign of $p(\tau+(m-k)T)$:
+  \[
+    s_{\max}(\tau)=\sum_i|p(\tau+iT)|.
+  \]
+  \item The peak over all time is $\max_{\tau\in[0,T)}\sum_i|p(\tau+iT)|$.
+  \item The average power of the pulse train with unit-variance independent symbols is $E_p/T$ (\cref{ch:power-spectral-density-of-digital-signals}).
+  \item Therefore
+  \begin{equation}
+    \mathrm{PAPR}_{\mathrm{wc}}=\frac{\bigl(\max_\tau\sum_i|p(\tau+iT)|\bigr)^2}{E_p/T}.
+    \label{eq:psh-papr}
+  \end{equation}
+\end{enumerate}
+For the rectangle (NRZ), $|p|=1$ on one interval only, so $\mathrm{PAPR}=1$ ($0$ dB): the NRZ signal has a constant envelope.
+
+\paragraph{Interpretation and numbers.} The lab evaluates \cref{eq:psh-papr} for RRC pulses ($E_p=1$, $T=1$, the sum over $\pm300$ symbols, $\tau$ in steps of $T/16$) and also measures the peak of one run of $4000$ random symbols:
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+pulse & worst case (dB) & one run (dB)\\
+\midrule
+rectangular (NRZ) & $0.00$ & $0.00$\\
+RRC $\alpha=1.00$ & $3.78$ & $3.64$\\
+RRC $\alpha=0.50$ & $3.48$ & $3.36$\\
+RRC $\alpha=0.35$ & $4.26$ & $4.08$\\
+RRC $\alpha=0.22$ & $5.70$ & $5.46$\\
+RRC $\alpha=0.10$ & $7.70$ & $6.92$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The worst case is not reached in a random run (its probability is about $2^{-n}$ for $n$ symbols that must all line up), but the run comes within $0.1$ to $0.8$ dB of it.
+
+\paragraph{Sanity checks.} (i) The run can never exceed the worst case: all five RRC rows obey it \emph{(agreed)}. (ii) The smaller the roll-off, the longer the tails and the more terms there are in the sum of \cref{eq:psh-papr}: the PAPR rises from $3.5$ dB at $\alpha=0.5$ to $7.7$ dB at $\alpha=0.1$ \emph{(agreed)}. (iii) At $\alpha=1$ the value is not the smallest ($3.78$ against $3.48$ at $\alpha=0.5$): the sum $\sum|p|$ depends on the pulse in a way that is not monotone in $\alpha$, so the rule is only ``small $\alpha$ is bad''.
+
+\paragraph{A comment on what this implies.} Spectral efficiency (small $\alpha$) and amplifier efficiency (small PAPR) pull in opposite directions. Modulations with a \emph{constant envelope} (the NRZ above; the continuous-phase family treated later in this volume) avoid the problem, at the price of a broader spectrum or ISI like that of the Gaussian pulses.
+
+\begin{keyresult}
+For binary PAM, $\mathrm{PAPR}_{\mathrm{wc}}=\bigl(\max_\tau\sum_i|p(\tau+iT)|\bigr)^2T/E_p$. For RRC pulses it is $3.5$ to $4.3$ dB at $\alpha\ge0.35$ and rises to $7.7$ dB at $\alpha=0.1$; NRZ has $0$ dB.
+\end{keyresult}
+
+\section{Building the Filter: Upsampling and Polyphase}
+\label{sec:psh-poly}
+
+\paragraph{The problem.} A digital pulse-shaping filter works on samples. We need $L$ samples per symbol so that the analogue signal can be rebuilt (Chapter~\ref{ch:sampling-theorem} of Volume~3). What is the cheapest way to do the arithmetic?
+
+\paragraph{Terms.} The \emph{oversampling factor} $L$ is the number of output samples per symbol. \emph{Upsampling} by $L$ inserts $L-1$ zeros after every symbol. A \emph{tap} is one coefficient of the filter. A \emph{polyphase} decomposition splits the filter $h[n]$ with $N$ taps into $L$ sub-filters $h_r[m]=h[mL+r]$, $r=0,\ldots,L-1$, one for each of the $L$ output phases.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\node (x) at (0,0) {$a_k$};
+\node[blk] (a) at (2,0) {$\uparrow L$};
+\node[blk] (b) at (5.2,0) {$h[n]$, $N$ taps};
+\node (y) at (8.2,0) {$s[n]$};
+\draw[->] (x)--(a); \draw[->] (a)--(b); \draw[->] (b)--(y);
+\node[font=\scriptsize] at (1.0,0.65) {rate $1/T$};
+\node[font=\scriptsize] at (3.6,0.65) {rate $L/T$};
+\node (x2) at (0,-3) {$a_k$};
+\node[blk] (p0) at (3.2,-1.9) {$h_0$};
+\node[blk] (p1) at (3.2,-2.9) {$h_1$};
+\node at (3.2,-3.55) {$\vdots$};
+\node[blk] (p2) at (3.2,-4.3) {$h_{L-1}$};
+\node[blk] (sw) at (6.2,-3.1) {switch};
+\node (y2) at (8.2,-3.1) {$s[n]$};
+\draw (x2)--(1.4,-3); \draw (1.4,-1.9)--(1.4,-4.3);
+\draw[->] (1.4,-1.9)--(p0); \draw[->] (1.4,-2.9)--(p1); \draw[->] (1.4,-4.3)--(p2);
+\draw[->] (p0.east)-|(sw.north);
+\draw[->] (p1.east)--(sw.west|-p1.east);
+\draw[->] (p2.east)-|(sw.south);
+\draw[->] (sw)--(y2);
+\node[font=\scriptsize] at (4.7,-5.1) {each $h_r$ runs at rate $1/T$};
+\end{tikzpicture}
+\caption{Pulse shaping as upsampling followed by a filter (top), and the polyphase form (bottom): $L$ short filters, all running at the symbol rate, and a switch that takes their outputs in turn.}
+\label{fig:psh-poly}
+\end{figure}
+
+\paragraph{Derivation of the saving.} The output at sample $n$ is $s[n]=\sum_kh[k]\,u[n-k]$ with $u$ the upsampled sequence, $u[mL]=a_m$ and zero elsewhere.
+\begin{enumerate}
+  \item $u[n-k]\ne0$ only if $n-k$ is a multiple of $L$, i.e.\ $k\equiv n\pmod L$.
+  \item So for the output phase $r=n\bmod L$, only the taps $h[r],h[r+L],h[r+2L],\ldots$ are used: $s[n]=\sum_mh_r[m]\,a_{\lfloor n/L\rfloor-m}$ (with the usual index shift).
+  \item Each phase therefore needs about $N/L$ multiplications, and the direct form needs $N$ per output sample (most of them multiplications by zero). The saving is the factor $L$.
+\end{enumerate}
+
+\paragraph{Interpretation, a tiny example and a check.} For an RRC filter with $\alpha=0.35$, span $\pm8$ symbols and $L=8$: $N=2\cdot8\cdot8+1=129$ taps. The lab runs both forms on $64$ random symbols. The two outputs agree exactly (largest difference $0.0$); the direct form needs $129$ multiplications per output sample, the polyphase form $16.125$ (phase $0$ has $17$ taps and phases $1$--$7$ have $16$: $(17+7\cdot16)/8=16.125$), a ratio of exactly $8.00=L$.
+
+\begin{workedexample}[Cost of a $10$ Mbaud transmit filter]
+A transmitter sends $10$ Mbaud with an RRC filter of span $\pm8$ symbols and $L=8$. The sample rate is $80$ MHz and $N=129$. Direct form: $129\times80\times10^6=1.032\times10^{10}$ multiplications per second. Polyphase: $16.125\times80\times10^6=1.29\times10^{9}$ per second. The first is beyond a small processor, the second is not. (The true figure for a design is lower still when the filter is symmetric; symmetry halves the multiplications again.)
+\end{workedexample}
+
+\begin{chemlens}
+Shaping a pulse resembles shaping the way a valve is opened. A valve that is thrown open at once sends a pressure surge through the line, and the fast part of the surge excites every fast mode of the plant. A valve that is opened along a smooth profile excites far less. That is the rectangle against the RRC or the Gaussian pulse. \emph{Where the analogy fails:} in a plant a slow ramp is almost free, since the final state is the same, only later. In communication every symbol is followed by another after $T$ seconds, so a slow pulse overlaps its neighbours and the overlap itself is the damage (ISI). The designer cannot make the transition arbitrarily gentle: the pulse is allowed only about $T$ seconds, or must be one of the special Nyquist shapes that overlap but cancel at the sampling instants.
+\end{chemlens}
+
+\begin{keyresult}
+A filter of $N$ taps at $L$ samples per symbol costs $N$ multiplications per sample in direct form and about $N/L$ in polyphase form. Both give identical output.
+\end{keyresult}
+
+\section{A Short Computer Lab}
+\label{sec:psh-lab}
+
+\lstinputlisting[caption={Pulse bandwidths, windowing, Gaussian pulses, PAPR and polyphase filtering (\texttt{ch13\_pulse\_shaping.py}).},label={lst:psh-lab}]{code/ch13_pulse_shaping.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+one-sided bandwidth (in 1/T) holding 99% and 99.9% of the power
+pulse                 99%      99.9%
+rectangular          10.286   101.410
+half-sine             1.182     2.736
+RC pulse, a=0.35      0.528     0.586
+RRC pulse, a=0.35     0.584     0.634
+RRC pulse, a=0.22     0.544     0.580
+Gaussian BT=0.5       0.678     0.840
+Gaussian BT=0.3       0.536     0.672
+
+sinc pulse cut to +-span symbols (8 samples per symbol)
+span  window       max|g(kT)|, k!=0   ripple f<0.3   stopband peak f>0.8
+4     rectangular  3.9e-17            0.1073          -31.8 dB
+4     hamming      3.4e-17            0.0046          -58.8 dB
+8     rectangular  3.9e-17            0.0593          -36.0 dB
+8     hamming      3.8e-17            0.0037          -61.1 dB
+
+rectangle through a Gaussian filter of 3 dB bandwidth B = BT/T
+BT    g(0)     g(T)/g(0)  g(2T)/g(0)  sum |g(kT)|/g(0), k=1..6 (both sides)
+0.3   0.7424   0.1731     0.00046     0.3470
+0.5   0.9408   0.0315     0.00000     0.0629
+1.0   0.9998   0.0001     0.00000     0.0002
+
+peak-to-average power ratio (PAPR) of binary PAM
+worst case: signs of the symbols chosen to add up at the peak;
+run: 4000 random symbols
+pulse          worst case (dB)   this run (dB)
+rect (NRZ)          0.00           0.00
+RRC a=1.00          3.78           3.64
+RRC a=0.50          3.48           3.36
+RRC a=0.35          4.26           4.08
+RRC a=0.22          5.70           5.46
+RRC a=0.10          7.70           6.92
+
+RRC a=0.35, 129 taps (8 per symbol), 64 symbols
+largest |direct - polyphase| : 0.0e+00
+multiplications per output sample, direct (zeros included): 129
+multiplications per output sample, polyphase              : 16.125
+ratio 8.00
+
+wrote figures/psh_window.dat and figures/psh_gauss.dat
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item A pulse is judged by its fractional-power bandwidth: the rectangle needs $10/T$ for $99\%$, band-limited pulses about $0.6/T$.
+    \item Smoothness sets the tail: $1/f^2$ for a jump, $1/f^4$ for a corner.
+    \item Windowing multiplies the pulse and convolves its spectrum with the window's; the Hamming window lowers the stopband by $25$--$27$ dB. A windowed sinc stays ISI-free, a windowed RRC does not.
+    \item A Gaussian pulse (BT) is smooth and narrow but has ISI: $D=0.35$ at $BT=0.3$.
+    \item The worst-case PAPR of RRC pulses is $3.5$--$7.7$ dB; NRZ is constant-envelope.
+    \item Polyphase filtering costs $1/L$ of the direct form.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] A $1$ Mbit/s link uses NRZ (rectangular) pulses. What one-sided bandwidth holds $99\%$ of the power, and what does $99.9\%$ need?
+
+\exercise[Warm-up] A Gaussian-filtered link runs at $270.833$ kbit/s with $BT=0.3$. What is the $3$ dB bandwidth of the Gaussian filter?
+
+\exercise[Calculation] Find the ISI penalty in dB from \cref{eq:isi-penalty} for $BT=0.3$ and $BT=0.5$, using the peak distortion of the lab table.
+
+\exercise[Calculation] An RRC filter has span $\pm6$ symbols and $L=8$. How many taps does it have?
+
+\exercise[Calculation] The worst-case PAPR of RRC with $\alpha=0.35$ is $4.26$ dB. What peak-to-rms amplitude ratio is that?
+
+\exercise[Calculation] A $1$ Mbaud transmitter uses $L=4$ and an RRC filter of span $\pm10$ symbols. Give the multiplications per second in direct and in polyphase form.
+
+\exercise[Calculation] Show that the samples of the Gaussian pulse of \cref{eq:psh-gauss} satisfy $\sum_kg(kT)=1$.
+
+\exercise[Concept] Why does windowing the sinc pulse keep the zero crossings at $kT$ while windowing an RRC pulse does not?
+
+\exercise[Concept] Explain why the Hamming window gives lower stopband sidelobes than the rectangular window, and what it costs.
+
+\exercise[Lab] Change the Gaussian test of the lab to $BT=0.2$. What are $g(0)$, $g(T)/g(0)$ and the ISI sum?
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{13.1:} With $1/T=1$ MHz, $B_{99\%}=10.29/T=10.3$ MHz and $B_{99.9\%}=101.4/T=101$ MHz.
+
+\textbf{13.2:} $B=BT/T=0.3\times270.833$ kHz $=81.25$ kHz.
+
+\textbf{13.3:} $BT=0.3$: $D=0.3470$, $20\log_{10}(1/0.6530)=3.70$ dB. $BT=0.5$: $D=0.0629$, $20\log_{10}(1/0.9371)=0.56$ dB.
+
+\textbf{13.4:} $N=2\cdot6\cdot8+1=97$.
+
+\textbf{13.5:} $10^{4.26/20}=1.63$.
+
+\textbf{13.6:} $N=2\cdot10\cdot4+1=81$ taps, $4\times10^6$ samples per second. Direct: $81\times4\times10^6=3.24\times10^8$ per second. Polyphase: $\approx81/4=20.25$ per sample, $8.1\times10^7$ per second.
+
+\textbf{13.7:} See the first sanity check of \cref{sec:psh-gauss}: $\sum_kg(kT)=\int h(u)\sum_k\rect\bigl((kT-u)/T\bigr)\mathrm du$ and the sum of the shifted rectangles is $1$ for every $u$ (except on a set of zero measure), so the result is $\int h=1$.
+
+\textbf{13.10:} $BT=0.2$: $\sigma=\sqrt{\ln2}/(2\pi\cdot0.2)=0.6625\,T$, $g(0)=0.5496$, $g(T)/g(0)=0.3884$, $g(2T)/g(0)=0.0213$, ISI sum (both sides, $k$ up to $6$) $=0.820$. The eye is nearly closed ($D=0.82$, $1-D=0.18$).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Pulse shaping and filter design are treated in \citet{proakis2007} and \citet{haykin2001}. Windows for filter design are standard in any text on digital signal processing; the Hamming window is one of several. The next chapter shows how the ISI left by a pulse (Gaussian, truncated, or distorted by a channel) is seen directly on an oscilloscope.

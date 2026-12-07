@@ -1,0 +1,291 @@
+\chapter{Matched Filtering}
+\label{ch:matched-filtering}
+
+\begin{prerequisites}
+Chapter~\ref{ch:correlation-and-autocorrelation} of Volume~3 (the matched filter, Section~\ref{sec:xc-matched}), Chapter~\ref{ch:additive-white-gaussian-noise-channel} (BPSK over AWGN, $\Pe=Q(\sqrt{2\Eb/\No})$), \Cref{ch:raised-cosine-and-root-raised-cosine-filtering} (the RRC pair), \Cref{ch:inter-symbol-interference} (timing error).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Derive the matched filter from the Cauchy--Schwarz inequality and state the maximum output SNR $2E/\No$.
+    \item Compute the loss $-10\log_{10}\rho^2$ of any mismatched filter from the correlation coefficient $\rho$.
+    \item Show that the correlator and the filter sampled at $T$ give the same number, and read the timing-error loss from the autocorrelation of the pulse.
+    \item Predict the bit error rate of a mismatched receiver, $Q(\rho\sqrt{2\Eb/\No})$.
+    \item Explain why, for coloured noise, the matched filter is $\mathbf R^{-1}\mathbf s$ and not $\mathbf s$.
+\end{enumerate}
+\end{learningobjectives}
+
+Volume~3 introduced the matched filter and quoted that it maximises the output SNR. This chapter goes further: it proves it in the form the receiver needs, measures what each kind of mismatch costs, and shows where the rule stops being true. Every later detector in this volume starts with this filter, followed by a sampler.
+
+\section{The Filter That Maximises the Output SNR}
+\label{sec:mfl-derive}
+
+\paragraph{The problem.} A pulse $s(t)$ of duration $T$ is received in white noise. The receiver passes the signal through a filter and samples once. Which filter gives the largest ratio of signal power to noise power at the sample?
+
+\paragraph{Terms.} The received signal is $r(t)=s(t)+w(t)$, with $w$ white Gaussian noise of two-sided density $\No/2$. The pulse \emph{energy} is $E=\int s^2\,\mathrm dt$. The filter has impulse response $h(t)$; write $\tilde h(\tau)=h(T-\tau)$ for its time-reversed copy. The \emph{inner product} of two signals is $\langle u,v\rangle=\int uv\,\mathrm dt$ and $\|u\|^2=\langle u,u\rangle$. The \emph{correlation coefficient} of the pulse and the filter is
+\begin{equation}
+  \rho=\frac{\langle s,\tilde h\rangle}{\|s\|\,\|\tilde h\|},\qquad-1\le\rho\le1.
+  \label{eq:mfl-rho}
+\end{equation}
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The filter output sampled at $t=T$ is $y=\int r(\tau)h(T-\tau)\,\mathrm d\tau=\langle r,\tilde h\rangle$.
+  \item Its signal part is $y_s=\langle s,\tilde h\rangle$.
+  \item Its noise part is $y_n=\langle w,\tilde h\rangle$. It has zero mean, and since $\Expect[w(\tau)w(\tau')]=\frac{\No}2\delta(\tau-\tau')$, its variance is $\frac{\No}2\|\tilde h\|^2$.
+  \item The output SNR is therefore
+  \[
+    \mathrm{SNR}=\frac{y_s^2}{\sigma_n^2}=\frac{\langle s,\tilde h\rangle^2}{\frac{\No}{2}\|\tilde h\|^2}.
+  \]
+  \item By the Cauchy--Schwarz inequality, $\langle s,\tilde h\rangle^2\le\|s\|^2\|\tilde h\|^2$, with equality if and only if $\tilde h=c\,s$ for a constant $c$. Dividing, $\mathrm{SNR}\le\|s\|^2/(\No/2)$, i.e.
+  \begin{equation}
+    \mathrm{SNR}_{\max}=\frac{2E}{\No},\qquad h(t)=c\,s(T-t).
+    \label{eq:mfl-snr}
+  \end{equation}
+  \item For any filter, the same steps give $\mathrm{SNR}=\rho^2\cdot2E/\No$, so the loss against the best filter is $-10\log_{10}\rho^2$ dB.
+\end{enumerate}
+The constant $c$ is irrelevant (it scales signal and noise alike).
+
+\paragraph{Interpretation and a tiny example.} The best filter is the pulse run backwards in time. Reversal is what makes the sum $\int s(\tau)\tilde h(\tau)\,\mathrm d\tau$ an integral of $s^2$: every part of the pulse adds in phase, while the noise, which is not correlated with $s$, adds only in power. Take the half-sine pulse $s=\sin\pi t$ on $[0,1]$ and the one-symbol boxcar $\tilde h=1$ (integrate and dump): $\langle s,\tilde h\rangle=2/\pi$, $\|s\|=1/\sqrt2$, $\|\tilde h\|=1$, so $\rho=\frac2\pi\sqrt2=0.9003$ and the loss is $-20\log_{10}0.9003=0.91$ dB.
+
+\paragraph{Sanity checks and numbers.} The lab evaluates $\rho$ for several filters on a $64$-point grid per symbol ($T=1$, $E=0.5$):
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+filter (as $\tilde h(\tau)$) & $\rho$ & $\rho^2$ & loss (dB)\\
+\midrule
+matched, $s(\tau)$ & $1.0000$ & $1.0000$ & $0.00$\\
+boxcar & $0.9004$ & $0.8107$ & $0.91$\\
+triangle & $0.9928$ & $0.9856$ & $0.06$\\
+$\sin^2$ & $0.9801$ & $0.9607$ & $0.17$\\
+matched, delayed by $T/8$ & $0.9361$ & $0.8763$ & $0.57$\\
+rising ramp & $0.7798$ & $0.6081$ & $2.16$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(i) The boxcar value $0.9004$ agrees with the hand value $0.9003$ (the difference is the grid). (ii) No entry exceeds $1$, and the best of $2000$ random smooth filters reaches $\rho^2=0.9843$, below $1$: \emph{agreed with Cauchy--Schwarz}. (iii) \emph{The peak is flat.} Let $\tilde h=s+\epsilon\sqrt E\,n$ with $n$ of unit norm and orthogonal to $s$. Then $\langle s,\tilde h\rangle=E$ and $\|\tilde h\|^2=E(1+\epsilon^2)$, so $\rho^2=1/(1+\epsilon^2)$. For $\epsilon=0.1$, $0.3$, $1$ the lab gives $0.990099$, $0.917431$, $0.500000$, equal to $1/(1+\epsilon^2)$ to six digits. A small error in the filter costs only second order: $\epsilon=0.3$ is $0.37$ dB. This is why a practical filter that only roughly resembles the pulse (triangle for half-sine, $0.06$ dB) works so well.
+
+\begin{keyresult}
+For white noise the output SNR of a filter is $\rho^2\,2E/\No$, with $\rho$ from \cref{eq:mfl-rho}; the maximum $2E/\No$ is reached by $h(t)=s(T-t)$. The loss is $-10\log_{10}\rho^2$ dB.
+\end{keyresult}
+
+\section{Correlator, Filter, and Timing}
+\label{sec:mfl-corr}
+
+\paragraph{The problem.} A receiver can compute $y=\int r(\tau)s(\tau)\,\mathrm d\tau$ with a multiplier and an integrator (a \emph{correlator}), or pass $r$ through the filter $s(T-t)$ and sample at $T$. Are the two the same? What does the filter produce at other times, and what happens if we sample at the wrong one?
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The filter output is $z(t)=\int r(\tau)h(t-\tau)\,\mathrm d\tau$ with $h(u)=s(T-u)$, so $z(t)=\int r(\tau)s(T-t+\tau)\,\mathrm d\tau$.
+  \item At $t=T$ this is $\int r(\tau)s(\tau)\,\mathrm d\tau$: the correlator. They are the same number.
+  \item For a noise-free input $r=s$, $z(t)=\int s(\tau)s(\tau+T-t)\,\mathrm d\tau=R_s(T-t)$: the matched filter output is the pulse's autocorrelation, centred at $t=T$.
+  \item Sampling at $T+\tau_0$ instead of $T$ gives $R_s(\tau_0)$, so the fraction of the peak that is kept is $R_s(\tau_0)/R_s(0)$.
+  \item Rectangle of width $T$: $R_s(\tau_0)/R_s(0)=1-|\tau_0|/T$. Half-sine: the product $\sin\pi t\sin\pi(t+\tau_0)=\frac12[\cos\pi\tau_0-\cos\pi(2t+\tau_0)]$ integrates over $0\le t\le T-\tau_0$ to $\frac12\bigl[(1-\tau_0)\cos\pi\tau_0+\frac1\pi\sin\pi\tau_0\bigr]$, and $R_s(0)=\frac12$, giving
+  \[
+    \frac{R_s(\tau_0)}{R_s(0)}=(1-\tau_0)\cos\pi\tau_0+\frac{\sin\pi\tau_0}{\pi}\qquad(T=1).
+  \]
+  \item For the RRC pulse of \cref{ch:raised-cosine-and-root-raised-cosine-filtering}, $R_s=g_{\mathrm{RC}}$ by construction, so the ratio is the raised-cosine pulse itself.
+\end{enumerate}
+
+\paragraph{Interpretation and numbers.} The lab computes the correlator and the filter on random noise (the value $0.011071339896$ is the same to all digits, difference $0.0$) and the timing table:
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+$\tau_0/T$ & rectangle & half-sine & RRC $\alpha=0.35$ (numeric) & RC $\alpha=0.35$ (formula)\\
+\midrule
+$0$ & $1.0000$ & $1.0000$ & $1.0000$ & $1.0000$\\
+$0.05$ & $0.9500$ & $0.9881$ & $0.9956$ & $0.9956$\\
+$0.10$ & $0.9000$ & $0.9543$ & $0.9825$ & $0.9825$\\
+$0.20$ & $0.8000$ & $0.8343$ & $0.9312$ & $0.9312$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The RRC column was obtained by integrating the product of two shifted RRC pulses numerically; the right column is the closed form of \cref{ch:raised-cosine-and-root-raised-cosine-filtering}. \emph{They agree to four digits}, which confirms that the autocorrelation of the RRC pulse is the RC pulse. A timing error of $0.1T$ costs the rectangle $20\log_{10}(1/0.9)=0.92$ dB and the half-sine $0.41$ dB of signal amplitude (before ISI is considered).
+
+\begin{keyresult}
+Correlator and matched filter sampled at $T$ are identical. The filter output is the autocorrelation $R_s$ of the pulse, and a timing error $\tau_0$ keeps the fraction $R_s(\tau_0)/R_s(0)$ of the peak.
+\end{keyresult}
+
+\section{The Bit Error Rate of a Mismatched Receiver}
+\label{sec:mfl-ber}
+
+\paragraph{The problem.} How much does a mismatch cost in bit error rate, not just in SNR?
+
+\paragraph{Derivation.} For antipodal signals $\pm s(t)$ in white noise, the sample is $y=\pm y_s+y_n$ with $y_n\sim N(0,\sigma_n^2)$ and an error occurs when the noise has the wrong sign and exceeds $y_s$: $\Pe=Q(y_s/\sigma_n)=Q\bigl(\sqrt{\mathrm{SNR}}\bigr)$. With $\mathrm{SNR}=\rho^2\cdot2\Eb/\No$,
+\begin{equation}
+  \Pe=Q\!\left(\rho\sqrt{\frac{2\Eb}{\No}}\right),
+  \label{eq:mfl-ber}
+\end{equation}
+which equals the matched-filter value $Q(\sqrt{2\Eb/\No})$ for $\rho=1$.
+
+\paragraph{Interpretation, numbers, and checks.} The lab sends $100000$ antipodal half-sine pulses at $\Eb/\No=6$ dB through a matched receiver and a boxcar receiver:
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+receiver & BER measured & \cref{eq:mfl-ber} & (meas.\ $-$ theory)/std\\
+\midrule
+matched & $2.420\times10^{-3}$ & $2.388\times10^{-3}$ & $0.21$\\
+boxcar & $5.400\times10^{-3}$ & $5.532\times10^{-3}$ & $-0.56$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Both agree with theory \emph{statistically} (within one standard deviation). The boxcar needs $0.91$ dB more $\Eb/\No$ for the same BER: to reach $10^{-3}$ the matched receiver needs $6.79$ dB ($Q(\sqrt{2x})=10^{-3}$, $\sqrt{2x}=3.090$, $x=4.775$), the boxcar receiver $7.70$ dB.
+
+\section{Coloured Noise: When ``Matched to the Pulse'' Is Not Optimal}
+\label{sec:mfl-colour}
+
+\paragraph{The problem.} Everything above assumed white noise. If the noise is correlated from one sample to the next (interference, low-frequency drift), is the pulse still the best filter?
+
+\paragraph{Terms.} Work with $n$ samples. The pulse is the vector $\mathbf s$, the filter taps are $\mathbf h$, and the noise has covariance matrix $\mathbf R$ with entries $R_{ij}=\Expect[w_iw_j]$. $\mathbf R$ is symmetric and positive definite.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The sampled output is $y=\mathbf h^{\mathsf T}(\mathbf s+\mathbf w)$, its signal part $\mathbf h^{\mathsf T}\mathbf s$, its noise variance $\mathbf h^{\mathsf T}\mathbf R\mathbf h$, so $\mathrm{SNR}=(\mathbf h^{\mathsf T}\mathbf s)^2/(\mathbf h^{\mathsf T}\mathbf R\mathbf h)$.
+  \item Write $\mathbf u=\mathbf R^{1/2}\mathbf h$ and $\mathbf v=\mathbf R^{-1/2}\mathbf s$. Then $\mathbf h^{\mathsf T}\mathbf s=\mathbf u^{\mathsf T}\mathbf v$.
+  \item Cauchy--Schwarz: $(\mathbf u^{\mathsf T}\mathbf v)^2\le\|\mathbf u\|^2\|\mathbf v\|^2=(\mathbf h^{\mathsf T}\mathbf R\mathbf h)(\mathbf s^{\mathsf T}\mathbf R^{-1}\mathbf s)$.
+  \item Hence $\mathrm{SNR}\le\mathbf s^{\mathsf T}\mathbf R^{-1}\mathbf s$, with equality for $\mathbf u\propto\mathbf v$, i.e.\
+  \begin{equation}
+    \mathbf h=\mathbf R^{-1}\mathbf s,\qquad\mathrm{SNR}_{\max}=\mathbf s^{\mathsf T}\mathbf R^{-1}\mathbf s.
+    \label{eq:mfl-colour}
+  \end{equation}
+  \item White noise has $\mathbf R=\mathbf I$ (unit variance) and \cref{eq:mfl-colour} reduces to $\mathbf h=\mathbf s$.
+\end{enumerate}
+
+\paragraph{Interpretation and numbers.} The matrix $\mathbf R^{-1}$ is a whitening step: it first removes the correlation of the noise and then matches the pulse. The lab takes six half-sine samples $s_k=\sin\pi(k+\frac12)/6$ and the noise covariance $R_{ij}=c^{|i-j|}$ (unit variance):
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$c$ & SNR for $\mathbf h=\mathbf s$ & SNR for $\mathbf h=\mathbf R^{-1}\mathbf s$ & gain (dB)\\
+\midrule
+$0.00$ & $3.0000$ & $3.0000$ & $0.00$\\
+$0.50$ & $1.3047$ & $1.4019$ & $0.31$\\
+$0.80$ & $0.8167$ & $1.5838$ & $2.88$\\
+$0.95$ & $0.6500$ & $5.3638$ & $9.17$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $c=0.8$ the optimum taps, scaled, are $-1.000,\,0.586,\,0.801,\,0.801,\,0.586,\,-1.000$, against the pulse $0.268,\,0.732,\,1,\,1,\,0.732,\,0.268$: the optimum has \emph{negative end taps}, which subtract the slowly varying part of the noise.
+
+\paragraph{Sanity checks.} (i) For $c=0$ both columns equal $3.0000=\sum s_k^2$ and the gain is $0$: \emph{agreed with step 5}. (ii) The ``$\mathbf h=\mathbf s$'' column never exceeds the optimum: \emph{agreed}. (iii) The gain grows with $c$, as expected, because more correlated noise is more predictable and more of it can be cancelled.
+
+\begin{commonmistake}
+(a) Using the matched filter of the pulse in front of a receiver that has interference with a spectrum far from flat, and expecting $\Pe=Q(\sqrt{2\Eb/\No})$: that value is for white noise only. (b) Mixing up the two operations of the matched filter: it is the pulse \emph{reversed} in time; for a symmetric pulse (half-sine, RRC) reversal changes nothing and the difference is easy to forget. (c) Sampling at the peak of $s(t)$ rather than at the peak of the filter output $R_s$ (which is at $t=T$ for a causal filter).
+\end{commonmistake}
+
+\begin{chemlens}
+Looking for a peak of known shape in a noisy trace, such as an elution peak in a chromatogram or a tracer response in a flow experiment, is the matched-filter problem: weighting the measured trace by the expected peak shape gives the best estimate of the amplitude in white noise, exactly as in \cref{eq:mfl-snr}. \emph{Where the analogy fails:} in the laboratory the noise is rarely white (baseline drift is strongly correlated), and the peak shape itself changes with concentration, column ageing and temperature. The first makes \cref{eq:mfl-colour} the right tool, and the second removes the premise that the filter knows the pulse. In communication the pulse is designed by the transmitter, so its shape is known exactly; that exactness is a property of the design, not of nature.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where matched filtering is used.} Correlation with a known waveform is the front end of radar pulse compression, of satellite-navigation code tracking and of spread-spectrum receivers, besides every digital modem. This is stated from general knowledge; it is not checked against a reference here.
+\end{techstatus}
+
+\begin{keyresult}
+White noise: $h=s(T-t)$, $\mathrm{SNR}=2E/\No$, and a mismatch with correlation $\rho$ gives $\Pe=Q(\rho\sqrt{2\Eb/\No})$. Coloured noise with covariance $\mathbf R$: $\mathbf h=\mathbf R^{-1}\mathbf s$ and $\mathrm{SNR}=\mathbf s^{\mathsf T}\mathbf R^{-1}\mathbf s$.
+\end{keyresult}
+
+\section{A Short Computer Lab}
+\label{sec:mfl-lab}
+
+\lstinputlisting[caption={The matched filter: mismatch, correlator, bit error rate, coloured noise, timing (\texttt{ch15\_matched\_filter.py}).},label={lst:mfl-lab}]{code/ch15_matched_filter.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+half-sine pulse, energy Es = 0.5000; SNR_out = rho^2 * 2Es/N0
+filter (impulse response h(T-t) shown)      rho     rho^2   loss (dB)
+matched: s(t)                              1.0000  1.0000   -0.00
+boxcar (integrate and dump)                0.9004  0.8107    0.91
+triangle                                   0.9928  0.9856    0.06
+sin^2                                      0.9801  0.9607    0.17
+matched, delayed by T/8                    0.9361  0.8763    0.57
+rising ramp                                0.7798  0.6081    2.16
+best rho^2 among 2000 random smooth filters: 0.9843 (never above 1)
+
+h = s + e*n, n unit-norm and orthogonal to s: rho^2 = 1/(1+e^2/Es)
+e/sqrt(Es)   rho^2 (computed)   1/(1+e^2/Es)
+0.0          1.000000           1.000000
+0.1          0.990099           0.990099
+0.3          0.917431           0.917431
+1.0          0.500000           0.500000
+
+correlator output          : 0.011071339896
+filter h(t)=s(T-t), at t = T: 0.011071339896
+difference                 : 0.0e+00
+
+antipodal half-sine pulses, Eb/N0 = 6.0 dB, 100000 bits
+matched  BER 2.4200e-03   theory 2.3883e-03   (meas - theory)/std =  0.21
+boxcar   BER 5.4000e-03   theory 5.5315e-03   (meas - theory)/std = -0.56
+
+six-sample half-sine in noise with correlation c^|i-j|, unit variance
+c      SNR h=s   SNR h=R^-1 s   loss of h=s (dB)
+0.00    3.0000      3.0000       -0.00
+0.50    1.3047      1.4019        0.31
+0.80    0.8167      1.5838        2.88
+0.95    0.6500      5.3638        9.17
+h = R^-1 s for c = 0.8, scaled: -1.000 0.586 0.801 0.801 0.586 -1.000
+s, scaled                     : 0.268 0.732 1.000 1.000 0.732 0.268
+
+matched-filter output at a timing error tau, divided by its peak
+tau    rectangle  half-sine  RRC a=0.35 (numeric)  RC a=0.35 (closed)
+0.00   1.0000     1.0000     1.0000                1.0000
+0.05   0.9500     0.9881     0.9956                0.9956
+0.10   0.9000     0.9543     0.9825                0.9825
+0.20   0.8000     0.8343     0.9312                0.9312
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item For white noise the best filter is the time-reversed pulse, with $\mathrm{SNR}=2E/\No$ (Cauchy--Schwarz).
+    \item A filter with correlation $\rho$ loses $-10\log_{10}\rho^2$ dB; the loss is only second order in small errors.
+    \item Correlator and sampled matched filter are the same; the output is the pulse's autocorrelation.
+    \item A mismatch gives $\Pe=Q(\rho\sqrt{2\Eb/\No})$: the boxcar costs $0.91$ dB with a half-sine pulse.
+    \item With coloured noise the optimum is $\mathbf R^{-1}\mathbf s$, not $\mathbf s$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] A rectangular pulse of height $2$ V and duration $1\,\mu$s is received in noise with $\No=10^{-6}$ V$^2$/Hz. Find the largest possible output SNR in dB.
+
+\exercise[Warm-up] Find $\rho$ and the loss in dB for a boxcar filter against a half-sine pulse.
+
+\exercise[Calculation] From the table of \cref{sec:mfl-derive}, what is the loss of the triangle filter in dB, and what is $\rho^2$?
+
+\exercise[Calculation] Find the $\Eb/\No$ in dB that the matched and the boxcar receivers need for a bit error rate of $10^{-3}$ with half-sine pulses.
+
+\exercise[Calculation] For a timing error of $0.1T$, find the amplitude loss in dB for the half-sine pulse and for the rectangle.
+
+\exercise[Calculation] If the filter is $s+\epsilon\sqrt E\,n$ with $n\perp s$, find the loss in dB for $\epsilon=0.3$ and $\epsilon=1$.
+
+\exercise[Calculation] For $c=0.8$, what is the gain of $\mathbf R^{-1}\mathbf s$ over $\mathbf s$ as a ratio of SNRs (use the table)?
+
+\exercise[Concept] Why does the matched filter use the time-reversed pulse?
+
+\exercise[Concept] Why does using an RRC filter at the transmitter and at the receiver give both a matched filter and zero ISI? (Refer to \cref{ch:raised-cosine-and-root-raised-cosine-filtering} and \cref{sec:mfl-corr}.)
+
+\exercise[Lab] Change the lab to $\Eb/\No=8$ dB. What are the theoretical BERs of the matched and the boxcar receiver?
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{15.1:} $E=A^2T=4\times10^{-6}$ V$^2$s; $2E/\No=8$, i.e.\ $9.03$ dB.
+
+\textbf{15.2:} $\rho=\frac2\pi\sqrt2=0.9003$; loss $-20\log_{10}0.9003=0.91$ dB.
+
+\textbf{15.3:} $\rho^2=0.9856$ and the loss is $0.06$ dB.
+
+\textbf{15.4:} Matched: $Q(\sqrt{2x})=10^{-3}$ gives $\sqrt{2x}=3.090$, $x=4.775$, $6.79$ dB. Boxcar: $6.79+0.91=7.70$ dB.
+
+\textbf{15.5:} Half-sine: $20\log_{10}(1/0.9543)=0.41$ dB. Rectangle: $20\log_{10}(1/0.9)=0.92$ dB.
+
+\textbf{15.6:} $\rho^2=1/(1+\epsilon^2)$: $\epsilon=0.3$: $0.9174$, $0.37$ dB; $\epsilon=1$: $0.5$, $3.01$ dB.
+
+\textbf{15.7:} $1.5838/0.8167=1.94$, i.e.\ $2.88$ dB.
+
+\textbf{15.10:} $\Eb/\No=10^{0.8}=6.31$. Matched: $Q(\sqrt{12.62})=Q(3.552)=1.91\times10^{-4}$. Boxcar: $Q(0.9004\times3.552)=Q(3.198)=6.9\times10^{-4}$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The matched filter and its optimality are derived in \citet{proakis2007} and \citet{haykin2001}. With this chapter the baseband part of the volume is complete; the next chapter moves the signal to a carrier.
