@@ -17,12 +17,12 @@ Writing batches: 1 = Ch 1-6, 2 = Ch 7-12, 3 = Ch 13-18, 4 = Ch 19-24, 5 = Ch 25-
 | 4 | Sampling, Quantization and Encoding | Draft |
 | 5 | Pulse Code Modulation | Draft |
 | 6 | Differential PCM and Delta Modulation | Draft |
-| 7 | Baseband Transmission | Planned |
-| 8 | Line Coding: NRZ, RZ, Manchester and Others | Planned |
-| 9 | Power Spectral Density of Digital Signals | Planned |
-| 10 | Inter-Symbol Interference | Planned |
-| 11 | Nyquist Criterion for Zero ISI | Planned |
-| 12 | Raised Cosine and Root Raised Cosine Filtering | Planned |
+| 7 | Baseband Transmission | Draft |
+| 8 | Line Coding: NRZ, RZ, Manchester and Others | Draft |
+| 9 | Power Spectral Density of Digital Signals | Draft |
+| 10 | Inter-Symbol Interference | Draft |
+| 11 | Nyquist Criterion for Zero ISI | Draft |
+| 12 | Raised Cosine and Root Raised Cosine Filtering | Draft |
 | 13 | Pulse Shaping | Planned |
 | 14 | Eye Diagrams | Planned |
 | 15 | Matched Filtering | Planned |

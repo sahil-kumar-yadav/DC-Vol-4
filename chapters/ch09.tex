@@ -1,0 +1,262 @@
+\chapter{Power Spectral Density of Digital Signals}
+\label{ch:power-spectral-density-of-digital-signals}
+
+\begin{prerequisites}
+\Cref{ch:line-coding-nrz-rz-manchester-and-others} (the line codes), Chapter~\ref{ch:energy-spectral-density-and-power-spectral-density} of Volume~3 (power spectral density, and the quoted PSD of random bits in its Section~\ref{sec:pd-bits}), Chapter~\ref{ch:continuous-time-fourier-transform} (Fourier transform of a pulse), Chapter~\ref{ch:random-signals-and-random-processes} (autocorrelation of a random sequence), Chapter~\ref{ch:correlation-and-autocorrelation} (autocorrelation).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Derive the PSD $S_s(f)=\frac1T|P(f)|^2S_a(f)$ of a pulse train with correlated symbols.
+    \item Identify the spectral lines that a non-zero mean produces.
+    \item Obtain the PSD of polar NRZ, unipolar NRZ, polar RZ, Manchester and AMI, and say where each is zero.
+    \item Estimate a PSD with averaged periodograms and say why one periodogram is not enough.
+    \item Compare the bandwidth of the codes by null-to-null, $90\,\%$ and $99\,\%$ definitions.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Why the Spectrum of Random Data?}
+\label{sec:psd-why}
+
+\paragraph{The problem.} A waveform that carries random bits is not one signal but a whole family, one for each possible bit sequence. We cannot take ``its'' Fourier transform. Yet we need to know where its power sits: how much bandwidth a link occupies, whether power falls at zero frequency (\cref{ch:line-coding-nrz-rz-manchester-and-others}), and how much leaks into a neighbouring channel. The PSD answers all of these.
+
+\paragraph{Terms.} Write the signal as $s(t)=\sum_ka_kp(t-kT)$ with symbol interval $T$, symbols $a_k$ and pulse $p(t)$, with Fourier transform $P(f)$. The sequence $a_k$ is \emph{wide-sense stationary}: its mean $\mu_a=\Expect[a_k]$ and its autocorrelation $R_a[m]=\Expect[a_ka_{k+m}]$ do not depend on $k$. The \emph{PSD of the sequence} is $S_a(f)=\sum_mR_a[m]e^{-j2\pi fmT}$, which repeats with period $1/T$ in $f$. The PSD of the signal, $S_s(f)$, is the limit of the expected power of a long stretch per unit bandwidth (Chapter~\ref{ch:energy-spectral-density-and-power-spectral-density} of Volume~3).
+
+\paragraph{What this chapter adds.} Volume~3 stated the PSD of independent bits as $|P(f)|^2/\Tb$ \emph{without proof}. Here the result is derived for the general case of correlated symbols, which also covers AMI and Manchester. Later volumes go further (Volume~8 treats OFDM, whose spectrum is built from many pulses of this kind).
+
+\begin{keyidea}
+Two independent ingredients shape the spectrum of a data signal: the \emph{pulse} $p(t)$ (through $|P(f)|^2$) and the \emph{correlation between symbols} (through $S_a(f)$). The pulse gives the envelope, the correlation carves nulls and peaks into it.
+\end{keyidea}
+
+\section{Derivation of the PSD of a Pulse Train}
+\label{sec:psd-derive}
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item \emph{Cut the signal to $K$ symbols:} $s_K(t)=\sum_{k=0}^{K-1}a_kp(t-kT)$. Its Fourier transform, by the delay property, is $S_K(f)=P(f)\sum_{k=0}^{K-1}a_ke^{-j2\pi fkT}$.
+  \item \emph{Power per unit bandwidth.} The stretch lasts $KT$, so the average over the ensemble of $|S_K(f)|^2/(KT)$ is the PSD as $K\to\infty$:
+  \[
+    S_s(f)=\lim_{K\to\infty}\frac{\Expect\bigl[|S_K(f)|^2\bigr]}{KT}.
+  \]
+  \item \emph{Expand the square:} $\Expect\bigl|\sum_ka_ke^{-j2\pi fkT}\bigr|^2=\sum_k\sum_l\Expect[a_ka_l]\,e^{-j2\pi f(k-l)T}$. The pair $(k,l)$ with $k-l=m$ occurs $K-|m|$ times, so this equals $\sum_{m=-(K-1)}^{K-1}(K-|m|)\,R_a[m]\,e^{-j2\pi fmT}$.
+  \item \emph{Divide by $K$ and let $K\to\infty$:} $(K-|m|)/K\to1$ for each fixed $m$, so
+  \begin{equation}
+    S_s(f)=\frac{1}{T}\,|P(f)|^2\,S_a(f),\qquad S_a(f)=\sum_{m=-\infty}^{\infty}R_a[m]\,e^{-j2\pi fmT}.
+    \label{eq:psd-main}
+  \end{equation}
+\end{enumerate}
+The last step needs the sum to converge, i.e.\ $R_a[m]\to0$ quickly. If the symbols have a non-zero mean, split $R_a[m]=\mu_a^2+C_a[m]$ ($C_a$ is the autocovariance). The constant $\mu_a^2$ does not decay; its sum is a train of impulses (the Poisson sum formula, quoted without proof): $\sum_m e^{-j2\pi fmT}=\tfrac1T\sum_n\delta(f-n/T)$. For \emph{uncorrelated} symbols with mean $\mu_a$ and variance $\sigma_a^2$ ($C_a[m]=\sigma_a^2\delta_m$) the result is
+\begin{equation}
+  S_s(f)=\frac{\sigma_a^2}{T}|P(f)|^2+\frac{\mu_a^2}{T^2}\sum_{n=-\infty}^{\infty}\bigl|P(n/T)\bigr|^2\,\delta\!\left(f-\frac nT\right).
+  \label{eq:psd-lines}
+\end{equation}
+The first term is the \emph{continuous part}, the second the \emph{spectral lines} at multiples of the symbol rate.
+
+\paragraph{Interpretation and a tiny example.} For independent symbols $a_k=\pm1$ ($\mu_a=0$, $\sigma_a^2=1$) \cref{eq:psd-lines} is $|P(f)|^2/T$: the formula quoted in Volume~3. With a rectangular pulse of height $1$ and width $T$, $P(f)=T\,\sinc(fT)$ and
+\begin{equation}
+  S_s(f)=T\,\sinc^2(fT).
+  \label{eq:psd-nrz}
+\end{equation}
+It is $T$ at $f=0$, has nulls at $f=\pm1/T,\pm2/T,\ldots$ and a main lobe of width $2/T$.
+
+\paragraph{Sanity checks.} (i) \emph{Total power.} By Parseval, $\int S_s\,\mathrm df=\tfrac1T\sigma_a^2\int|P|^2\mathrm df=\sigma_a^2E_p/T$ for uncorrelated symbols; for the rectangular pulse $E_p=T$, so the power is $\sigma_a^2=1$, the value the lab found for polar NRZ ($1.0000$ in \cref{ch:line-coding-nrz-rz-manchester-and-others}). \emph{Agreed.} (ii) \emph{Limiting case.} A single repeated symbol ($a_k=1$ for all $k$) makes $s(t)$ constant; \cref{eq:psd-lines} then has $\sigma_a^2=0$, $\mu_a=1$, and the only line surviving is at $f=0$ (the other $P(n/T)$ vanish): a pure DC signal. \emph{Agreed.}
+
+\begin{keyresult}
+$S_s(f)=\frac1T|P(f)|^2S_a(f)$ with $S_a(f)=\sum_mR_a[m]e^{-j2\pi fmT}$. For uncorrelated symbols of mean $\mu_a$ and variance $\sigma_a^2$: a continuous part $\frac{\sigma_a^2}{T}|P(f)|^2$ plus lines of weight $\frac{\mu_a^2}{T^2}|P(n/T)|^2$ at $f=n/T$.
+\end{keyresult}
+
+\section{The Spectra of the Line Codes}
+\label{sec:psd-codes}
+
+\paragraph{The problem.} Apply \cref{eq:psd-main} to the codes of \cref{ch:line-coding-nrz-rz-manchester-and-others}. Take $T=\Tb=1$ and amplitude $A=1$.
+
+\paragraph{Derivation.} The pulses and symbol statistics are:
+\begin{enumerate}
+  \item \emph{Polar NRZ:} $a=\pm1$ independent, $p=\rect(t)$: $S_s=\sinc^2(f)$ (\cref{eq:psd-nrz}).
+  \item \emph{Unipolar NRZ:} $a\in\{0,1\}$: $\mu_a=\tfrac12$, $\sigma_a^2=\tfrac14$. By \cref{eq:psd-lines}: $S_s=\tfrac14\sinc^2(f)+\tfrac14\delta(f)$ (at $f=n$, $n\neq0$, $P(n)=0$ so only the line at DC remains).
+  \item \emph{Polar RZ:} the pulse is $1$ for half a bit, so $|P|^2=\tfrac14\sinc^2(f/2)$ and $S_s=\tfrac14\sinc^2(f/2)$: the first null is at $f=2/\Tb$, twice as far out as for NRZ.
+  \item \emph{Manchester:} the pulse is $+1$ on $[0,\tfrac12]$ and $-1$ on $[\tfrac12,1]$, i.e.\ $p=p_h(t)-p_h(t-\tfrac12)$ with $p_h$ the half-width rectangle. Then $P(f)=P_h(f)\bigl(1-e^{-j\pi f}\bigr)$ with $|P_h|^2=\tfrac14\sinc^2(f/2)$ and $|1-e^{-j\pi f}|^2=2-2\cos\pi f=4\sin^2(\pi f/2)$. Hence $|P|^2=\sinc^2(f/2)\sin^2(\pi f/2)$ and, for independent $a_k=\pm1$,
+  \begin{equation}
+    S_s(f)=\sinc^2(f/2)\,\sin^2(\pi f/2).
+    \label{eq:psd-manch}
+  \end{equation}
+  It is $0$ at $f=0$ (because $\sin(0)=0$): no DC and little power at low frequencies.
+  \item \emph{AMI (RZ):} the symbols $a_k\in\{0,\pm1\}$ have memory. $R_a[0]=\Expect[a^2]=\tfrac12$ (half the bits are marks). For $m=1$ both bits must be marks (probability $\tfrac14$), and neighbouring marks have opposite signs, so $R_a[1]=-\tfrac14$. For $m\ge2$ let $j$ be the number of marks in between; the two marks have product $(-1)^{j+1}$ and $j$ is binomial$(m-1,\tfrac12)$, so $\Expect[(-1)^{j}]=(\tfrac12-\tfrac12)^{m-1}=0$ and $R_a[m]=0$. Hence
+  \[
+    S_a(f)=\tfrac12-\tfrac14\bigl(e^{j2\pi f}+e^{-j2\pi f}\bigr)=\tfrac12\bigl(1-\cos2\pi f\bigr)=\sin^2(\pi f),
+  \]
+  using $1-\cos2x=2\sin^2x$. With the RZ pulse $|P|^2=\tfrac14\sinc^2(f/2)$:
+  \begin{equation}
+    S_s(f)=\tfrac14\sinc^2(f/2)\,\sin^2(\pi f).
+    \label{eq:psd-ami}
+  \end{equation}
+  It is zero at $f=0$ and at every multiple of $1/\Tb$.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.88\linewidth,height=6.0cm,xlabel={$f\Tb$},ylabel={$S_s(f)$},xmin=0,xmax=4,ymin=0,ymax=1.05,axis lines=left,grid=major,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,blue,domain=0.001:4,samples=300] {(sin(deg(pi*x))/(pi*x))^2};
+\addplot[thick,red!70!black,domain=0.001:4,samples=300] {(sin(deg(pi*x/2))/(pi*x/2))^2*sin(deg(pi*x/2))^2};
+\addplot[thick,green!40!black,domain=0.001:4,samples=300] {0.25*(sin(deg(pi*x/2))/(pi*x/2))^2*sin(deg(pi*x))^2};
+\addplot+[only marks,mark=*,mark size=1.6pt,blue] coordinates {(0.125,0.9207) (0.25,0.7988) (0.5,0.3965) (0.75,0.0888) (1.5,0.0441) (2.5,0.0159)};
+\addplot+[only marks,mark=*,mark size=1.6pt,red!70!black] coordinates {(0.125,0.0375) (0.25,0.1379) (0.5,0.4027) (0.75,0.5206) (1,0.4081) (1.5,0.0447) (2.5,0.0161)};
+\addplot+[only marks,mark=*,mark size=1.6pt,green!40!black] coordinates {(0.125,0.0373) (0.25,0.1192) (0.5,0.1963) (0.75,0.0772) (1.5,0.0218) (2.5,0.0079)};
+\legend{polar NRZ,Manchester,AMI}
+\end{axis}
+\end{tikzpicture}
+\caption{The PSDs \cref{eq:psd-nrz}, \cref{eq:psd-manch} and \cref{eq:psd-ami} (curves) and the lab's averaged periodograms (dots). The Manchester spectrum has no power at DC and peaks near $0.75/\Tb$; the AMI spectrum is small everywhere and has nulls at DC and at $1/\Tb$.}
+\label{fig:psd-spectra}
+\end{figure}
+
+\paragraph{Interpretation and a tiny example.} The lab averages the periodograms of $3000$ random blocks of $64$ bits at selected frequencies $f\Tb$ (it uses the exact Fourier transform of each block). The relative scatter of an average of $3000$ periodograms is about $1/\sqrt{3000}=1.8\,\%$ (the periodogram of a noise-like signal has a standard deviation equal to its mean, a fact quoted without proof). The measured values and the theory ($T=1$):
+\begin{center}
+\begin{tabular}{lrrrrrrr}
+\toprule
+$f\Tb$ & $0.125$ & $0.25$ & $0.5$ & $0.75$ & $1.0$ & $1.5$ & $2.5$\\
+\midrule
+polar NRZ, measured & $0.9207$ & $0.7988$ & $0.3965$ & $0.0888$ & $0.0000$ & $0.0441$ & $0.0159$\\
+\cref{eq:psd-nrz} & $0.9496$ & $0.8106$ & $0.4053$ & $0.0901$ & $0$ & $0.0450$ & $0.0162$\\
+\midrule
+Manchester, measured & $0.0375$ & $0.1379$ & $0.4027$ & $0.5206$ & $0.4081$ & $0.0447$ & $0.0161$\\
+\cref{eq:psd-manch} & $0.0376$ & $0.1391$ & $0.4053$ & $0.5249$ & $0.4053$ & $0.0450$ & $0.0162$\\
+\midrule
+AMI, measured & $0.0373$ & $0.1192$ & $0.1963$ & $0.0772$ & $0.0008$ & $0.0218$ & $0.0079$\\
+\cref{eq:psd-ami} & $0.0361$ & $0.1187$ & $0.2026$ & $0.0769$ & $0$ & $0.0225$ & $0.0081$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The worst relative differences, where $S>0.02$, are $3.1\,\%$ (polar NRZ), $0.8\,\%$ (Manchester) and $3.2\,\%$ (AMI); the unipolar NRZ continuous part and polar RZ (also in the lab output) are within $3.7\,\%$ and $2.8\,\%$. This is a little more than the $1.8\,\%$ scatter: the same $3000$ blocks serve all frequencies, so the errors are correlated and some deviations of $2\sigma$ are to be expected. \emph{Agreement is statistical.} The AMI value $0.0008$ at $f\Tb=1$ (theory $0$) is a finite-block edge effect, of order $1/K$ with $K=64$.
+
+\paragraph{Sanity checks.} At $f\Tb=0.5$, polar NRZ gives $\sinc^2(0.5)=(2/\pi)^2=0.4053$ and Manchester $\sinc^2(0.25)\sin^2(\pi/4)=0.8106\times0.5=0.4053$ (the lab has $0.3965$ and $0.4027$). \emph{Agreed (statistical).} The unipolar line at DC carries $\mu_a^2=\tfrac14$ and the continuous part $\sigma_a^2=\tfrac14$: together $\tfrac12$, the mean-square value $0.498$ found in \cref{ch:line-coding-nrz-rz-manchester-and-others}. \emph{Agreed.} For AMI the total power, $\int S_s\,\mathrm df=\sum_mR_a[m]\,r_p(m\Tb)/\Tb$ with $r_p$ the autocorrelation of the pulse, reduces to $R_a[0]E_p/\Tb$ because the half-width pulse does not overlap its shifts ($r_p(m\Tb)=0$ for $m\ne0$): $\tfrac12\cdot\tfrac12=\tfrac14$, the measured power $0.2490$. \emph{Agreed.}
+
+\begin{commonmistake}
+Plotting only the continuous part of a unipolar spectrum. The line at DC holds half of the power; a spectrum analyser shows it as a tall narrow peak at $f=0$. The lines at $f=n/T$ vanish for a rectangular NRZ pulse because $P(n/T)=0$, but for other pulses (for example RZ) they do not.
+\end{commonmistake}
+
+\begin{chemlens}
+A PSD behaves like a \emph{particle-size distribution}: it says how much of a quantity (power, mass) lies in each interval of a coordinate (frequency, diameter), and its integral is the total. A spectral line is a monodisperse fraction. \emph{Where the analogy fails:} a size distribution describes a fixed population that can be measured once, more precisely with more particles. A PSD is the \emph{ensemble average} of a random process: the periodogram of one long record has a scatter as large as the value itself, however long the record, and only \emph{averaging} many periodograms (here $3000$) brings the scatter down. A longer record sharpens the \emph{frequency resolution}, not the \emph{accuracy}.
+\end{chemlens}
+
+\section{How Much Bandwidth?}
+\label{sec:psd-bw}
+
+\paragraph{The problem.} ``Bandwidth'' of a data signal is not one number; it depends on how much leakage one is willing to ignore.
+
+\paragraph{Terms.} The \emph{null-to-null bandwidth} is the width of the main lobe. The \emph{$X\,\%$ bandwidth} is the one-sided width $B_X$ for which $\int_{-B_X}^{B_X}S_s\,\mathrm df=X\,\%$ of the total power. (Throughout this section the numbers are one-sided, in units of $1/\Tb$.)
+
+\paragraph{Interpretation and a tiny example.} The lab integrates the theoretical PSDs numerically (trapezoids of step $0.005$ up to $400/\Tb$):
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+code & envelope null & $B_{90}$ & $B_{95}$ & $B_{99}$ & $S(0)$\\
+\midrule
+polar NRZ & $1$ & $0.84$ & $1.90$ & $9.73$ & $1.00$\\
+polar RZ & $2$ & $1.69$ & $3.73$ & $19.16$ & $0.25$\\
+Manchester & $2$ & $3.04$ & $5.57$ & $28.68$ & $0$\\
+AMI (RZ) & $2$ & $1.71$ & $3.75$ & $19.32$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The ``envelope null'' is the first zero of the $\sinc$ factor; AMI has in addition a null at $1/\Tb$ from its $\sin^2$ factor. For polar NRZ the main lobe $|f|<1/\Tb$ holds $0.903$ of the power (the exact integral of $\sinc^2$ over $[-1,1]$ is $0.9028$). The $99\,\%$ bandwidth is almost ten times the null-to-null value, because the tails of $\sinc^2$ fall only as $1/f^2$. Whatever the code, a rectangular pulse leaks power far from the main lobe. Controlling this leakage is the job of \emph{pulse shaping} (\cref{ch:inter-symbol-interference} to Chapter~13).
+
+\paragraph{Sanity checks.} Doubling the null-to-null bandwidth by halving the pulse (NRZ to RZ) doubles $B_{99}$ as well: $9.73\to19.16$, ratio $1.97$. \emph{Agreed.} Manchester has the same main-lobe width as RZ but its power is spread into a hump near $0.75/\Tb$ and its $B_{90}$ is the largest of the four: it carries more power at medium frequencies, which is the price of having no DC. AMI is zero at DC like Manchester but keeps the RZ envelope.
+
+\begin{keyresult}
+Polar NRZ: $S_s=T\sinc^2(fT)$, $B_{\text{null}}=1/\Tb$ and $B_{99}\approx9.7/\Tb$. Halving the pulse (RZ, Manchester, AMI) doubles the main-lobe width. Manchester and AMI have zero PSD at $f=0$.
+\end{keyresult}
+
+\section{A Short Computer Lab}
+\label{sec:psd-lab}
+
+\lstinputlisting[caption={Averaged periodograms of five line codes against theory, and bandwidth from the PSD (\texttt{ch09\_psd.py}).},label={lst:psd-lab}]{code/ch09_psd.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+averaged periodograms, 3000 blocks of 64 bits, T = 1
+S(f) measured / theory (continuous part)
+f*T                 0.125       0.250       0.500       0.750       1.000       1.500       2.000       2.500
+polar NRZ          0.9207      0.7988      0.3965      0.0888      0.0000      0.0441      0.0000      0.0159
+  theory           0.9496      0.8106      0.4053      0.0901      0.0000      0.0450      0.0000      0.0162
+              worst relative difference 3.1 % (where S > 0.02)
+unipolar NRZ       0.2327      0.1994      0.0976      0.0222      0.0000      0.0108      0.0000      0.0039
+  theory           0.2374      0.2026      0.1013      0.0225      0.0000      0.0113      0.0000      0.0041
+              worst relative difference 3.7 % (where S > 0.02)
+polar RZ           0.2498      0.2409      0.2023      0.1560      0.1041      0.0225      0.0000      0.0081
+  theory           0.2468      0.2374      0.2026      0.1537      0.1013      0.0225      0.0000      0.0081
+              worst relative difference 2.8 % (where S > 0.02)
+Manchester         0.0375      0.1379      0.4027      0.5206      0.4081      0.0447      0.0000      0.0161
+  theory           0.0376      0.1391      0.4053      0.5249      0.4053      0.0450      0.0000      0.0162
+              worst relative difference 0.8 % (where S > 0.02)
+AMI                0.0373      0.1192      0.1963      0.0772      0.0008      0.0218      0.0000      0.0079
+  theory           0.0361      0.1187      0.2026      0.0769      0.0000      0.0225      0.0000      0.0081
+              worst relative difference 3.2 % (where S > 0.02)
+
+one-sided bandwidth (in units of 1/T) holding a fraction of the power
+code              90 %     95 %     99 %       S(0)
+polar NRZ         0.84     1.90     9.73     1.0000
+  polar NRZ: share of the power within |f|<1/T: 0.9031
+polar RZ          1.69     3.73    19.16     0.2500
+Manchester        3.04     5.57    28.68     0.0000
+  Manchester: total (one-sided) power 0.9992
+AMI               1.71     3.75    19.32     0.0000
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item The PSD of a pulse train is $S_s(f)=\frac1T|P(f)|^2S_a(f)$: the pulse gives the envelope, the symbol correlation gives the shaping.
+    \item A non-zero symbol mean adds spectral lines of weight $\frac{\mu_a^2}{T^2}|P(n/T)|^2$.
+    \item Polar NRZ: $T\sinc^2(fT)$. Manchester: $\sinc^2(f/2)\sin^2(\pi f/2)$.
+    \item AMI: $\frac14\sinc^2(f/2)\sin^2(\pi f)$.
+    \item One periodogram is as noisy as the quantity it estimates; average many.
+    \item Rectangular pulses spill power far from the main lobe ($B_{99}\approx9.7/\Tb$): the motivation for pulse shaping.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find $S_s(0.5/T)$ for independent $\pm1$ symbols with a rectangular pulse of width $T$.
+
+\exercise[Warm-up] A polar RZ link (half-width pulses) runs at $1$ Mbit/s. Where is the first null?
+
+\exercise[Calculation] Unipolar NRZ with levels $0$ and $2$ V, equiprobable. Find the power of the line at DC, the power of the continuous part and their sum.
+
+\exercise[Calculation] Show that $S_a(f)=\sin^2(\pi fT)$ for AMI and evaluate it at $fT=\tfrac14$ and $\tfrac12$.
+
+\exercise[Calculation] Evaluate the Manchester PSD, \cref{eq:psd-manch}, at $f\Tb=0.5$.
+
+\exercise[Calculation] A $2$ Mbit/s link uses NRZ or Manchester. Give the null-to-null bandwidths.
+
+\exercise[Calculation] Using $R_a[0]=\tfrac12$ and $R_a[\pm1]=-\tfrac14$, find the total power of AMI with an RZ pulse (answer in units of $A^2$).
+
+\exercise[Concept] Why is there a spectral line at DC for unipolar NRZ and none for polar NRZ?
+
+\exercise[Concept] Why does averaging $3000$ periodograms help while a ten times longer record does not?
+
+\exercise[Lab] Double the block length $K$ to $128$ bits and set the number of blocks to $12{,}000$. What changes and what must not?
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{9.1:} $T\sinc^2(0.5)=T(2/\pi)^2=0.405\,T$.
+
+\textbf{9.2:} The pulse is $0.5\ \text{\textmu s}$ wide, so the first null is at $1/0.5\ \text{\textmu s}=2$ MHz.
+
+\textbf{9.3:} Mean $\mu_a=1$ V, variance $\sigma_a^2=1\ \mathrm{V}^2$ (levels $0$ and $2$). DC line power $\mu_a^2=1\ \mathrm{V}^2$, continuous part $\sigma_a^2=1\ \mathrm{V}^2$, sum $2\ \mathrm{V}^2$, equal to the mean-square value $\tfrac12\cdot4$.
+
+\textbf{9.4:} $S_a=\tfrac12-\tfrac14(e^{j2\pi fT}+e^{-j2\pi fT})=\tfrac12(1-\cos2\pi fT)=\sin^2(\pi fT)$. At $fT=\tfrac14$: $\sin^2(\pi/4)=0.5$; at $fT=\tfrac12$: $1$.
+
+\textbf{9.5:} $\sinc^2(0.25)\sin^2(\pi/4)=0.8106\times0.5=0.4053$ (lab: $0.4027$).
+
+\textbf{9.6:} $\Tb=0.5\ \text{\textmu s}$. NRZ: $1/\Tb=2$ MHz. Manchester: $2/\Tb=4$ MHz.
+
+\textbf{9.7:} $\int S_s\,\mathrm df=\sum_mR_a[m]\,r_p(m\Tb)/\Tb$, where $r_p$ is the autocorrelation of the pulse. The half-width pulse does not overlap its shifts, so only $m=0$ remains: $R_a[0]E_p/\Tb=\tfrac12\cdot\tfrac12=\tfrac14$ (in units of $A^2$), equal to the lab's $0.2490$.
+
+\textbf{9.10:} The frequency resolution is $1/(KT)$, now twice as fine, and the measured spectra are as before at the same frequencies (all listed $f\Tb$ are multiples of $1/128$). The scatter falls by a factor $\sqrt{12000/3000}=2$, i.e.\ to about $0.9\,\%$. The theoretical PSD must not change.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The PSD of digital modulations, including the derivation used here, is in \citet{proakis2007} and \citet{haykin2001}. For the practice of spectral estimation see Chapter~\ref{ch:energy-spectral-density-and-power-spectral-density} of Volume~3.

@@ -1,0 +1,384 @@
+\chapter{Line Coding: NRZ, RZ, Manchester and Others}
+\label{ch:line-coding-nrz-rz-manchester-and-others}
+
+\begin{prerequisites}
+\Cref{ch:baseband-transmission} (symbols, pulses, $\Rs$), Chapter~\ref{ch:analog-and-digital-waveforms} of Volume~3 (waveforms made of pulses), Chapter~\ref{ch:energy-and-power-signals} (average power), Chapter~\ref{ch:additive-white-gaussian-noise-channel} (BPSK error rate and $\Eb/\No$), Chapter~\ref{ch:expectation-variance} of Volume~2 (mean and variance).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Draw the waveform of a bit stream in unipolar and polar NRZ, RZ, AMI, Manchester and differential Manchester.
+    \item Compute the mean (DC) and the power of a line code for equiprobable bits.
+    \item Compare line codes by the ratio $d^2/\Eb$, and turn it into an error rate.
+    \item Explain why DC content and long runs without transitions are practical problems.
+    \item Show why a single error in an AMI stream is always detected.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{What a Line Code Must Do}
+\label{sec:lnc-need}
+
+\paragraph{The problem.} A bit is only a symbol, $0$ or $1$. Before it can travel it needs a waveform. The most obvious choice (voltage on for $1$, off for $0$) works on a bench but fails on real links. Cables are often AC-coupled through capacitors or transformers, the receiver has to find the bit boundaries without a separate clock wire, and a regulator may ask that the spectrum stay in a given band. A \emph{line code} is a rule for turning bits into a waveform that meets such needs.
+
+\paragraph{Terms.} Each bit lasts $\Tb$. The waveform in a bit interval is made of two half-bit levels. In a \emph{unipolar} code the levels are $0$ and $A$; in a \emph{polar} code they are $\pm A$; in a \emph{bipolar} code a third level $0$ is used besides $\pm A$. \emph{Non-return-to-zero} (NRZ) holds the level for the whole bit; \emph{return-to-zero} (RZ) returns to $0$ in the second half. The \emph{DC component} is the long-time average of the waveform. A \emph{transition} is a change of level, and a code is \emph{self-clocking} if its transitions let the receiver recover the bit timing. The \emph{running sum} is the sum of all levels so far.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[font=\scriptsize] at (0.50,0.75) {1};
+\draw[gray!60,dashed] (0.00,0.55)--(0.00,-8.1);
+\node[font=\scriptsize] at (1.50,0.75) {0};
+\draw[gray!60,dashed] (1.00,0.55)--(1.00,-8.1);
+\node[font=\scriptsize] at (2.50,0.75) {1};
+\draw[gray!60,dashed] (2.00,0.55)--(2.00,-8.1);
+\node[font=\scriptsize] at (3.50,0.75) {1};
+\draw[gray!60,dashed] (3.00,0.55)--(3.00,-8.1);
+\node[font=\scriptsize] at (4.50,0.75) {0};
+\draw[gray!60,dashed] (4.00,0.55)--(4.00,-8.1);
+\node[font=\scriptsize] at (5.50,0.75) {0};
+\draw[gray!60,dashed] (5.00,0.55)--(5.00,-8.1);
+\node[font=\scriptsize] at (6.50,0.75) {1};
+\draw[gray!60,dashed] (6.00,0.55)--(6.00,-8.1);
+\node[font=\scriptsize] at (7.50,0.75) {0};
+\draw[gray!60,dashed] (7.00,0.55)--(7.00,-8.1);
+\draw[gray!60,dashed] (8.00,0.55)--(8.00,-8.1);
+\draw[thick,blue!60!black] (0.00,0.30) -- (1.00,0.30) -- (1.00,0.00) -- (2.00,0.00) -- (2.00,0.30) -- (4.00,0.30) -- (4.00,0.00) -- (6.00,0.00) -- (6.00,0.30) -- (7.00,0.30) -- (7.00,0.00) -- (8.00,0.00);
+\draw[gray,dotted] (0,0.00)--(8,0.00);
+\node[anchor=east,font=\scriptsize] at (-0.1,0.00) {unipolar NRZ};
+\draw[thick,blue!60!black] (0.00,-0.80) -- (1.00,-0.80) -- (1.00,-1.40) -- (2.00,-1.40) -- (2.00,-0.80) -- (4.00,-0.80) -- (4.00,-1.40) -- (6.00,-1.40) -- (6.00,-0.80) -- (7.00,-0.80) -- (7.00,-1.40) -- (8.00,-1.40);
+\draw[gray,dotted] (0,-1.10)--(8,-1.10);
+\node[anchor=east,font=\scriptsize] at (-0.1,-1.10) {polar NRZ};
+\draw[thick,blue!60!black] (0.00,-1.90) -- (0.50,-1.90) -- (0.50,-2.20) -- (2.00,-2.20) -- (2.00,-1.90) -- (2.50,-1.90) -- (2.50,-2.20) -- (3.00,-2.20) -- (3.00,-1.90) -- (3.50,-1.90) -- (3.50,-2.20) -- (6.00,-2.20) -- (6.00,-1.90) -- (6.50,-1.90) -- (6.50,-2.20) -- (8.00,-2.20);
+\draw[gray,dotted] (0,-2.20)--(8,-2.20);
+\node[anchor=east,font=\scriptsize] at (-0.1,-2.20) {unipolar RZ};
+\draw[thick,blue!60!black] (0.00,-3.00) -- (0.50,-3.00) -- (0.50,-3.30) -- (1.00,-3.30) -- (1.00,-3.60) -- (1.50,-3.60) -- (1.50,-3.30) -- (2.00,-3.30) -- (2.00,-3.00) -- (2.50,-3.00) -- (2.50,-3.30) -- (3.00,-3.30) -- (3.00,-3.00) -- (3.50,-3.00) -- (3.50,-3.30) -- (4.00,-3.30) -- (4.00,-3.60) -- (4.50,-3.60) -- (4.50,-3.30) -- (5.00,-3.30) -- (5.00,-3.60) -- (5.50,-3.60) -- (5.50,-3.30) -- (6.00,-3.30) -- (6.00,-3.00) -- (6.50,-3.00) -- (6.50,-3.30) -- (7.00,-3.30) -- (7.00,-3.60) -- (7.50,-3.60) -- (7.50,-3.30) -- (8.00,-3.30);
+\draw[gray,dotted] (0,-3.30)--(8,-3.30);
+\node[anchor=east,font=\scriptsize] at (-0.1,-3.30) {polar RZ};
+\draw[thick,blue!60!black] (0.00,-4.10) -- (0.50,-4.10) -- (0.50,-4.40) -- (2.00,-4.40) -- (2.00,-4.70) -- (2.50,-4.70) -- (2.50,-4.40) -- (3.00,-4.40) -- (3.00,-4.10) -- (3.50,-4.10) -- (3.50,-4.40) -- (6.00,-4.40) -- (6.00,-4.70) -- (6.50,-4.70) -- (6.50,-4.40) -- (8.00,-4.40);
+\draw[gray,dotted] (0,-4.40)--(8,-4.40);
+\node[anchor=east,font=\scriptsize] at (-0.1,-4.40) {AMI (RZ)};
+\draw[thick,blue!60!black] (0.00,-5.20) -- (0.50,-5.20) -- (0.50,-5.80) -- (1.50,-5.80) -- (1.50,-5.20) -- (2.50,-5.20) -- (2.50,-5.80) -- (3.00,-5.80) -- (3.00,-5.20) -- (3.50,-5.20) -- (3.50,-5.80) -- (4.50,-5.80) -- (4.50,-5.20) -- (5.00,-5.20) -- (5.00,-5.80) -- (5.50,-5.80) -- (5.50,-5.20) -- (6.50,-5.20) -- (6.50,-5.80) -- (7.50,-5.80) -- (7.50,-5.20) -- (8.00,-5.20);
+\draw[gray,dotted] (0,-5.50)--(8,-5.50);
+\node[anchor=east,font=\scriptsize] at (-0.1,-5.50) {Manchester};
+\draw[thick,blue!60!black] (0.00,-6.30) -- (0.50,-6.30) -- (0.50,-6.90) -- (1.00,-6.90) -- (1.00,-6.30) -- (1.50,-6.30) -- (1.50,-6.90) -- (2.50,-6.90) -- (2.50,-6.30) -- (3.50,-6.30) -- (3.50,-6.90) -- (4.00,-6.90) -- (4.00,-6.30) -- (4.50,-6.30) -- (4.50,-6.90) -- (5.00,-6.90) -- (5.00,-6.30) -- (5.50,-6.30) -- (5.50,-6.90) -- (6.50,-6.90) -- (6.50,-6.30) -- (7.00,-6.30) -- (7.00,-6.90) -- (7.50,-6.90) -- (7.50,-6.30) -- (8.00,-6.30);
+\draw[gray,dotted] (0,-6.60)--(8,-6.60);
+\node[anchor=east,font=\scriptsize] at (-0.1,-6.60) {diff. Manchester};
+\end{tikzpicture}
+\caption{The bit stream $1\,0\,1\,1\,0\,0\,1\,0$ in seven line codes. Each bit has two half-bit levels, shown at the heights $-A$, $0$ and $+A$. The waveforms were generated by the same function as the lab of this chapter. AMI is drawn in its RZ form with the marks alternating in polarity; differential Manchester has a transition at the start of every $0$ bit and none at the start of a $1$ bit (one common convention).}
+\label{fig:lnc-waves}
+\end{figure}
+
+\paragraph{Interpretation and a tiny example.} \Cref{fig:lnc-waves} shows the codes side by side. Unipolar NRZ spends the whole bit at $A$ for a $1$. Polar NRZ sends $+A$ or $-A$. Manchester sends $+A$ then $-A$ for a $1$, and $-A$ then $+A$ for a $0$ (the opposite assignment is also used in practice, and the choice has no effect on anything below).
+
+\begin{keyidea}
+A line code is a design choice among \emph{four} requirements that pull against each other: no DC (and little low-frequency power), plenty of transitions, small bandwidth, and high energy efficiency. No code wins on all four; each in this chapter is a different compromise.
+\end{keyidea}
+
+\section{Mean, Power and the Waste of DC}
+\label{sec:lnc-dc}
+
+\paragraph{The problem.} How much of the transmitted power is useful? A constant (DC) part of the waveform carries no information, because it is the same whatever the bits are.
+
+\paragraph{Terms.} For equiprobable independent bits let $a$ be the level in a half-bit. Its mean is $\mu=\Expect[a]$, its mean square (the power, in units of $A^2$) is $\Expect[a^2]$, and its variance $\sigma_a^2=\Expect[a^2]-\mu^2$ is the \emph{AC power}.
+
+\paragraph{Derivation for NRZ.} Unipolar NRZ: $a=A$ or $0$ with probability $\tfrac12$ each.
+\begin{enumerate}
+  \item $\mu=\tfrac12A$.
+  \item $\Expect[a^2]=\tfrac12A^2$.
+  \item $\sigma_a^2=\tfrac12A^2-\tfrac14A^2=\tfrac14A^2$.
+\end{enumerate}
+Half of the power ($\mu^2=\tfrac14A^2$ out of $\tfrac12A^2$) is DC. Polar NRZ: $a=\pm A$: $\mu=0$, $\Expect[a^2]=A^2=\sigma_a^2$, no DC. The RZ versions of each have the half-bit at $0$ half the time, so their powers are halved: unipolar RZ has $\mu=\tfrac14A$, power $\tfrac14A^2$; polar RZ has $\mu=0$ and power $\tfrac12A^2$.
+
+\paragraph{Interpretation and a tiny example.} The lab generates $200{,}000$ random bits ($A=1$, levels per half-bit):
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+code & mean level & power\\
+\midrule
+unipolar NRZ & $0.4980$ & $0.4980$\\
+polar NRZ & $-0.0039$ & $1.0000$\\
+unipolar RZ & $0.2490$ & $0.2490$\\
+polar RZ & $-0.0020$ & $0.5000$\\
+AMI (RZ) & $0.0000$ & $0.2490$\\
+Manchester & $0.0000$ & $1.0000$\\
+differential Manchester & $0.0000$ & $1.0000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+These agree with the derivation within the statistical scatter of a random sequence (e.g.\ $0.4980$ against $0.5$). For polar NRZ the mean is $-0.0039$. Both halves of a bit carry the same level, so the mean is that of $200{,}000$ independent $\pm1$ values, with standard deviation $1/\sqrt{200000}=0.0022$: the measured value is $1.8$ standard deviations from zero, a statistical scatter. AMI and Manchester have exactly zero mean: AMI because marks alternate in sign, Manchester because every bit has one $+A$ and one $-A$ half.
+
+\paragraph{Sanity checks.} The measured power of unipolar NRZ ($0.4980$) and its mean ($0.4980$) coincide, as they must when the level is $0$ or $1$ ($a^2=a$). \emph{Agreed.} The AMI power ($0.2490$) is $\tfrac14A^2$: on average $\tfrac12$ of the bits are marks and half of each mark is at $0$, so $\tfrac12\cdot\tfrac12$. \emph{Agreed.}
+
+\begin{keyresult}
+For equiprobable bits: unipolar NRZ has mean $A/2$ and power $A^2/2$, so half of its power is DC; polar NRZ has mean $0$ and power $A^2$. AMI and Manchester have zero mean for \emph{every} bit pattern.
+\end{keyresult}
+
+\section{Energy Efficiency: the Distance Between the Two Waveforms}
+\label{sec:lnc-eff}
+
+\paragraph{The problem.} Two codes with the same $\Eb$ do not necessarily make the same number of errors. Which one makes the two bit waveforms easiest to tell apart in noise?
+
+\paragraph{Terms.} Let $s_1(t)$ and $s_0(t)$ be the waveforms of a $1$ and a $0$ for the \emph{memoryless} codes (each bit alone determines its waveform; AMI and differential Manchester have memory and are left out). The \emph{energy per bit} is $\Eb=\tfrac12(E_1+E_0)$ with $E_i=\int s_i^2\,\mathrm dt$. The \emph{distance} $d$ between the waveforms is $d^2=\int(s_1-s_0)^2\,\mathrm dt$. The receiver is a \emph{correlation receiver}: it forms $z=\int(s_1-s_0)\,(r-\tfrac12(s_1+s_0))\,\mathrm dt$ and decides ``$1$'' if $z>0$. (Chapter~\ref{ch:correlation-and-autocorrelation} of Volume~3 explains correlating with a known pulse; Chapter~15 proves it is optimal.)
+
+\paragraph{Derivation.} The received waveform is $r=s_i+n$ with white noise of two-sided density $\No/2$. Suppose $s_1$ was sent.
+\begin{enumerate}
+  \item $z=\int(s_1-s_0)\bigl(s_1-\tfrac12(s_1+s_0)+n\bigr)\mathrm dt=\tfrac12\int(s_1-s_0)^2\mathrm dt+\int(s_1-s_0)n\,\mathrm dt=\tfrac{d^2}{2}+N$.
+  \item $N$ is Gaussian with zero mean and variance $\tfrac{\No}{2}\int(s_1-s_0)^2\,\mathrm dt=\tfrac{\No}{2}d^2$.
+  \item An error ($z<0$) has probability $Q\bigl(\tfrac{d^2/2}{\sqrt{\No d^2/2}}\bigr)=Q\bigl(\sqrt{d^2/(2\No)}\bigr)$. The symmetry for $s_0$ gives the same value, so
+  \begin{equation}
+    \mathrm{BER}=Q\!\left(\sqrt{\frac{d^2}{\Eb}\cdot\frac{\Eb}{2\No}}\right).
+    \label{eq:lnc-ber}
+  \end{equation}
+\end{enumerate}
+The code enters only through the ratio $d^2/\Eb$.
+
+\paragraph{Interpretation and a tiny example.} In half-bit units (the lab works with two samples per bit, and the ratio $d^2/\Eb$ does not depend on the unit):
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+code & $\Eb$ & $d^2$ & $d^2/\Eb$\\
+\midrule
+unipolar NRZ & $1$ & $2$ & $2$\\
+polar NRZ & $2$ & $8$ & $4$\\
+unipolar RZ & $0.5$ & $1$ & $2$\\
+polar RZ & $1$ & $4$ & $4$\\
+Manchester & $2$ & $8$ & $4$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Polar codes have $d^2/\Eb=4$: \cref{eq:lnc-ber} becomes $Q(\sqrt{2\Eb/\No})$, the BPSK result. Unipolar codes have $d^2/\Eb=2$: $Q(\sqrt{\Eb/\No})$, i.e.\ they need $3$ dB more $\Eb/\No$ for the same error rate. At $\Eb/\No=6$ dB the lab, with $200{,}000$ bits per code, gives:
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+code & measured BER & \cref{eq:lnc-ber} & (measured $-$ theory)/std\\
+\midrule
+unipolar NRZ & $2.312\times10^{-2}$ & $2.301\times10^{-2}$ & $0.32$\\
+polar NRZ & $2.325\times10^{-3}$ & $2.388\times10^{-3}$ & $-0.58$\\
+unipolar RZ & $2.348\times10^{-2}$ & $2.301\times10^{-2}$ & $1.41$\\
+polar RZ & $2.200\times10^{-3}$ & $2.388\times10^{-3}$ & $-1.73$\\
+Manchester & $2.140\times10^{-3}$ & $2.388\times10^{-3}$ & $-2.27$\\
+\bottomrule
+\end{tabular}
+\end{center}
+All five lie within $2.3$ binomial standard deviations. The two lowest values might arouse suspicion; I therefore repeated the Manchester run separately with $1{,}500{,}000$ bits and a different seed, and found $2.379\times10^{-3}$ against $2.388\times10^{-3}$ ($-0.2$ standard deviations). \emph{Agreement is statistical.}
+
+\paragraph{Sanity checks.} Unipolar NRZ at $6$ dB: $\Eb/\No=3.98$, $Q(\sqrt{3.98})=Q(1.995)=0.0230$, equal to the table. Polar NRZ: $Q(\sqrt{7.96})=Q(2.82)=0.0024$. \emph{Agreed.} The ratio of the two error rates, about $10$, shows what $3$ dB is worth at this operating point. A further check: a polar waveform $\pm A/2$ has the same distance $d$ as a unipolar waveform $0/A$ (both differ by $A$ between the two symbols) but half the average energy: the $3$ dB is real.
+
+\begin{commonmistake}
+Comparing line codes at equal peak voltage. RZ is not ``worse'' because its power is lower, and polar is not ``twice better'' because its voltage swing is twice as large. The fair comparison is at equal $\Eb$, through $d^2/\Eb$. At equal $\Eb$ polar NRZ, polar RZ and Manchester are equally good at detection; they differ in timing and in bandwidth, not in error rate.
+\end{commonmistake}
+
+\begin{keyresult}
+$\mathrm{BER}=Q\bigl(\sqrt{(d^2/\Eb)\,\Eb/(2\No)}\bigr)$. Polar codes: $d^2/\Eb=4$. Unipolar codes: $d^2/\Eb=2$, a loss of $3$ dB.
+\end{keyresult}
+
+\section{Timing and DC: Transitions and Running Sums}
+\label{sec:lnc-timing}
+
+\paragraph{The problem.} The receiver has no clock wire. It must find the bit boundaries from the signal itself, and it can only do so where the signal changes. Separately, if the channel blocks DC, a long unbalanced run builds up a charge that pulls the baseline away from the decision threshold.
+
+\paragraph{Terms.} The \emph{transition density} is the number of level changes per bit. The \emph{baseline wander} is the slow drift of the received level when a DC-blocking element (a capacitor, a transformer) sees a waveform with non-zero mean.
+
+\paragraph{Derivation of the droop.} A series capacitor in front of a load forms a first-order highpass with time constant $\tau_{\mathrm{hp}}$. It passes a step of height $A$ and then lets the output decay as $Ae^{-t/\tau_{\mathrm{hp}}}$. A run of $N$ equal bits lasts $N\Tb$, so the droop (fraction of $A$ lost) is $1-e^{-N\Tb/\tau_{\mathrm{hp}}}\approx N\Tb/\tau_{\mathrm{hp}}$ when this is small. For $\tau_{\mathrm{hp}}=1$ ms, $\Tb=1$ \textmu s and $N=100$, $1-e^{-0.1}=9.5\,\%$: already a tenth of the signal.
+
+\paragraph{Interpretation and a tiny example.} The lab (random bits, then $20{,}000$ zeros, then $20{,}000$ ones):
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+code & transitions/bit, random & all zeros & all ones\\
+\midrule
+unipolar NRZ & $0.5013$ & $0.0000$ & $0.0000$\\
+polar NRZ & $0.5013$ & $0.0000$ & $0.0000$\\
+unipolar RZ & $0.9961$ & $0.0000$ & $1.9999$\\
+polar RZ & $2.0000$ & $1.9999$ & $1.9999$\\
+AMI (RZ) & $0.9961$ & $0.0000$ & $1.9999$\\
+Manchester & $1.4987$ & $1.9999$ & $1.9999$\\
+differential Manchester & $1.5020$ & $1.9999$ & $1.0000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(``$1.9999$'' is $(40000-1)/20000$: a record of $20{,}000$ bits has $39{,}999$ boundaries between its $40{,}000$ half-bit levels.) The largest $|{\text{running sum}}|$ over the $200{,}000$-bit stream, in units of $A$:
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+code & largest $|\text{running sum}|$\\
+\midrule
+unipolar NRZ & $199216$\\
+polar NRZ & $1828$\\
+unipolar RZ & $99608$\\
+polar RZ & $914$\\
+AMI (RZ), Manchester, differential Manchester & $1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Unipolar codes accumulate a sum that grows in proportion to the number of bits (their mean is not zero). Polar NRZ is a random walk: the sum has standard deviation $\sqrt{4\cdot200000}=894$ (each bit adds $\pm2$) and the largest excursion is a small multiple of it ($1828$). AMI and Manchester are balanced for \emph{every} pattern: $|\text{sum}|\le1$.
+
+\paragraph{Sanity checks.} Polar NRZ and unipolar NRZ send an all-zeros or all-ones stream with no transitions at all: a receiver cannot extract a clock from a long run. \emph{Agreed with the table.} AMI has $0$ transitions on all zeros: a long run of $0$s is as bad as in NRZ, which is why real systems add a substitution rule (the techstatus box below). Manchester has at least one transition per bit, whatever the data ($1.9999$ on a constant stream, $1.4987\approx1.5$ on random data, as the boundary transition occurs half the time). \emph{Agreed.}
+
+\begin{chemlens}
+Baseline wander is the \emph{baseline drift} of a chromatograph or any AC-coupled detector: the peaks ride on a baseline that wanders. The engineer's habit of watching the baseline helps here. \emph{Where the analogy fails:} in the lab the drift comes from the instrument and can be subtracted afterwards; in a link the drift is created by \emph{the data itself} (a long run of $1$s drags the baseline up) and the decision has to be made in real time, at each bit, with no chance to subtract it later. This is why a line code is a property of the \emph{transmitted waveform}, not something a receiver can repair.
+\end{chemlens}
+
+\begin{keyresult}
+A code is balanced (zero DC for every pattern) if its running sum stays bounded; it is self-clocking if every bit interval has a transition. Manchester has both; AMI is balanced but not self-clocking on runs of zeros.
+\end{keyresult}
+
+\section{AMI: Detecting Errors Without Extra Bits}
+\label{sec:lnc-ami}
+
+\paragraph{The problem.} Can a code give some protection against errors for free?
+
+\paragraph{Terms.} In \emph{alternate mark inversion} (AMI) a $0$ is sent as level $0$ and the $1$s (the \emph{marks}) are sent as $+A$ and $-A$ alternately. A \emph{bipolar violation} is two successive marks with the same sign. Three levels carry binary data: there is more room in the alphabet than the data uses.
+
+\paragraph{Derivation.} In an error-free AMI stream, the marks read $+,-,+,-,\ldots$. Take three consecutive marks $m_{j-1},m_j,m_{j+1}=+,-,+$ (the argument for $-,+,-$ is the same).
+\begin{enumerate}
+  \item \emph{A mark changes sign:} $m_j$ becomes $+$, and the sequence is $+,+,+$: two violations.
+  \item \emph{A mark is deleted:} the sequence is $+,+$ (the neighbours of $m_j$): a violation.
+  \item \emph{A mark is inserted between $m_{j-1}=+$ and $m_j=-$:} an inserted $+$ equals its left neighbour, an inserted $-$ equals its right neighbour: either way a violation.
+\end{enumerate}
+So a single error always creates a violation, provided the error is not at the very beginning or end of the record (where a neighbour is missing).
+
+\paragraph{Interpretation and a tiny example.} The lab tests $2000$ random $100$-bit streams for each error type (one error per stream):
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+single error & detected\\
+\midrule
+mark flips sign & $2000$ of $2000$\\
+mark deleted & $1927$ of $2000$\\
+mark inserted & $1949$ of $2000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The $73$ and $51$ undetected cases are errors at the ends of the record, as the derivation allows: with about $50$ marks in a record, the first or last mark is deleted with probability about $2/50=4\,\%$ (observed $3.7\,\%$), and an inserted mark escapes only if it lies before the first or after the last mark \emph{and} has the sign that continues the alternation, about $2\times\tfrac1{50}\times\tfrac12=2\,\%$ (observed $2.6\,\%$). A clean stream has $0$ violations. \emph{Agreed.}
+
+\paragraph{Sanity checks.} The detection is free of extra bits but weak: two errors can cancel (delete a mark, insert another of the right sign), and \emph{nothing} is corrected. AMI is an alarm, not a repair. Error \emph{correction} needs real redundancy, which is the subject of channel coding (outside this volume).
+
+\begin{techstatus}
+\textbf{Where each code is used.} The classic North American T1 line uses AMI, with the B8ZS substitution (a run of eight zeros is replaced by a pattern with deliberate violations) to restore transitions; the European E1 line uses HDB3, which replaces runs of four zeros in a similar way. $10$ Mbit/s Ethernet over twisted pair (10BASE-T) uses Manchester coding, and differential Manchester was used by IEEE 802.5 Token Ring. (Stated from general knowledge; not checked against the standards here.)
+\end{techstatus}
+
+\section{Choosing a Code}
+\label{sec:lnc-choose}
+
+The table below collects the chapter. The first-null bandwidths are derived in \cref{ch:power-spectral-density-of-digital-signals}; here they are quoted so that the table is complete.
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+code & DC & self-clocking & $d^2/\Eb$ & first null\\
+\midrule
+unipolar NRZ & yes & no & $2$ & $1/\Tb$\\
+polar NRZ & none (on average) & no & $4$ & $1/\Tb$\\
+unipolar RZ & yes & only on $1$s & $2$ & $2/\Tb$\\
+polar RZ & none (on average) & yes & $4$ & $2/\Tb$\\
+AMI (RZ) & none, always & only on $1$s & -- & $2/\Tb$\\
+Manchester & none, always & yes & $4$ & $2/\Tb$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The cost of Manchester's balance and clocking is the doubled bandwidth: the half-bit pulses change twice as fast. This is the central trade-off of the chapter: \emph{timing and balance are bought with bandwidth}. Which one is worth buying depends on the channel: Manchester when bandwidth is cheap and robustness is the priority (a short copper link), NRZ-type codes when bandwidth is dear (they are combined with scramblers, which randomise the data, or block codes, which limit runs).
+
+\section{A Short Computer Lab}
+\label{sec:lnc-lab}
+
+\lstinputlisting[caption={Seven line codes: mean, power, transitions, running sum, distance and AMI errors (\texttt{ch08\_line\_coding.py}).},label={lst:lnc-lab}]{code/ch08_line_coding.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+200000 random equiprobable bits; levels are per half bit
+code                  mean     power   trans/bit rand  trans/bit zeros   trans/bit ones
+unipolar NRZ        0.4980    0.4980           0.5013           0.0000           0.0000
+polar NRZ          -0.0039    1.0000           0.5013           0.0000           0.0000
+unipolar RZ         0.2490    0.2490           0.9961           0.0000           1.9999
+polar RZ           -0.0020    0.5000           2.0000           1.9999           1.9999
+AMI (RZ)            0.0000    0.2490           0.9961           0.0000           1.9999
+Manchester          0.0000    1.0000           1.4987           1.9999           1.9999
+diff. Manchester    0.0000    1.0000           1.5020           1.9999           1.0000
+
+largest |running sum of the levels| over the 200000-bit stream
+  unipolar NRZ      199216
+  polar NRZ         1828
+  unipolar RZ       99608
+  polar RZ          914
+  AMI (RZ)          1
+  Manchester        1
+  diff. Manchester  1
+
+memoryless codes: Eb (average), d^2 = sum (s1-s0)^2, d^2/Eb
+  unipolar NRZ   Eb = 1.00   d^2 = 2.00   d^2/Eb = 2.00
+  polar NRZ      Eb = 2.00   d^2 = 8.00   d^2/Eb = 4.00
+  unipolar RZ    Eb = 0.50   d^2 = 1.00   d^2/Eb = 2.00
+  polar RZ       Eb = 1.00   d^2 = 4.00   d^2/Eb = 4.00
+  Manchester     Eb = 2.00   d^2 = 8.00   d^2/Eb = 4.00
+
+BER at Eb/N0 = 6.0 dB, 200000 bits, correlation receiver
+code               measured Q(sqrt(d2/(2N0)))   diff/std
+unipolar NRZ      2.312e-02      2.301e-02       0.32
+polar NRZ         2.325e-03      2.388e-03      -0.58
+unipolar RZ       2.348e-02      2.301e-02       1.41
+polar RZ          2.200e-03      2.388e-03      -1.73
+Manchester        2.140e-03      2.388e-03      -2.27
+
+AMI single-error detection, 2000 trials of 100 bits
+clean stream has 0 violations
+  mark flips sign  detected in 2000 of 2000 trials
+  mark deleted     detected in 1927 of 2000 trials
+  mark inserted    detected in 1949 of 2000 trials
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item A line code turns bits into a waveform that must satisfy practical needs: no DC, enough transitions, limited bandwidth, good $d^2/\Eb$.
+    \item Unipolar NRZ wastes half of its power in DC and loses $3$ dB against polar codes ($d^2/\Eb=2$ against $4$).
+    \item AMI and Manchester are balanced for every bit pattern; Manchester always has a transition, AMI does not on runs of zeros.
+    \item AMI detects every single error away from the ends of a record, through bipolar violations, but corrects none.
+    \item Timing and balance are paid for with bandwidth (Manchester doubles it).
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Write the polar NRZ levels for the bits $1\,0\,1\,1\,0$.
+
+\exercise[Warm-up] Encode $1\,1\,0\,1\,0\,1\,1$ in AMI (give the sequence of mark levels).
+
+\exercise[Calculation] Unipolar NRZ with $A=2$ V and equiprobable bits. Find the mean, the power and the AC power.
+
+\exercise[Calculation] Polar RZ with levels $\pm A$ in the first half and $0$ in the second half, $A=1$, $\Tb=1$. Find $\Eb$, $d^2$ and $d^2/\Eb$.
+
+\exercise[Calculation] Find the $\Eb/\No$ (dB) needed for $\mathrm{BER}=10^{-3}$ with a polar code and with a unipolar code.
+
+\exercise[Calculation] An AC coupling has $\tau_{\mathrm{hp}}=1$ ms and a link runs at $1$ Mbit/s. What fraction of the level is lost across a run of $100$ identical bits of NRZ?
+
+\exercise[Concept] A transformer cannot pass DC. Why does a long run of identical bits in NRZ still cause trouble even though the average of random data is zero?
+
+\exercise[Concept] AMI has three levels for binary data. Where does the error-detecting property come from?
+
+\exercise[Concept] Why is unipolar RZ not ``twice as good'' as unipolar NRZ in terms of transitions, even though it has twice as many?
+
+\exercise[Lab] In the lab, an all-ones Manchester stream shows $1.9999$ transitions per bit rather than $2$. Explain, and say what the value would be for $2000$ bits.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{8.1:} $+A,\,-A,\,+A,\,+A,\,-A$ (each held for the whole bit).
+
+\textbf{8.2:} Marks $+,-,0,+,0,-,+$ (the zeros are $0$).
+
+\textbf{8.3:} Mean $A/2=1$ V, power $A^2/2=2\ \mathrm{V}^2$, AC power $A^2/4=1\ \mathrm{V}^2$: half of the power is DC.
+
+\textbf{8.4:} $E_1=E_0=A^2\Tb/2=0.5$ ($s_1$ is $+1$ for half a bit and $s_0$ is $-1$ for half a bit), so $\Eb=0.5$; $d^2=\int(s_1-s_0)^2=(2A)^2\cdot\Tb/2=2$; $d^2/\Eb=4$. (The lab prints $1$, $4$, $4$ with $\Tb=2$ half-bit samples; the ratio is the same.)
+
+\textbf{8.5:} Polar: $Q(\sqrt{2x})=10^{-3}$ gives $2x=9.55$, $x=4.77$: $6.79$ dB. Unipolar: $Q(\sqrt{x})=10^{-3}$: $x=9.55$: $9.80$ dB. The difference is $3.01$ dB.
+
+\textbf{8.6:} $100$ bits last $100\ \text{\textmu s}$, so $1-e^{-100\,\mu\mathrm{s}/1\,\mathrm{ms}}=1-e^{-0.1}=9.5\,\%$.
+
+\textbf{8.10:} A stream of $N$ bits has $2N$ half-bit levels and $2N-1$ boundaries between them, each a transition for Manchester on constant data. So $(2N-1)/N$: $N=20000$ gives $1.99995$ (printed $1.9999$); $N=2000$ gives $1.9995$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Line codes and their spectra are treated in \citet{proakis2007} and \citet{haykin2001}. The PSD of each code is derived in \cref{ch:power-spectral-density-of-digital-signals}.

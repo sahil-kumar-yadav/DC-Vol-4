@@ -1,0 +1,364 @@
+\chapter{Baseband Transmission}
+\label{ch:baseband-transmission}
+
+\begin{prerequisites}
+Chapter~\ref{ch:analog-and-digital-waveforms} of Volume~3 (a symbol stream becomes a waveform $s(t)=\sum_ka_kp(t-kT)$), Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3 (the AWGN channel, $\mathrm{BER}=Q(\sqrt{2E_b/N_0})$ for BPSK), Chapter~\ref{ch:white-noise-and-gaussian-noise} (the function $Q(x)$), Chapter~\ref{ch:impulse-response} (impulse response and filters), \Cref{ch:pulse-code-modulation} (where the bits of this chapter come from).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Say what a baseband signal is and draw the blocks of a baseband link.
+    \item Convert a bit rate into a symbol rate for $M$-level pulse amplitude modulation (PAM).
+    \item Derive the average energy of $M$-PAM and the price in energy of each extra bit per symbol.
+    \item Derive the symbol error probability $\frac{2(M-1)}{M}Q(A/\sigma)$ of $M$-PAM in white noise.
+    \item Show, for a first-order lowpass channel, how the tail of one pulse leaks into the next symbol.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{What ``Baseband'' Means}
+\label{sec:bbt-what}
+
+\paragraph{The problem.} Part~I ended with a stream of bits. Something has to turn that stream into a voltage, a current or a light intensity that can travel over a wire, a fibre, or a few centimetres of a circuit board. The simplest way is to let the waveform itself carry the bits, with no carrier wave. This is \emph{baseband} transmission, and it is the subject of Part~II.
+
+\paragraph{Terms.} A \emph{baseband} signal has its power concentrated around zero frequency, from $0$ up to some bandwidth $W$. A \emph{passband} signal sits around a carrier frequency $f_c\gg W$ (Part~III). A \emph{symbol} is one of $M$ waveform amplitudes chosen once every $T$ seconds; the \emph{symbol rate} is $\Rs=1/T$ in symbols per second (also called \emph{baud}). Each symbol carries $k=\log_2M$ bits, so
+\begin{equation}
+  \Rs=\frac{\Rb}{\log_2M}.
+  \label{eq:bbt-rate}
+\end{equation}
+The \emph{pulse} $p(t)$ is the elementary waveform that is scaled by each symbol; the \emph{sampler} reads the received waveform once per symbol; the \emph{decision} maps each sample to a symbol.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\node[blkTx] (m) at (0,0) {Mapper\\bits $\to a_k$};
+\node[blkTx] (p) at (3.1,0) {Pulse\\$p(t)$};
+\node[blkCh] (c) at (6.2,0) {Channel\\$h(t)$, $+n(t)$};
+\node[blkRx] (r) at (9.3,0) {Receive\\filter};
+\node[blkRx] (s) at (9.3,-1.9) {Sampler\\$t=kT$};
+\node[blkRx] (d) at (6.2,-1.9) {Decision};
+\node (b0) at (-1.7,0) {bits};
+\node (b1) at (3.1,-1.9) {bits};
+\draw[flow] (b0)--(m);
+\draw[flow] (m)--node[lab,above]{$a_k$}(p);
+\draw[flow] (p)--node[lab,above]{$s(t)$}(c);
+\draw[flow] (c)--node[lab,above]{$r(t)$}(r);
+\draw[flow] (r)--(s);
+\draw[flow] (s)--node[lab,above]{$y_k$}(d);
+\draw[flow] (d)--node[lab,above]{$\hat a_k$}(b1);
+\end{tikzpicture}
+\caption{A baseband link. The mapper picks an amplitude $a_k$ for each group of $k$ bits; the pulse shape turns the amplitudes into a waveform; the channel filters it and adds noise; the receiver samples once per symbol and decides.}
+\label{fig:bbt-chain}
+\end{figure}
+
+\paragraph{Interpretation and a tiny example.} The lab fixes $\Rb=9600$ bit/s and varies $M$:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$M$ & $k=\log_2M$ & $\Rs$ (symbol/s)\\
+\midrule
+$2$ & $1$ & $9600$\\
+$4$ & $2$ & $4800$\\
+$8$ & $3$ & $3200$\\
+$16$ & $4$ & $2400$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Sending more bits per symbol lowers $\Rs$, and the waveform then changes more slowly and needs less bandwidth (a precise statement comes in \cref{ch:nyquist-criterion-for-zero-isi}). The price is paid in energy, as the next section shows.
+
+\begin{chemlens}
+A baseband link is a \emph{process stream}: the information is carried by the value of a measured quantity (a voltage, as a plant stream is carried by a concentration), with no carrier. The analogy helps because the engineer already thinks of a signal as a variable that is measured at instants. \emph{Where it fails:} a plant variable matters at every moment and its time average is often the quantity of interest. A link variable matters only at the sampling instants $t=kT$; between them the waveform is worthless, and the \emph{DC value} of the signal carries no information yet causes trouble (\cref{ch:line-coding-nrz-rz-manchester-and-others}).
+\end{chemlens}
+
+\begin{keyresult}
+$\Rs=\Rb/\log_2M$: more levels per symbol give fewer symbols per second for the same bit rate.
+\end{keyresult}
+
+\section{Pulse Amplitude Modulation and Its Energy}
+\label{sec:bbt-pam}
+
+\paragraph{The problem.} How should the $M$ amplitudes be placed, and how much energy do they cost? The energy decides the power of the transmitter and, through the noise, the error rate.
+
+\paragraph{Terms.} In \emph{$M$-PAM} the amplitudes are the equally spaced levels
+\[
+  a\in\{\pm A,\pm3A,\ldots,\pm(M-1)A\},\qquad M\text{ even},
+\]
+so neighbouring levels are $2A$ apart. The \emph{minimum distance} is $d_{\min}=2A$. The \emph{symbol energy} $\Es$ is the average of $a^2$ over equally likely symbols (the pulse is normalised to unit energy). The \emph{bit energy} is $\Eb=\Es/\log_2M$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\draw[-{Stealth[length=2.4mm]},thick] (-5.3,0)--(5.5,0) node[right,font=\small] {$a$};
+\foreach \x/\l/\g in {-4.5/{-3A}/00, -1.5/{-A}/01, 1.5/{A}/11, 4.5/{3A}/10}{
+  \fill[blue!60!black] (\x,0) circle (2.5pt);
+  \node[below,font=\small] at (\x,-0.1) {$\l$};
+  \node[above,font=\scriptsize,red!50!black] at (\x,0.1) {\g};
+}
+\foreach \x in {-3,0,3}{\draw[dashed,gray] (\x,-0.7)--(\x,0.9);}
+\node[font=\scriptsize,gray] at (-3,1.15) {threshold $-2A$};
+\node[font=\scriptsize,gray] at (0,1.15) {threshold $0$};
+\node[font=\scriptsize,gray] at (3,1.15) {threshold $2A$};
+\draw[<->] (-1.5,-1.05)--(1.5,-1.05) node[midway,below,font=\scriptsize] {$d_{\min}=2A$};
+\end{tikzpicture}
+\caption{$4$-PAM with Gray bit labels (red). Neighbouring levels differ in one bit, so the most likely error, to a neighbouring level, costs one bit error. The decision thresholds sit halfway between levels.}
+\label{fig:bbt-pam4}
+\end{figure}
+
+\paragraph{Derivation of the symbol energy.} The levels come in pairs $\pm(2i-1)A$, $i=1,\ldots,M/2$, with equal energies. Let $n=M/2$.
+\begin{enumerate}
+  \item $\sum_{i=1}^{n}(2i-1)^2=\sum_{i=1}^{n}(4i^2-4i+1)=4\frac{n(n+1)(2n+1)}{6}-4\frac{n(n+1)}{2}+n$.
+  \item Collect terms: $\frac{n}{3}\bigl[2(n+1)(2n+1)-6(n+1)+3\bigr]=\frac{n}{3}\bigl[4n^2+6n+2-6n-6+3\bigr]=\frac{n(4n^2-1)}{3}$.
+  \item With $n=M/2$: $\frac{M}{6}(M^2-1)$.
+  \item Each of the $M$ levels has probability $1/M$ and each term occurs twice (for $+$ and $-$): $\Es=\frac{A^2}{M}\cdot2\cdot\frac{M(M^2-1)}{6}$, that is
+  \begin{equation}
+    \Es=\frac{M^2-1}{3}A^2,\qquad\Eb=\frac{\Es}{\log_2M}.
+    \label{eq:bbt-es}
+  \end{equation}
+\end{enumerate}
+At fixed $\Eb$ the minimum distance follows from $A^2=3\Es/(M^2-1)$:
+\begin{equation}
+  d_{\min}^2=4A^2=\frac{12\,\Es}{M^2-1}=\frac{12\log_2M}{M^2-1}\,\Eb.
+  \label{eq:bbt-dmin}
+\end{equation}
+
+\paragraph{Interpretation and a tiny example.} For $A=1$ the lab averages the squared levels and compares with \cref{eq:bbt-es}; $d_{\min}^2/\Eb$ is computed from the average energy:
+\begin{center}
+\begin{tabular}{rrrrrr}
+\toprule
+$M$ & $\Es$ (average) & $(M^2-1)/3$ & $\Eb$ & $d_{\min}^2/\Eb$ & change from $M=2$ (dB)\\
+\midrule
+$2$ & $1.00$ & $1.00$ & $1.00$ & $4.000$ & $0.00$\\
+$4$ & $5.00$ & $5.00$ & $2.50$ & $1.600$ & $-3.98$\\
+$8$ & $21.00$ & $21.00$ & $7.00$ & $0.571$ & $-8.45$\\
+$16$ & $85.00$ & $85.00$ & $21.25$ & $0.188$ & $-13.27$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At the same $\Eb$ the levels of $16$-PAM are $13.3$ dB closer together than those of binary PAM. Each doubling of $M$ costs more than the one before: $3.98$ dB from $2$ to $4$, $4.47$ dB from $4$ to $8$, $4.82$ dB from $8$ to $16$, tending to $6.02$ dB (for large $M$, $d_{\min}^2\propto\log_2M/M^2$).
+
+\paragraph{Sanity checks.} For $M=2$, \cref{eq:bbt-dmin} gives $12\cdot1/3=4$, i.e.\ $d_{\min}^2=4\Eb$, the BPSK value of Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3 (levels $\pm\sqrt{\Eb}$ are $2\sqrt{\Eb}$ apart). \emph{Agreed.} The lab's averaged energies equal $(M^2-1)/3$ in every row. \emph{Agreed.} For large $M$, \cref{eq:bbt-dmin} falls by a factor close to $4$ ($6.02$ dB) when $M$ doubles, apart from the slowly varying $\log_2M$; the table's $3.98$, $4.47$ and $4.82$ dB approach it from below. \emph{Agreed.}
+
+\begin{keyresult}
+$M$-PAM has $\Es=A^2(M^2-1)/3$ and $d_{\min}^2=12\Es/(M^2-1)=12\log_2M\,\Eb/(M^2-1)$. For fixed $\Eb$ the distance between levels shrinks as $M$ grows.
+\end{keyresult}
+
+\section{Error Probability of \texorpdfstring{$M$}{M}-PAM}
+\label{sec:bbt-ser}
+
+\paragraph{The problem.} Vol.~3 derived $Q(\sqrt{2\Eb/N_0})$ for two levels. With $M$ levels, how often is the wrong one chosen, and how does that depend on $\Eb/\No$? (This chapter deepens that derivation to $M$ levels; Chapters~15 and~35 to~37 later go further.)
+
+\paragraph{Terms.} The receiver sees $y=a+w$ with $w\sim N(0,\sigma^2)$ and $\sigma^2=\No/2$ per real dimension. The decision rule is the \emph{nearest level}: choose the level closest to $y$, i.e.\ compare $y$ with the thresholds in \cref{fig:bbt-pam4} (Chapter~30 shows that this is the optimal rule for equally likely symbols). The \emph{symbol error rate} (SER) is $\Prob[\hat a\ne a]$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item An \emph{inner} level has a threshold at distance $A$ on each side. An error occurs when the noise exceeds $A$ in magnitude: $\Prob=\Prob[w>A]+\Prob[w<-A]=2Q(A/\sigma)$.
+  \item An \emph{outer} level has a threshold on one side only (nothing beyond the last level can be mistaken), so $\Prob=Q(A/\sigma)$.
+  \item There are $M-2$ inner and $2$ outer levels, all equally likely:
+  \[
+    \mathrm{SER}=\frac{(M-2)\,2Q(A/\sigma)+2\,Q(A/\sigma)}{M}=\frac{2(M-1)}{M}\,Q\!\left(\frac{A}{\sigma}\right).
+  \]
+  \item With $A^2=3\Es/(M^2-1)$ and $\sigma^2=\No/2$, $A^2/\sigma^2=6\Es/((M^2-1)\No)$, so
+  \begin{equation}
+    \mathrm{SER}=\frac{2(M-1)}{M}\,Q\!\left(\sqrt{\frac{6\log_2M}{M^2-1}\,\frac{\Eb}{\No}}\right).
+    \label{eq:bbt-ser}
+  \end{equation}
+\end{enumerate}
+With Gray labels (\cref{fig:bbt-pam4}) the dominant error, to a neighbouring level, costs one bit error out of $\log_2M$, so $\mathrm{BER}\approx\mathrm{SER}/\log_2M$. This is an approximation, verified only statistically in the lab.
+
+\paragraph{Interpretation and a tiny example.} The lab sends $200{,}000$ symbols per point, with $\sigma^2=\Eb/(2\,\Eb/\No)$. Statistical agreement:
+\begin{center}
+\begin{tabular}{rrrrrr}
+\toprule
+$M$ & $\Eb/\No$ (dB) & $A/\sigma$ & SER measured & SER \cref{eq:bbt-ser} & BER measured\\
+\midrule
+$2$ & $6$ & $2.822$ & $2.685\times10^{-3}$ & $2.388\times10^{-3}$ & $2.685\times10^{-3}$\\
+$4$ & $6$ & $1.785$ & $5.575\times10^{-2}$ & $5.574\times10^{-2}$ & $2.788\times10^{-2}$\\
+$4$ & $10$ & $2.828$ & $3.700\times10^{-3}$ & $3.508\times10^{-3}$ & $1.850\times10^{-3}$\\
+$8$ & $6$ & $1.067$ & $2.496\times10^{-1}$ & $2.504\times10^{-1}$ & $8.357\times10^{-2}$\\
+$8$ & $10$ & $1.690$ & $7.912\times10^{-2}$ & $7.960\times10^{-2}$ & $2.637\times10^{-2}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(The $M=2$, $10$ dB point produced no error in $200{,}000$ symbols; the formula predicts $3.9\times10^{-6}$, i.e.\ $0.8$ errors expected, so this is no disagreement.) The BER values are close to $\mathrm{SER}/\log_2M$: for $M=4$, $5.575\times10^{-2}/2=2.79\times10^{-2}$ against $2.788\times10^{-2}$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=0.8\linewidth,height=6.2cm,xlabel={$\Eb/\No$ (dB)},ylabel={symbol error rate},xmin=0,xmax=14,ymin=1e-6,ymax=1,axis lines=left,grid=major,legend pos=south west,legend cell align=left,legend style={font=\scriptsize}]
+\addplot[thick,blue] coordinates {(0,7.8650e-02) (1,5.6282e-02) (2,3.7506e-02) (3,2.2878e-02) (4,1.2501e-02) (5,5.9539e-03) (6,2.3883e-03) (7,7.7267e-04) (8,1.9091e-04) (9,3.3627e-05) (10,3.8721e-06) (11,2.6131e-07)};
+\addplot[thick,red!70!black] coordinates {(0,2.7832e-01) (1,2.3669e-01) (2,1.9512e-01) (3,1.5483e-01) (4,1.1724e-01) (5,8.3785e-02) (6,5.5743e-02) (7,3.3933e-02) (8,1.8494e-02) (9,8.7807e-03) (10,3.5083e-03) (11,1.1294e-03) (12,2.7732e-04) (13,4.8468e-05) (14,5.5264e-06)};
+\addplot[thick,green!40!black] coordinates {(0,5.1886e-01) (1,4.8009e-01) (2,4.3837e-01) (3,3.9395e-01) (4,3.4729e-01) (5,2.9911e-01) (6,2.5042e-01) (7,2.0251e-01) (8,1.5696e-01) (9,1.1545e-01) (10,7.9598e-02) (11,5.0651e-02) (12,2.9172e-02) (13,1.4838e-02) (14,6.4620e-03)};
+\addplot+[only marks,mark=*,mark size=1.8pt,blue] coordinates {(6,2.685e-3)};
+\addplot+[only marks,mark=*,mark size=1.8pt,red!70!black] coordinates {(6,5.575e-2) (10,3.700e-3)};
+\addplot+[only marks,mark=*,mark size=1.8pt,green!40!black] coordinates {(6,2.496e-1) (10,7.912e-2)};
+\legend{$M=2$,$M=4$,$M=8$}
+\end{semilogyaxis}
+\end{tikzpicture}
+\caption{SER of $M$-PAM from \cref{eq:bbt-ser} (curves) with the lab values (dots). At a given error rate each doubling of $M$ costs several dB of $\Eb/\No$.}
+\label{fig:bbt-ser}
+\end{figure}
+
+\paragraph{Sanity checks.} For $M=2$ the factor $2(M-1)/M$ is $1$ and the argument is $\sqrt{6/3\cdot\Eb/\No}=\sqrt{2\Eb/\No}$: \cref{eq:bbt-ser} reduces to the BPSK formula of Volume~3. \emph{Agreed.} The lab's $M=4$, $6$ dB row has $A/\sigma=1.785$, and $\frac32Q(1.785)=0.0557$: equal to the lab. \emph{Agreed (statistical).} At $\mathrm{SER}=10^{-3}$ binary PAM needs $Q(x)=10^{-3}$, $x=3.090$, $\Eb/\No=x^2/2=4.77$, i.e.\ $6.79$ dB; $4$-PAM needs $11.10$ dB (Exercise~7.6). The difference, $4.31$ dB, is the $3.98$ dB of the previous section plus $0.33$ dB because the factor $3/2$ in front of $Q$ forces a slightly larger argument. \emph{Agreed.}
+
+\begin{keyresult}
+$M$-PAM in white Gaussian noise: $\mathrm{SER}=\frac{2(M-1)}{M}Q\bigl(\sqrt{\tfrac{6\log_2M}{M^2-1}\Eb/\No}\bigr)$. With Gray labels $\mathrm{BER}\approx\mathrm{SER}/\log_2M$.
+\end{keyresult}
+
+\section{A Lowpass Channel and the Origin of Inter-Symbol Interference}
+\label{sec:bbt-rc}
+
+\paragraph{The problem.} Real channels cannot follow fast changes. A cable, an amplifier or a circuit board trace acts as a lowpass filter. What does this do to a train of pulses?
+
+\paragraph{Terms.} The simplest lowpass channel is the \emph{first-order RC filter} with time constant $\tau=RC$, impulse response $h(t)=\frac1\tau e^{-t/\tau}u(t)$ and step response $S(t)=(1-e^{-t/\tau})u(t)$ (Chapter~\ref{ch:impulse-response} of Volume~3). Its \emph{3 dB bandwidth} is $B_{3\mathrm{dB}}=1/(2\pi\tau)$. The \emph{pulse response} $g(t)$ is the channel output for one rectangular input pulse of width $T$ and height $1$. $x=T/\tau$ is the number of time constants per symbol.
+
+\paragraph{Derivation.} A rectangular pulse is a step up at $t=0$ minus a step at $t=T$: $p(t)=u(t)-u(t-T)$. By linearity and time invariance,
+\begin{enumerate}
+  \item for $0\le t\le T$: $g(t)=S(t)=1-e^{-t/\tau}$;
+  \item for $t>T$: $g(t)=S(t)-S(t-T)=(1-e^{-T/\tau})e^{-(t-T)/\tau}$ (subtract the two step responses and factor).
+\end{enumerate}
+The receiver samples at $t=T$ (the end of the pulse) and at $t=2T$. The sample at the end of this symbol's own interval is $g_0=g(T)$, and the sample one symbol later is $g_1=g(2T)$:
+\begin{equation}
+  g_0=1-e^{-x},\qquad g_1=g_0\,e^{-x},\qquad \frac{g_1}{g_0}=e^{-x}.
+  \label{eq:bbt-rc}
+\end{equation}
+The value $g_1$ is what this symbol still contributes \emph{to the next symbol's sample}. This unwanted contribution is the \emph{inter-symbol interference} (ISI) studied in \cref{ch:inter-symbol-interference}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.85\linewidth,height=5.4cm,xlabel={$t/T$},xmin=0,xmax=4,ymin=0,ymax=1.15,axis lines=left,grid=major,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[dashed,gray,thick] coordinates {(0,0) (0,1) (1,1) (1,0) (4,0)};
+\addplot[thick,blue,domain=0:4,samples=161] {x<=1 ? (1-exp(-x/0.5)) : ((1-exp(-1/0.5))*exp(-(x-1)/0.5))};
+\addplot[thick,red!70!black,domain=0:4,samples=161] {x<=1 ? (1-exp(-x/1)) : ((1-exp(-1/1))*exp(-(x-1)/1))};
+\addplot+[only marks,mark=*,mark size=1.8pt,blue] coordinates {(1,0.8647) (2,0.1170) (3,0.0158)};
+\addplot+[only marks,mark=*,mark size=1.8pt,red!70!black] coordinates {(1,0.6321) (2,0.2325) (3,0.0855)};
+\legend{input,$\tau/T=0.5$,$\tau/T=1$}
+\end{axis}
+\end{tikzpicture}
+\caption{A rectangular pulse of width $T$ (dashed) through an RC lowpass, from the formulas above, with the values at the sampling instants $T,2T,3T$ (dots). The slower channel ($\tau/T=1$) gives a smaller peak and a longer tail that falls on the following symbols.}
+\label{fig:bbt-rc}
+\end{figure}
+
+\paragraph{Interpretation and a tiny example.} The lab simulates the filter with $2000$ steps per symbol and compares with \cref{eq:bbt-rc} ($T=1$):
+\begin{center}
+\begin{tabular}{rrrrrr}
+\toprule
+$\tau/T$ & $B_{3\mathrm{dB}}T$ & $g_0$ formula & $g_0$ sim & $g_1$ formula & $g_1$ sim\\
+\midrule
+$0.10$ & $1.592$ & $1.0000$ & $1.0000$ & $0.0000$ & $0.0000$\\
+$0.25$ & $0.637$ & $0.9817$ & $0.9817$ & $0.0180$ & $0.0180$\\
+$0.50$ & $0.318$ & $0.8647$ & $0.8647$ & $0.1170$ & $0.1170$\\
+$1.00$ & $0.159$ & $0.6321$ & $0.6321$ & $0.2325$ & $0.2325$\\
+$2.00$ & $0.080$ & $0.3935$ & $0.3935$ & $0.2387$ & $0.2387$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At $\tau/T=0.25$ the leakage is $1.8\,\%$ of the peak ($g_1/g_0=e^{-4}=0.018$); at $\tau/T=1$ it is $37\,\%$. A channel that is $4$ times slower than the symbol rate is nearly clean; one only as fast as the symbol rate is not.
+
+\paragraph{Sanity checks.} As $\tau\to0$ the channel passes the pulse unchanged: $g_0\to1$ and $g_1\to0$. \emph{Agreed} (the $\tau/T=0.1$ row). A lowpass filter with unit DC gain preserves the area of a pulse, so $\int g\,\mathrm dt$ must equal $T$. Integrate the two parts: $\int_0^T(1-e^{-t/\tau})\,\mathrm dt=T-\tau g_0$ and $\int_T^\infty g_0e^{-(t-T)/\tau}\,\mathrm dt=\tau g_0$; the sum is $T$. \emph{Agreed}, for every $\tau$. At $\tau=T$: $1-0.6321+0.6321=1$.
+
+\begin{commonmistake}
+Mixing up the 3 dB bandwidth of a filter with the \emph{absolute} bandwidth that a signal needs. The table shows $B_{3\mathrm{dB}}T=0.32$ at $\tau/T=0.5$, below the value $1/2$ that \cref{ch:nyquist-criterion-for-zero-isi} proves to be the \emph{ideal} minimum bandwidth. This is no contradiction: a rectangular pulse is not the ideal pulse, the RC filter is not an ideal filter, and the leakage $g_1/g_0=0.135$ shows that the link works but is not free of ISI.
+\end{commonmistake}
+
+\begin{chemlens}
+The RC filter obeys $\tau\,\mathrm dy/\mathrm dt=x-y$: it is exactly the equation of a well-mixed tank with residence time $\tau$ fed by a stream of concentration $x$. The pulse response in \cref{fig:bbt-rc} is the washout curve that a chemical engineer knows. \emph{Where the analogy fails:} in a tank the tail is only a nuisance that one waits out. In a link the tail of symbol $k$ lands exactly on the sample of symbol $k+1$, at a known time and with a known size, so the receiver (or the transmitter) can \emph{design for it or undo it} (\Cref{ch:inter-symbol-interference} and the chapters that follow). Moreover a tank forgets, and a linear filter does not: its effect can be inverted, though the inversion amplifies noise.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Multilevel baseband in standards.} Gigabit Ethernet over four copper pairs (1000BASE-T) sends $125$ million symbols per second on each pair with five amplitude levels (PAM-5), and several optical Ethernet lane rates use four-level PAM (PAM4) to double the bits per symbol. (Stated from general knowledge of the IEEE 802.3 family; not checked against the standard text here.)
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:bbt-lab}
+
+\lstinputlisting[caption={Rates, M-PAM energy and error rate, and a lowpass link (\texttt{ch07\_baseband.py}).},label={lst:bbt-lab}]{code/ch07_baseband.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+bit rate Rb = 9600 bit/s
+M    bits/symbol   Rs (symbol/s)   Rs/2 (Hz)
+2    1             9600.0          4800.0
+4    2             4800.0          2400.0
+8    3             3200.0          1600.0
+16   4             2400.0          1200.0
+
+M-PAM levels +-A, +-3A, ..., +-(M-1)A, A = 1
+M    Es (average)   (M^2-1)/3   Eb = Es/log2(M)   d^2/Eb   vs M=2 (dB)
+2    1.0000         1.0000      1.0000            4.0000   0.00
+4    5.0000         5.0000      2.5000            1.6000   -3.98
+8    21.0000        21.0000     7.0000            0.5714   -8.45
+16   85.0000        85.0000     21.2500           0.1882   -13.27
+
+symbol error rate, 200000 symbols per point, Gray bit labels
+M   Eb/N0(dB)   A/sigma   SER measured   SER theory   BER measured   SER/log2(M)
+2   6.0         2.8217    2.685e-03      2.388e-03    2.685e-03      2.388e-03
+2   10.0        4.4721    0.000e+00      3.872e-06    0.000e+00      3.872e-06
+4   6.0         1.7846    5.575e-02      5.574e-02    2.788e-02      2.787e-02
+4   10.0        2.8284    3.700e-03      3.508e-03    1.850e-03      1.754e-03
+8   6.0         1.0665    2.496e-01      2.504e-01    8.357e-02      8.347e-02
+8   10.0        1.6903    7.912e-02      7.960e-02    2.637e-02      2.653e-02
+
+rectangular pulse of width T through an RC lowpass (time constant tau)
+tau/T   B3dB*T   g0 (formula)   g0 (sim)   g1 (formula)   g1 (sim)   g1/g0
+0.10    1.592    1.0000         1.0000     0.0000         0.0000    0.0000
+0.25    0.637    0.9817         0.9817     0.0180         0.0180    0.0183
+0.50    0.318    0.8647         0.8647     0.1170         0.1170    0.1353
+1.00    0.159    0.6321         0.6321     0.2325         0.2325    0.3679
+2.00    0.080    0.3935         0.3935     0.2387         0.2387    0.6065
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Baseband transmission sends the pulse train itself; bits per symbol set the symbol rate: $\Rs=\Rb/\log_2M$.
+    \item $M$-PAM has $\Es=A^2(M^2-1)/3$ and $d_{\min}^2=12\log_2M\,\Eb/(M^2-1)$: each extra bit costs energy.
+    \item $\mathrm{SER}=\frac{2(M-1)}{M}Q(A/\sigma)$; with Gray labels $\mathrm{BER}\approx\mathrm{SER}/\log_2M$.
+    \item A first-order lowpass leaks $g_1/g_0=e^{-T/\tau}$ of every pulse into the next sample: the origin of ISI.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] A link sends $64$ kbit/s with $16$-PAM. Find the symbol rate.
+
+\exercise[Warm-up] List the levels of $8$-PAM for $A=1$ and give $\Es$.
+
+\exercise[Calculation] $4$-PAM uses $A=0.5$. Find $\Es$ and $\Eb$ (in the units of $A^2$).
+
+\exercise[Calculation] For $M=16$ give $d_{\min}^2/\Eb$ and its change from binary PAM in dB.
+
+\exercise[Calculation] $4$-PAM, $A/\sigma=3$. Find the SER.
+
+\exercise[Calculation] Find the $\Eb/\No$ (dB) at which $4$-PAM has $\mathrm{SER}=10^{-3}$.
+
+\exercise[Calculation] An RC channel has $\tau/T=0.3$. Find $g_0$, $g_1$ and $g_1/g_0$.
+
+\exercise[Concept] Why is the bit rate of a link not the same as its bandwidth?
+
+\exercise[Concept] $4$-PAM halves the symbol rate of binary PAM. Why is that not free?
+
+\exercise[Lab] Evaluate the lab's \texttt{simulate} function for $M=16$ at $\Eb/\No=10$ dB and compare with \cref{eq:bbt-ser}.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{7.1:} $\Rs=64000/4=16$ kbaud.
+
+\textbf{7.2:} The levels are $\pm1,\pm3,\pm5,\pm7$; $\Es=(8^2-1)/3=21$ (lab: $21.00$).
+
+\textbf{7.3:} $\Es=0.25\times5=1.25$ and $\Eb=1.25/2=0.625$ (in the unit of the pulse energy).
+
+\textbf{7.4:} $d_{\min}^2/\Eb=12\cdot4/255=0.1882$, i.e.\ $10\log_{10}(0.1882/4)=-13.27$ dB, as in the table.
+
+\textbf{7.5:} $\frac{2\cdot3}{4}Q(3)=1.5\times1.350\times10^{-3}=2.02\times10^{-3}$.
+
+\textbf{7.6:} Solve $1.5\,Q(x)=10^{-3}$: $Q(x)=6.67\times10^{-4}$, $x=3.209$. Then $\Eb/\No=\frac{15}{12}x^2=12.87$, i.e.\ $11.10$ dB.
+
+\textbf{7.7:} $e^{-1/0.3}=0.0357$; $g_0=1-0.0357=0.9643$; $g_1=0.9643\times0.0357=0.0344$; $g_1/g_0=0.0357$.
+
+\textbf{7.10:} $A/\sigma=\sqrt{6\cdot4\cdot10/255}=0.970$ and $\mathrm{SER}=\frac{30}{16}Q(0.970)=0.311$. The simulation returns $0.312$ (statistical agreement). A $16$-level link at $10$ dB is nearly unusable: three symbols in ten are wrong.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Baseband pulse transmission and $M$-ary PAM are treated in \citet{proakis2007} and \citet{haykin2001}. Chapter~\ref{ch:additive-white-gaussian-noise-channel} of Volume~3 gives the binary case with the same notation.

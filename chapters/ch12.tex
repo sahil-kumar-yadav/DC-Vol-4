@@ -1,0 +1,390 @@
+\chapter{Raised Cosine and Root Raised Cosine Filtering}
+\label{ch:raised-cosine-and-root-raised-cosine-filtering}
+
+\begin{prerequisites}
+\Cref{ch:nyquist-criterion-for-zero-isi} (the criterion $\sum_nG(f-n/T)=T$, odd symmetry, excess bandwidth), \Cref{ch:inter-symbol-interference} (peak distortion, timing error), Chapter~\ref{ch:properties-of-fourier-transform} of Volume~3 (a product in frequency is a convolution in time and vice versa), Chapter~\ref{ch:correlation-and-autocorrelation} (the matched filter, Section~\ref{sec:xc-matched}), Chapter~\ref{ch:additive-white-gaussian-noise-channel} (BPSK over AWGN).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Write the raised-cosine (RC) spectrum, show that it satisfies the Nyquist criterion, and derive its pulse $g(t)=\sinc(t/T)\cos(\pi\alpha t/T)/\bigl(1-(2\alpha t/T)^2\bigr)$.
+    \item Compute the bandwidth and the symbol rate per hertz for a given roll-off $\alpha$.
+    \item Explain why the filter is split into two root-raised-cosine (RRC) halves, one at the transmitter and one at the receiver.
+    \item Show that RRC at both ends gives zero ISI at the sampler, uncorrelated noise samples and the optimal SNR.
+    \item Estimate the ISI left by truncating the RRC filter to a finite span.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{The Raised-Cosine Spectrum}
+\label{sec:rcf-spec}
+
+\paragraph{The problem.} \Cref{ch:nyquist-criterion-for-zero-isi} found a whole family of Nyquist spectra: any edge with odd symmetry about $1/(2T)$. We want one whose edge is \emph{smooth} (so that the pulse tail dies fast), has a single parameter that sets the excess bandwidth, and is simple enough to build.
+
+\paragraph{Terms.} The \emph{roll-off factor} $\alpha\in[0,1]$ is the excess bandwidth factor of \cref{ch:nyquist-criterion-for-zero-isi}, so $W=(1+\alpha)/(2T)$. The \emph{raised-cosine} spectrum is
+\begin{equation}
+  G_{\mathrm{RC}}(f)=\begin{cases}
+    T, & |f|\le\dfrac{1-\alpha}{2T},\\[2mm]
+    \dfrac T2\Bigl[1+\cos\Bigl(\dfrac{\pi T}{\alpha}\Bigl(|f|-\dfrac{1-\alpha}{2T}\Bigr)\Bigr)\Bigr], & \dfrac{1-\alpha}{2T}<|f|\le\dfrac{1+\alpha}{2T},\\[2mm]
+    0, & |f|>\dfrac{1+\alpha}{2T}.
+  \end{cases}
+  \label{eq:rcf-spec}
+\end{equation}
+It is flat in the middle and falls along a ``raised'' half cosine (a cosine lifted so that its lowest point is $0$) in the transition band. For $\alpha=0$ it is the rectangle.
+
+\paragraph{Derivation that it is a Nyquist spectrum.} Check the odd symmetry \cref{eq:nyq-odd}. Take $0\le x\le\alpha/(2T)$.
+\begin{enumerate}
+  \item At $f=\frac1{2T}+x$: $|f|-\frac{1-\alpha}{2T}=\frac{\alpha}{2T}+x$, so the cosine has the argument $\frac{\pi T}{\alpha}\bigl(\frac\alpha{2T}+x\bigr)=\frac\pi2+\frac{\pi Tx}{\alpha}$ and $\cos\bigl(\frac\pi2+\theta\bigr)=-\sin\theta$ with $\theta=\pi Tx/\alpha$. Thus $G=\frac T2(1-\sin\theta)$.
+  \item At $f=\frac1{2T}-x$: the argument is $\frac\pi2-\theta$ and $\cos(\frac\pi2-\theta)=+\sin\theta$. Thus $G=\frac T2(1+\sin\theta)$.
+  \item The sum is $\frac T2(1-\sin\theta)+\frac T2(1+\sin\theta)=T$.
+\end{enumerate}
+The spectrum is odd-symmetric about $(\frac1{2T},\frac T2)$, hence a Nyquist spectrum. In particular $G_{\mathrm{RC}}(\frac1{2T})=\frac T2$ for every $\alpha>0$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.88\linewidth,height=5.6cm,xlabel={$fT$},ylabel={$G(f)/T$},xmin=0,xmax=1.1,ymin=0,ymax=1.1,axis lines=left,grid=major,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,blue,domain=0:1.1,samples=221] {x<=0.325 ? 1 : (x<=0.675 ? 0.5*(1+cos(deg(pi/0.35*(x-0.325)))) : 0)};
+\addplot[thick,red!70!black,domain=0:1.1,samples=221] {x<=1 ? 0.5*(1+cos(deg(pi*x))) : 0};
+\addplot[thick,green!40!black,dashed,domain=0:1.1,samples=221] {x<=0.325 ? 1 : (x<=0.675 ? sqrt(0.5*(1+cos(deg(pi/0.35*(x-0.325))))) : 0)};
+\addplot+[only marks,mark=*,mark size=2pt,black] coordinates {(0.5,0.5)};
+\legend{RC $\alpha=0.35$,RC $\alpha=1$,RRC $\alpha=0.35$,{$(\tfrac1{2T},\tfrac12)$}}
+\end{axis}
+\end{tikzpicture}
+\caption{The raised-cosine spectrum $G_{\mathrm{RC}}(f)/T$ for $\alpha=0.35$ and $\alpha=1$, and the root-raised-cosine spectrum (dashed) for $\alpha=0.35$. All RC curves pass through $(\frac1{2T},\frac12)$ (the dot), the centre of the odd symmetry.}
+\label{fig:rcf-spec}
+\end{figure}
+
+\begin{keyresult}
+The raised-cosine spectrum \cref{eq:rcf-spec} is flat to $(1-\alpha)/(2T)$, falls along a raised cosine to $0$ at $(1+\alpha)/(2T)$, and satisfies \cref{eq:nyq-odd} exactly.
+\end{keyresult}
+
+\section{The Raised-Cosine Pulse}
+\label{sec:rcf-pulse}
+
+\paragraph{The problem.} What is the pulse $g(t)$ whose transform is \cref{eq:rcf-spec}? It should be a sinc times a factor that kills the tail.
+
+\paragraph{Derivation.} The idea is to write $G_{\mathrm{RC}}$ as a convolution of two simple functions, because a convolution in frequency is a product in time.
+\begin{enumerate}
+  \item Let $H_1(f)=1$ for $|f|<\frac1{2T}$ and $0$ otherwise, and let $K(f)=\frac{\pi T}{2\alpha}\cos\bigl(\frac{\pi Tf}{\alpha}\bigr)$ for $|f|<\frac\alpha{2T}$ and $0$ otherwise. The area of $K$ is $\frac{\pi T}{2\alpha}\cdot\frac{2\alpha}{\pi T}=1$.
+  \item \emph{Claim:} $G_{\mathrm{RC}}=T\,(H_1\circledast K)$. The convolution $(H_1\circledast K)(f)$ is the area of $K$ inside the window $u\in(f-\frac1{2T},f+\frac1{2T})$.
+  \begin{itemize}
+    \item For $|f|\le\frac{1-\alpha}{2T}$ the window contains all of $K$, which has support $|u|<\frac\alpha{2T}$: the area is $1$, so $G=T$.
+    \item In the transition band, $\frac{1-\alpha}{2T}<f<\frac{1+\alpha}{2T}$, the window covers $K$ from $u=f-\frac1{2T}$ to $\frac\alpha{2T}$: $\int_{f-1/(2T)}^{\alpha/(2T)}\frac{\pi T}{2\alpha}\cos\frac{\pi Tu}\alpha\,\mathrm du=\frac12\bigl[1-\sin\bigl(\tfrac{\pi T}{\alpha}(f-\tfrac1{2T})\bigr)\bigr]$. Since $-\sin(\theta)=\cos(\theta+\frac\pi2)$ and $\frac{\pi T}\alpha(f-\frac1{2T})+\frac\pi2=\frac{\pi T}{\alpha}\bigl(f-\frac{1-\alpha}{2T}\bigr)$, this is $\frac12\bigl[1+\cos\bigl(\frac{\pi T}\alpha(f-\frac{1-\alpha}{2T})\bigr)\bigr]$, i.e.\ $G/T$.
+    \item Beyond $\frac{1+\alpha}{2T}$ the window misses $K$: $0$.
+  \end{itemize}
+  \item \emph{Inverse transforms.} $h_1(t)=\int_{-1/2T}^{1/2T}e^{j2\pi ft}\,\mathrm df=\frac1T\sinc(t/T)$. For $K$, set $b=\pi T/\alpha$, $c=2\pi t$, $a=\alpha/(2T)$ (so $ba=\pi/2$): $k(t)=\frac b2\int_{-a}^{a}\cos(bf)\cos(cf)\,\mathrm df=\frac b2\Bigl[\frac{\sin((b-c)a)}{b-c}+\frac{\sin((b+c)a)}{b+c}\Bigr]$. Because $\sin(\frac\pi2\mp ca)=\cos(ca)$, this is $\frac b2\cos(ca)\frac{2b}{b^2-c^2}=\dfrac{\cos(ca)}{1-c^2/b^2}$. With $ca=\pi\alpha t/T$ and $c/b=2\alpha t/T$:
+  \[
+    k(t)=\frac{\cos(\pi\alpha t/T)}{1-(2\alpha t/T)^2}.
+  \]
+  \item \emph{Product in time.} $g(t)=T\,h_1(t)\,k(t)$, i.e.
+  \begin{equation}
+    g_{\mathrm{RC}}(t)=\sinc\!\left(\frac tT\right)\frac{\cos(\pi\alpha t/T)}{1-(2\alpha t/T)^2}.
+    \label{eq:rcf-pulse}
+  \end{equation}
+\end{enumerate}
+At $t=\pm T/(2\alpha)$ both the numerator $\cos(\pi/2)$ and the denominator vanish; the limit (by L'H\^opital's rule, derivative of the numerator over derivative of the denominator, $-\frac{\pi\alpha}{T}/\bigl(-\frac{4\alpha}{T}\bigr)=\frac\pi4$) is
+\[
+  g_{\mathrm{RC}}\!\left(\pm\frac T{2\alpha}\right)=\frac\pi4\,\sinc\!\left(\frac1{2\alpha}\right).
+\]
+The first factor in \cref{eq:rcf-pulse} gives the zeros of the Nyquist criterion at $t=kT$ ($k\ne0$) and $g(0)=1$; the second factor falls like $1/t^2$, so $g(t)$ falls like $1/|t|^3$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth,height=5.6cm,xlabel={$t/T$},xmin=-4,xmax=4,ymin=-0.3,ymax=1.1,axis lines=left,grid=major,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,blue,domain=-4.0001:4.0001,samples=400] {sin(deg(pi*x))/(pi*x)};
+\addplot[thick,green!40!black,domain=-4.0001:4.0001,samples=400] {(sin(deg(pi*x))/(pi*x))*cos(deg(pi*0.35*x))/(1-(2*0.35*x)^2)};
+\addplot[thick,red!70!black,domain=-4.0001:4.0001,samples=400] {(sin(deg(pi*x))/(pi*x))*cos(deg(pi*x))/(1-(2*x)^2)};
+\addplot+[only marks,mark=*,mark size=1.6pt,black] coordinates {(-4,0) (-3,0) (-2,0) (-1,0) (1,0) (2,0) (3,0) (4,0)};
+\legend{$\alpha=0$,$\alpha=0.35$,$\alpha=1$,zeros at $kT$}
+\end{axis}
+\end{tikzpicture}
+\caption{The raised-cosine pulse \cref{eq:rcf-pulse} for $\alpha=0$ (sinc), $0.35$ and $1$. All are $1$ at $t=0$ and zero at every other multiple of $T$ (dots). A larger $\alpha$ gives smaller side lobes and a faster decay.}
+\label{fig:rcf-pulse}
+\end{figure}
+
+\paragraph{Interpretation and a tiny example.} The lab checks the closed form against a numerical integral of $G_{\mathrm{RC}}(f)\cos(2\pi ft)$ for $\alpha=0.35$ (Simpson, $20000$ intervals):
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$t/T$ & integral & \cref{eq:rcf-pulse}\\
+\midrule
+$0.0$ & $1.000000$ & $1.000000$\\
+$0.3$ & $0.849580$ & $0.849580$\\
+$0.7$ & $0.347660$ & $0.347660$\\
+$1.0$ & $-0.000000$ & $0.000000$\\
+$1.5$ & $-0.162435$ & $-0.162435$\\
+$2.5$ & $0.057034$ & $0.057034$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Agreement to six decimals. The zeros: the largest $|g(k)|$ for $k=1,\ldots,50$ is below $4\times10^{-17}$ for $\alpha=0.22,0.35,0.5,1$ (rounding). The removable point, with the limit and with values $10^{-4}$ on either side:
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+$\alpha$ & $g(T/(2\alpha))$ & $t-10^{-4}$ & $t+10^{-4}$\\
+\midrule
+$0.22$ & $0.083132$ & $0.083115$ & $0.083150$\\
+$0.35$ & $-0.170612$ & $-0.170618$ & $-0.170607$\\
+$0.50$ & $0.000000$ & $0.000079$ & $-0.000079$\\
+$1.00$ & $0.500000$ & $0.500150$ & $0.499850$\\
+\bottomrule
+\end{tabular}
+\end{center}
+and the Nyquist sum of the spectrum, $\sum_{m=-4}^{4}G_{\mathrm{RC}}(f-m)-1$, over $400$ frequencies and the four values of $\alpha$, has largest magnitude $6.7\times10^{-16}$: zero to rounding.
+
+\paragraph{The tail and the timing error.} The lab compares the largest $|g(t)|$ in the windows $10\le t<11$ and $40\le t<41$ (the ratio would be $4$ for a $1/t$ tail and $64$ for $1/t^3$), and the peak distortion for a timing error $0.1\,T$:
+\begin{center}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$\alpha$ & $\max_{10..11}$ & $\max_{40..41}$ & ratio & $D_{100}$ & $D_{10^4}$ & $WT$ & $\Rs/W$\\
+\midrule
+$0$ & $3.0\times10^{-2}$ & $7.9\times10^{-3}$ & $3.9$ & $1.0399$ & $1.9599$ & $0.500$ & $2.000$\\
+$0.22$ & $9.0\times10^{-4}$ & $2.4\times10^{-5}$ & $37.8$ & $0.3622$ & $0.3623$ & $0.610$ & $1.639$\\
+$0.35$ & $3.2\times10^{-4}$ & $8.6\times10^{-6}$ & $37.9$ & $0.2707$ & $0.2707$ & $0.675$ & $1.481$\\
+$0.50$ & $2.2\times10^{-4}$ & $3.7\times10^{-6}$ & $59.4$ & $0.2004$ & $0.2004$ & $0.750$ & $1.333$\\
+$1.00$ & $3.7\times10^{-5}$ & $6.1\times10^{-7}$ & $60.7$ & $0.0806$ & $0.0806$ & $1.000$ & $1.000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The sinc ($\alpha=0$) has ratio $3.9\approx4$: a $1/t$ tail, and $D_N$ diverges. For $\alpha>0$ the ratios ($38$ to $61$) are close to the $64$ of a $1/t^3$ tail; they do not equal $64$ because the factor $\cos(\pi\alpha t/T)$ oscillates within the windows. The peak distortion converges (the digits agree between $N=100$ and $N=10^4$), and falls from $0.36$ at $\alpha=0.22$ to $0.08$ at $\alpha=1$. The price is the bandwidth, $\Rs/W=2/(1+\alpha)$.
+
+\begin{commonmistake}
+Believing that the raised cosine always beats the other Nyquist pulses in peak distortion. Compare with \cref{ch:nyquist-criterion-for-zero-isi}: at the same $\alpha=0.5$ and the same $10\,\%$ timing error the trapezoid pulse $\sinc(t)\sinc(0.5t)$ has $D=0.168$, \emph{below} the $0.200$ of the raised cosine. The raised cosine is chosen for other reasons: a tail that decays as $1/t^3$ (so a filter can be truncated earlier, plausible from the tail law but not tested here for the RC itself), simple closed forms for the pulse and for the square-root pulse below, and the matched split of the next section.
+\end{commonmistake}
+
+\begin{keyresult}
+$g_{\mathrm{RC}}(t)=\sinc(t/T)\,\cos(\pi\alpha t/T)/\bigl(1-(2\alpha t/T)^2\bigr)$, with $g(T/(2\alpha))=\frac\pi4\sinc(\frac1{2\alpha})$. It has zeros at $kT$ and a $1/|t|^3$ tail. Bandwidth $W=(1+\alpha)/(2T)$, so $\Rs/W=2/(1+\alpha)$.
+\end{keyresult}
+
+\section{Bandwidth, Roll-off and Symbol Rate}
+\label{sec:rcf-bw}
+
+\paragraph{The problem.} Given a bit rate and an allowed bandwidth, what roll-off can be afforded?
+
+\paragraph{Derivation.} From $W=(1+\alpha)/(2T)=(1+\alpha)\Rs/2$,
+\begin{equation}
+  \Rs=\frac{2W}{1+\alpha},\qquad\alpha=\frac{2W}{\Rs}-1.
+  \label{eq:rcf-bw}
+\end{equation}
+With $M$-PAM the bit rate is $\Rb=\Rs\log_2M$, so the bandwidth efficiency of the baseband link is $\Rb/W=2\log_2M/(1+\alpha)$ bit/s/Hz (the limit set by ISI only).
+
+\paragraph{Interpretation and a tiny example.} A binary link at $\Rb=1$ Mbit/s has $T=1\ \text{\textmu s}$; with $\alpha=0.35$ it needs $W=1.35/(2\ \text{\textmu s})=675$ kHz, against $500$ kHz for the sinc and $1$ MHz for $\alpha=1$. Table of $\Rs/W$: $1.639$ ($\alpha=0.22$), $1.481$ ($0.35$), $1.333$ ($0.5$), $1.000$ ($1$).
+
+\paragraph{Sanity checks.} At $\alpha=0$, $\Rs/W=2$: the limit of \cref{eq:nyq-rate}. \emph{Agreed.} At $\alpha=1$ the spectrum is the full raised cosine $T\cos^2(\pi fT/2)$ for $|f|<1/T$ (check: $\frac T2[1+\cos(\pi Tf)]=T\cos^2(\pi Tf/2)$) and $W=1/T=\Rs$, so $\Rs/W=1$. \emph{Agreed.}
+
+\begin{keyresult}
+$W=(1+\alpha)\Rs/2$. A link can lower $\alpha$ only down to $0$ (the sinc, which is fragile); every $0.1$ of roll-off costs $\Rs/20$ of bandwidth.
+\end{keyresult}
+
+\section{Root Raised Cosine and the Matched Pair}
+\label{sec:rcf-rrc}
+
+\paragraph{The problem.} So far one filter makes the overall pulse. In a link the signal must pass through a transmit filter \emph{and} a receive filter. The receive filter has a second job: to be the matched filter, which maximises the SNR at the sampler (Volume~3, Section~\ref{sec:xc-matched}). How can both jobs be done at once?
+
+\paragraph{Terms.} Let $P(f)$ be the transmit pulse spectrum, $R(f)$ the receive filter, and (for this section) the channel ideal. The \emph{root-raised-cosine} spectrum is $P_{\mathrm{RRC}}(f)=\sqrt{G_{\mathrm{RC}}(f)}$, real and even.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item \emph{Matched filter.} In white noise the receive filter that maximises the sample SNR is the time reverse of the received pulse, in frequency $R(f)=P^*(f)$ (up to a gain and delay; Volume~3).
+  \item \emph{Overall pulse.} Then $G(f)=P(f)R(f)=|P(f)|^2$, real and non-negative.
+  \item \emph{Nyquist.} For zero ISI, $G$ must satisfy \cref{eq:nyq-freq}. Choose the raised cosine: $|P(f)|^2=G_{\mathrm{RC}}(f)$.
+  \item \emph{Result.} $|P(f)|=\sqrt{G_{\mathrm{RC}}(f)}$. The phase is free; taking it zero gives $P=P_{\mathrm{RRC}}$ and $R=P_{\mathrm{RRC}}$: the \emph{same} filter at both ends.
+\end{enumerate}
+The time-domain pulse (quoted without proof; checked numerically below) is
+\begin{equation}
+  p_{\mathrm{RRC}}(t)=\frac{\sin\bigl(\pi\tfrac tT(1-\alpha)\bigr)+4\alpha\tfrac tT\cos\bigl(\pi\tfrac tT(1+\alpha)\bigr)}{\pi\tfrac tT\Bigl[1-\bigl(4\alpha\tfrac tT\bigr)^2\Bigr]},
+  \label{eq:rcf-rrc}
+\end{equation}
+with the limits $p(0)=1-\alpha+4\alpha/\pi$ and, at $t=\pm T/(4\alpha)$, $\frac\alpha{\sqrt2}\bigl[(1+\frac2\pi)\sin\frac\pi{4\alpha}+(1-\frac2\pi)\cos\frac\pi{4\alpha}\bigr]$ (energy normalised so that $\int p^2\,\mathrm dt=T$).
+
+\paragraph{Noise samples are uncorrelated.} Let the noise before the receive filter be white with density $\No/2$. The filtered noise $n_o$ has autocorrelation $R_{n_o}(\tau)=\frac{\No}2(r\star r)(\tau)$ (Chapter~\ref{ch:energy-spectral-density-and-power-spectral-density} of Volume~3), where $r\star r$ is the autocorrelation of the receive pulse. For the RRC pair $r\star r=g_{\mathrm{RC}}$, so $R_{n_o}(kT)=\frac{\No}2g_{\mathrm{RC}}(kT)=0$ for $k\ne0$: the noise samples at the sampling instants are \emph{uncorrelated}, and being Gaussian, \emph{independent}. A link with the RRC pair therefore has $y_k=a_k\sqrt{\Eb}+n_k$ with independent $n_k\sim N(0,\No/2)$: exactly the model of Volume~3, with $\mathrm{BER}=Q(\sqrt{2\Eb/\No})$ for BPSK.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\node[blkTx] (a) at (0,0) {Symbols $a_k$\\at rate $1/T$};
+\node[blkTx] (p) at (3.0,0) {RRC\\$P(f)$};
+\node[blkCh] (c) at (6.0,0) {$+\,n(t)$\\white};
+\node[blkRx] (r) at (9.0,0) {RRC\\$R=P^*$};
+\node[blkRx] (s) at (9.0,-1.8) {sample\\at $kT$};
+\draw[flow] (a)--(p);
+\draw[flow] (p)--(c);
+\draw[flow] (c)--(r);
+\draw[flow] (r)--(s);
+\node[lab] at (4.5,-1.3) {$P\cdot R=|P|^2=G_{\mathrm{RC}}$};
+\node[lab] at (4.5,-1.85) {Nyquist: zero ISI at $kT$};
+\node[lab] at (4.5,-2.4) {noise enters between the halves};
+\end{tikzpicture}
+\caption{The matched pair. Each half is a root-raised cosine; their product is the raised cosine. The noise is added between the two halves, so the receive half acts on the noise as the matched filter and on the signal as the second half of the Nyquist pulse.}
+\label{fig:rcf-pair}
+\end{figure}
+
+\paragraph{Interpretation and a tiny example.} The lab uses $\alpha=0.35$ and $8$ samples per symbol, forms the autocorrelation of the sampled RRC pulse truncated to $\pm L$ symbols, and compares with $g_{\mathrm{RC}}$:
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+span $\pm L$ & energy $\int p^2/T$ & worst $|r(kT)/r(0)|$, $k=1..6$ (dB) & $r(0.5T)/r(0)-g(0.5T)$\\
+\midrule
+$2$ & $0.9960$ & $-26.4$ & $4.50\times10^{-3}$\\
+$4$ & $0.9997$ & $-39.6$ & $3.65\times10^{-4}$\\
+$8$ & $1.0000$ & $-71.0$ & $3.99\times10^{-5}$\\
+$16$ & $1.0000$ & $-101.7$ & $5.02\times10^{-6}$\\
+$32$ & $1.0000$ & $-123.5$ & $5.98\times10^{-7}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The autocorrelation of \cref{eq:rcf-rrc} converges to the raised cosine, at integer lags (zero ISI, to $-123$ dB) and at the half-symbol lag, with the energy tending to $1$. This verifies \cref{eq:rcf-rrc} numerically. The ISI left by truncation falls by $31$ dB for each doubling of the span from $L=4$ to $L=16$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=0.72\linewidth,height=5.0cm,xlabel={span $\pm L$ symbols},ylabel={worst residual ISI (dB)},xmin=1.5,xmax=40,ymin=-130,ymax=-15,axis lines=left,grid=major,xtick={2,4,8,16,32},xticklabels={2,4,8,16,32}]
+\addplot[thick,blue,mark=*,mark size=1.8pt] coordinates {(2,-26.4) (4,-39.6) (8,-71.0) (16,-101.7) (32,-123.5)};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{ISI left by truncating the RRC filter ($\alpha=0.35$, $8$ samples per symbol), from the lab. Doubling the span buys $13$ to $31$ dB.}
+\label{fig:rcf-trunc}
+\end{figure}
+
+The BPSK test: $100{,}000$ bits at $\Eb/\No=4$ dB, RRC with $\alpha=0.35$ truncated to $\pm8$ symbols, unit energy per symbol (the discrete model has $\sigma^2=\No/2=1/(2\cdot2.512)$ per sample):
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+quantity & value\\
+\midrule
+noise-free, matched pair: largest $|y-a|$ & $7.14\times10^{-3}$\\
+BER, RRC receive filter (matched) & $1.2540\times10^{-2}$\\
+$Q(\sqrt{2\Eb/\No})$ & $1.2501\times10^{-2}$\\
+(measured $-$ theory)/std & $0.11$\\
+\midrule
+boxcar receive filter: signal gain & $0.9172$\\
+BER, boxcar & $2.168\times10^{-2}$\\
+$Q(0.9172\sqrt{2\Eb/\No})$ (ignores ISI) & $1.990\times10^{-2}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The matched pair reaches $Q(\sqrt{2\Eb/\No})$: \emph{statistical agreement} ($0.11$ standard deviations). The residual ISI of the truncation is $7\times10^{-3}$ of the symbol amplitude, negligible. Replacing the receive RRC by a one-symbol boxcar (a plain integrate-and-dump) lowers the signal gain to $0.917$ and adds ISI; the BER becomes $2.17\times10^{-2}$, which equals what the matched receiver would have at $\Eb/\No=3.10$ dB (solve $Q(\sqrt{2x})=0.02168$: $\sqrt{2x}=2.020$, $x=2.04=3.10$ dB). The mismatch costs $0.90$ dB.
+
+\paragraph{Sanity checks.} (i) The two filters do the same job as one filter would, but in two halves, so the product of the two spectra must be $G_{\mathrm{RC}}$: $\sqrt{G}\cdot\sqrt G=G$. \emph{Agreed by construction.} (ii) The energy of the pulse must be $\int p_{\mathrm{RRC}}^2\,\mathrm dt=\int|P|^2\,\mathrm df=\int G_{\mathrm{RC}}\,\mathrm df=g(0)=1$ (Parseval, and the unit area of a Nyquist spectrum from \cref{ch:nyquist-criterion-for-zero-isi}, with $T=1$). The energy column of the table tends to $1$: $0.9960$, $0.9997$, $1.0000$. \emph{Agreed.} (iii) A single RRC pulse is not ISI-free; only the pair is (next box).
+
+\begin{commonmistake}
+(a) Expecting zero ISI at the \emph{output of the transmitter}: the RRC pulse itself is not a Nyquist pulse (its samples at $kT$ are not zero); only the product $P\cdot R$ is. An eye diagram taken after the transmit filter is not open. (b) Using a raised cosine at \emph{both} ends: the overall spectrum $G_{\mathrm{RC}}^2$ is not Nyquist. (c) Forgetting that a finite filter is a truncation: the span sets the floor of the residual ISI (\cref{fig:rcf-trunc}).
+\end{commonmistake}
+
+\begin{chemlens}
+Splitting a required overall response between two stages that act in series is familiar: the overall transfer function of two non-interacting units is the product of their transfer functions, as for two stirred tanks in series, and each stage is designed for \emph{part} of the duty. The RRC pair is the case of two identical stages, each the square root of the overall duty. \emph{Where the analogy fails:} in a plant the two stages are identical hardware and the order does not matter. Here the second stage has to be the \emph{mirror image} of the first (the matched filter, $R=P^*$), and the \emph{noise enters in between}: the receive half acts on the noise as well, which is why it is the optimum filter for the SNR. A plant has no counterpart of a stage that is optimal because it is matched to the previous one.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Root-raised-cosine filters in standards.} Root-raised-cosine pulse shaping at both ends is standard practice: the satellite broadcast standard DVB-S uses a roll-off of $0.35$ (DVB-S2 adds $0.25$ and $0.20$), and the 3G mobile system UMTS uses $\alpha=0.22$. (Stated from general knowledge; not checked against the standards here.)
+\end{techstatus}
+
+\begin{keyresult}
+Transmit and receive filters both equal to $\sqrt{G_{\mathrm{RC}}(f)}$ give: overall pulse $g_{\mathrm{RC}}$ (zero ISI at $kT$), the matched-filter SNR, independent noise samples, and $\mathrm{BER}=Q(\sqrt{2\Eb/\No})$ for BPSK. The residual ISI is set by the truncation span.
+\end{keyresult}
+
+\section{A Short Computer Lab}
+\label{sec:rcf-lab}
+
+\lstinputlisting[caption={Raised-cosine and root-raised-cosine pulses and a BPSK link (\texttt{ch12\_raised\_cosine.py}).},label={lst:rcf-lab}]{code/ch12_raised_cosine.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+RC, alpha = 0.35: closed form against the integral of G(f) cos(2 pi f t)
+t       integral       closed form
+0.00    1.000000       1.000000
+0.30    0.849580       0.849580
+0.70    0.347660       0.347660
+1.00    -0.000000      0.000000
+1.50    -0.162435      -0.162435
+2.50    0.057034       0.057034
+
+largest |g(k)| for k = 1..50, and the value at t = 1/(2 alpha)
+alpha   max|g(k)|     g(1/(2a))   neighbours (t +- 1e-4)
+0.22    3.72e-17      0.083132    0.083115 0.083150
+0.35    3.47e-17      -0.170612   -0.170618 -0.170607
+0.50    3.06e-17      0.000000    0.000079 -0.000079
+1.00    1.30e-17      0.500000    0.500150 0.499850
+largest |sum_m G(f-m) - 1| over alpha = 0.22, 0.35, 0.5, 1 : 6.66e-16
+
+largest |g(t)| for 10<=t<11 and 40<=t<41 (ratio 4 means 1/t, ratio 64 means 1/t^3);
+peak distortion for a timing error of 0.1 T
+alpha  max 10..11   max 40..41   ratio   D (N=100)   D (N=10000)   W*T=(1+a)/2   Rs/W
+0.00   3.03e-02     7.86e-03     3.9     1.0399      1.9599        0.500         2.000
+0.22   9.03e-04     2.39e-05     37.8    0.3622      0.3623        0.610         1.639
+0.35   3.24e-04     8.55e-06     37.9    0.2707      0.2707        0.675         1.481
+0.50   2.21e-04     3.72e-06     59.4    0.2004      0.2004        0.750         1.333
+1.00   3.71e-05     6.10e-07     60.7    0.0806      0.0806        1.000         1.000
+
+RRC alpha = 0.35, 8 samples per symbol: autocorrelation at integer lags
+span (+-symbols)   energy    worst |r(k)/r(0)|, k=1..6 (dB)   r(0.5)-g(0.5)
+2                  0.9960    -26.4                             4.50e-03
+4                  0.9997    -39.6                             3.65e-04
+8                  1.0000    -71.0                             3.99e-05
+16                 1.0000    -101.7                            5.02e-06
+32                 1.0000    -123.5                            5.98e-07
+
+BPSK, 100000 bits, Eb/N0 = 4.0 dB, RRC alpha = 0.35, span +-8
+noise-free: largest |y - a| with the matched pair: 7.14e-03
+matched RRC receive filter: BER 1.2540e-02, Q(sqrt(2Eb/N0)) 1.2501e-02, difference 0.11 std
+boxcar receive filter: signal gain 0.9172 (matched: 1), BER 2.1680e-02
+  Q(gain*sqrt(2Eb/N0)) = 1.9900e-02  (ignores the ISI of the boxcar)
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item The RC spectrum is flat to $(1-\alpha)/(2T)$ and falls along a raised cosine; it is odd-symmetric, hence Nyquist.
+    \item Its pulse is $\sinc(t/T)\cos(\pi\alpha t/T)/(1-(2\alpha t/T)^2)$, with a $1/|t|^3$ tail.
+    \item $W=(1+\alpha)\Rs/2$; the symbol rate per hertz is $2/(1+\alpha)$.
+    \item The RRC at both ends makes the matched filter and the Nyquist pulse at the same time and gives uncorrelated noise samples; $\mathrm{BER}=Q(\sqrt{2\Eb/\No})$.
+    \item A truncated RRC leaves residual ISI: $-26$ dB at $\pm2$ symbols, $-71$ dB at $\pm8$, $-124$ dB at $\pm32$ ($\alpha=0.35$).
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] A link sends $4800$ baud with $\alpha=0.25$. Find the bandwidth.
+
+\exercise[Warm-up] Evaluate $g_{\mathrm{RC}}(0.5\,T)$ for $\alpha=0.35$.
+
+\exercise[Calculation] Show that $G_{\mathrm{RC}}(\frac1{2T})=\frac T2$ for every $\alpha>0$.
+
+\exercise[Calculation] A UMTS-type system has $3.84$ Mchip/s and $\alpha=0.22$. Find the bandwidth.
+
+\exercise[Calculation] Find $g_{\mathrm{RC}}\bigl(T/(2\alpha)\bigr)$ for $\alpha=0.5$ and for $\alpha=1$.
+
+\exercise[Calculation] Find $p_{\mathrm{RRC}}(0)$ for $\alpha=0.35$.
+
+\exercise[Calculation] A channel allows $W=1$ MHz and the symbol rate is $1.6$ Mbaud. What is the largest roll-off?
+
+\exercise[Concept] Why is the same filter used at both ends of the link, and what would go wrong with a raised cosine at both ends?
+
+\exercise[Concept] Why must the noise be added \emph{between} the two RRC filters in the model of \cref{fig:rcf-pair}?
+
+\exercise[Lab] Change the span of the BPSK test in the lab from $\pm8$ to $\pm4$ symbols. What changes?
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{12.1:} $W=(1+0.25)\cdot4800/2=3000$ Hz.
+
+\textbf{12.2:} $\sinc(0.5)=0.6366$; $\cos(\pi\cdot0.35\cdot0.5)=\cos(0.5498)=0.8526$; $1-(2\cdot0.35\cdot0.5)^2=1-0.1225=0.8775$. So $g=0.6366\times0.8526/0.8775=0.6186$.
+
+\textbf{12.3:} At $f=\frac1{2T}$ the cosine has the argument $\frac{\pi T}\alpha\cdot\frac\alpha{2T}=\frac\pi2$, so $G=\frac T2[1+0]=\frac T2$.
+
+\textbf{12.4:} $W=(1.22)(3.84/2)=2.342$ MHz.
+
+\textbf{12.5:} For $\alpha=0.5$: $\frac\pi4\sinc(1)=0$ (the zero of the sinc: the removable point is also a zero; lab $0.000000$). For $\alpha=1$: $\frac\pi4\sinc(\frac12)=\frac\pi4\cdot\frac2\pi=0.5$ (lab $0.500000$).
+
+\textbf{12.6:} $1-0.35+4\cdot0.35/\pi=0.65+0.4456=1.0956$.
+
+\textbf{12.7:} $\alpha=2W/\Rs-1=2/1.6-1=0.25$.
+
+\textbf{12.10:} The truncation ISI grows: the noise-free largest $|y-a|$ becomes $3.57\times10^{-2}$ (from $7.14\times10^{-3}$) and the matched-pair BER becomes $1.308\times10^{-2}$ ($+1.65$ standard deviations from $Q(\sqrt{2\Eb/\No})=1.250\times10^{-2}$: still statistically compatible, but visibly higher than the $0.11$ standard deviations of the $\pm8$ run). The boxcar BER becomes $2.140\times10^{-2}$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Nyquist pulses and the raised cosine are in \citet{proakis2007} and \citet{haykin2001}; the first appearance of the zero-ISI condition is \citet{nyquist1928}. Pulse shaping as a design task, including windowed and optimised filters, is the subject of the next chapter.

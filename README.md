@@ -5,7 +5,7 @@ One Overleaf/LaTeX project. It assumes Volumes 2 and 3 (mathematics and physics 
 communication engineers; signals and systems) and teaches the digital link from the
 source to the detector, so a chemical engineer can follow it.
 
-**Status:** Volume 4: Batch 1 (Chapters 1-6) drafted. See [`docs/Outline.md`](docs/Outline.md).
+**Status:** Volume 4: Batches 1-2 (Chapters 1-12) drafted. See [`docs/Outline.md`](docs/Outline.md).
 
 ## Build
 

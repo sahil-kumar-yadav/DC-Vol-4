@@ -1,0 +1,363 @@
+\chapter{Inter-Symbol Interference}
+\label{ch:inter-symbol-interference}
+
+\begin{prerequisites}
+\Cref{ch:baseband-transmission} (the RC pulse response and its leak $g_1/g_0=e^{-T/\tau}$), \Cref{ch:power-spectral-density-of-digital-signals} (the spectrum of a pulse train), Chapter~\ref{ch:convolution} of Volume~3 (Section~\ref{sec:cv-isi}, convolution as overlap of pulses), Section~\ref{sec:el-isi} of Volume~3 (the sinc pulse has no overlap at the sampling instants), Chapter~\ref{ch:additive-white-gaussian-noise-channel} (the BPSK error rate and $Q(x)$).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Write a received sample as the wanted symbol plus an ISI term plus noise.
+    \item Compute the peak distortion $D$ and say when the eye is closed.
+    \item Compute the exact error probability with ISI by enumerating symbol patterns, and the bound $Q\bigl(g_0(1-D)/\sigma\bigr)$.
+    \item Convert $D$ into a penalty in dB and into extra $\Eb/\No$.
+    \item Show why the sinc pulse is hypersensitive to a timing error.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{The Received Sample With Overlapping Pulses}
+\label{sec:isi-model}
+
+\paragraph{The problem.} \Cref{ch:baseband-transmission} found that a lowpass channel makes the tail of one pulse fall on the sample of the next. This chapter makes the statement exact: what does the receiver see at a sampling instant, and how much does the overlap cost in error rate?
+
+\paragraph{Terms.} The transmitted signal is $s(t)=\sum_ka_kp(t-kT)$. The channel $h(t)$ and the receive filter $r(t)$ turn each pulse into the \emph{overall pulse} $g(t)=(p*h*r)(t)$. The receiver samples at $t=mT+t_0$ and writes $g_i=g(iT+t_0)$. The \emph{cursor} is $g_0$, \emph{precursors} are $g_i$ with $i<0$ (a symbol that is sent later already shows), \emph{postcursors} are $g_i$ with $i>0$ (a symbol sent earlier still shows). \emph{Inter-symbol interference} (ISI) is the sum of all the contributions of other symbols.
+
+\paragraph{Derivation.} The output of the receive filter is $y(t)=\sum_ka_kg(t-kT)+n_o(t)$, where $n_o$ is the filtered noise. Sample at $t=mT+t_0$:
+\begin{equation}
+  y_m=\underbrace{a_mg_0}_{\text{wanted}}+\underbrace{\sum_{i\ne0}a_{m-i}\,g_i}_{\text{ISI}}+\underbrace{n_m}_{\text{noise}}.
+  \label{eq:isi-sample}
+\end{equation}
+The index is $m-i$: the postcursor $g_1$ multiplies the \emph{previous} symbol $a_{m-1}$, the precursor $g_{-1}$ the \emph{next} symbol $a_{m+1}$. This is the discrete convolution of Chapter~\ref{ch:convolution} of Volume~3 written for samples of the pulses. Volume~3 showed one pulse for which the ISI sum is zero ($g(t)=\sinc(t/T)$ gives $g_i=0$ for $i\ne0$); this chapter treats the general case.
+
+\paragraph{Interpretation and a tiny example.} Let $g=(g_{-1},g_0,g_1)=(0.1,\,1,\,0.3)$, $a_{m-1}=+1$, $a_m=-1$, $a_{m+1}=+1$. Then without noise $y_m=-1\cdot1+0.3\cdot(+1)+0.1\cdot(+1)=-0.6$. The decision is still right ($y_m<0$) but the sample has lost $0.4$ of its $1.0$ margin: both neighbours pull towards the wrong side.
+
+\begin{figure}[t]
+\centering
+\newcommand{\isipr}[1]{(x<#1 ? 0 : ((x-#1)<1 ? (1-exp(-(x-#1))) : ((1-exp(-1))*exp(-(x-#1-1)))))}
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=5.6cm,xlabel={$t/T$},xmin=0,xmax=7.8,ymin=-0.85,ymax=1.0,axis lines=left,grid=major,xtick={0,1,2,3,4,5,6,7}]
+\addplot[dashed,gray,domain=0:7.8,samples=157] {\isipr{0}};
+\addplot[dashed,gray,domain=0:7.8,samples=157] {-\isipr{1}};
+\addplot[dashed,gray,domain=0:7.8,samples=157] {\isipr{2}};
+\addplot[dashed,gray,domain=0:7.8,samples=157] {\isipr{3}};
+\addplot[dashed,gray,domain=0:7.8,samples=157] {-\isipr{4}};
+\addplot[dashed,gray,domain=0:7.8,samples=157] {\isipr{5}};
+\addplot[thick,blue,smooth] coordinates {(0.0,0.0000) (0.2,0.1813) (0.4,0.3297) (0.6,0.4512) (0.8,0.5507) (1.0,0.6321) (1.2,0.3363) (1.4,0.0940) (1.6,-0.1043) (1.8,-0.2666) (2.0,-0.3996) (2.2,-0.1459) (2.4,0.0618) (2.6,0.2319) (2.8,0.3711) (3.0,0.4851) (3.2,0.5785) (3.4,0.6549) (3.6,0.7174) (3.8,0.7687) (4.0,0.8106) (4.2,0.4824) (4.4,0.2137) (4.6,-0.0063) (4.8,-0.1865) (5.0,-0.3339) (5.2,-0.0921) (5.4,0.1058) (5.6,0.2679) (5.8,0.4006) (6.0,0.5093) (6.2,0.4170) (6.4,0.3414) (6.6,0.2795) (6.8,0.2288) (7.0,0.1874) (7.2,0.1534) (7.4,0.1256) (7.6,0.1028) (7.8,0.0842)};
+\addplot+[only marks,mark=*,mark size=2pt,red] coordinates {(1,0.6321) (2,-0.3996) (3,0.4851) (4,0.8106) (5,-0.3339) (6,0.5093)};
+\draw[dotted] (axis cs:0,0)--(axis cs:7.8,0);
+\end{axis}
+\end{tikzpicture}
+\caption{Six symbols $+,-,+,+,-,+$ through the RC channel with $\tau=T$ (formula of \cref{ch:baseband-transmission}). Dashed: the individual pulse responses with their signs. Solid: their sum. Dots: the samples at the end of each symbol, $0.632$, $-0.400$, $0.485$, $0.811$, $-0.334$, $0.509$. All six decisions are correct, but the sample amplitudes range from $0.33$ to $0.81$ instead of being $\pm0.632$.}
+\label{fig:isi-overlap}
+\end{figure}
+
+\begin{keyresult}
+$y_m=a_mg_0+\sum_{i\ne0}a_{m-i}g_i+n_m$. The ISI term is not noise: it is a deterministic function of the neighbouring symbols, scaled with the signal.
+\end{keyresult}
+
+\section{Peak Distortion and the Closed Eye}
+\label{sec:isi-peak}
+
+\paragraph{The problem.} How large can the ISI be, and when does it make a correct decision impossible even without noise?
+
+\paragraph{Terms.} The \emph{peak distortion} (worst-case ISI relative to the cursor) is
+\begin{equation}
+  D=\frac{\sum_{i\ne0}|g_i|}{|g_0|}.
+  \label{eq:isi-D}
+\end{equation}
+The \emph{eye} is open if a decision is correct for every symbol pattern when there is no noise. Symbols are $a_k=\pm1$ and the decision is $\hat a_m=\operatorname{sign}(y_m)$.
+
+\paragraph{Derivation of the condition for an open eye.}
+\begin{enumerate}
+  \item Take $g_0>0$ and multiply \cref{eq:isi-sample} (no noise) by $a_m$: $a_my_m=g_0+a_m\sum_{i\ne0}a_{m-i}g_i$.
+  \item Each term of the sum has magnitude $|g_i|$, so $a_m\sum_{i\ne0}a_{m-i}g_i\ge-\sum_{i\ne0}|g_i|$, with equality for the pattern $a_{m-i}=-a_m\operatorname{sign}(g_i)$.
+  \item Hence $\min a_my_m=g_0(1-D)$. The decision is correct for every pattern if and only if $D<1$.
+\end{enumerate}
+
+\paragraph{Derivation of the error probability and the bound.} Let the noise be $n_m\sim N(0,\sigma^2)$. Condition on the neighbours and take $a_m=+1$ (the case $-1$ is symmetric). Write $s_i=a_ma_{m-i}=\pm1$; then the sample is $g_0+\sum_is_ig_i+n_m$ and an error needs $n_m<-(g_0+\sum_is_ig_i)$. If there are $n$ non-zero $g_i$ ($i\ne0$) and all $2^n$ patterns of $s$ are equally likely,
+\begin{equation}
+  \Pe=\frac1{2^n}\sum_{s\in\{\pm1\}^n}Q\!\left(\frac{g_0+\sum_is_ig_i}{\sigma}\right).
+  \label{eq:isi-pe}
+\end{equation}
+Every term is at most the worst one, $Q\bigl(g_0(1-D)/\sigma\bigr)$, so (for $D<1$)
+\begin{equation}
+  \Pe\le Q\!\left(\frac{g_0(1-D)}{\sigma}\right).
+  \label{eq:isi-bound}
+\end{equation}
+Relative to the ISI-free value $Q(g_0/\sigma)$, the argument is multiplied by $1-D$: it is as though the signal amplitude had fallen by the factor $1-D$, a power penalty of
+\begin{equation}
+  \text{penalty}=20\log_{10}\frac1{1-D}\ \text{dB}.
+  \label{eq:isi-penalty}
+\end{equation}
+Here $\Eb/\No=g_0^2/(2\sigma^2)$ (the BPSK relation of Volume~3 with the cursor as amplitude).
+
+\paragraph{Interpretation and a tiny example.} The lab fixes $\Eb/\No=8$ dB ($\sigma=g_0/\sqrt{2\cdot6.31}=0.2815g_0$) and evaluates four pulses (``exact'' is \cref{eq:isi-pe}, ``bound'' is \cref{eq:isi-bound}):
+\begin{center}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+$(g_{-1},g_0,g_1)$ & $D$ & no ISI & exact & bound & penalty (dB)\\
+\midrule
+$(0,1,0)$ & $0$ & $1.909\times10^{-4}$ & $1.909\times10^{-4}$ & $1.909\times10^{-4}$ & $0$\\
+$(0.1,1,0.3)$ & $0.4$ & $1.909\times10^{-4}$ & $4.695\times10^{-3}$ & $1.653\times10^{-2}$ & $4.44$\\
+$(0.2,1,0.4)$ & $0.6$ & $1.909\times10^{-4}$ & $1.998\times10^{-2}$ & $7.767\times10^{-2}$ & $7.96$\\
+$(0.3,1,0.6)$ & $0.9$ & $1.909\times10^{-4}$ & $9.191\times10^{-2}$ & $3.612\times10^{-1}$ & $20.00$\\
+\bottomrule
+\end{tabular}
+\end{center}
+A pulse with $D=0.4$, which looks mild, raises the error rate $25$-fold. A Monte Carlo run ($500{,}000$ symbols, $(0.1,1,0.3)$) gives $4.680\times10^{-3}$, against the exact $4.695\times10^{-3}$ ($-0.16$ standard deviations): \emph{statistical agreement}. The exact value is always below the bound (\cref{eq:isi-bound} is an upper bound).
+
+The same pulses expressed as required $\Eb/\No$ for $\Pe=10^{-4}$:
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+pulse & $\Eb/\No$ needed (dB) & extra over no ISI & bound \cref{eq:isi-penalty}\\
+\midrule
+no ISI & $8.40$ & -- & --\\
+$(0.1,1,0.3)$, $D=0.4$ & $11.94$ & $3.54$ & $4.44$\\
+$(0.2,1,0.4)$, $D=0.6$ & $15.46$ & $7.06$ & $7.96$\\
+$(0.3,1,0.6)$, $D=0.9$ & $27.50$ & $19.10$ & $20.00$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The bound overstates the extra power by the \emph{same} $0.90$ dB in every row.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=0.82\linewidth,height=6.2cm,xlabel={$\Eb/\No$ (dB)},ylabel={$\Pe$},xmin=0,xmax=24,ymin=1e-9,ymax=1,axis lines=left,grid=major,legend pos=south west,legend style={font=\scriptsize}]
+\addplot[thick,black] coordinates {(0,7.865e-02) (2,3.751e-02) (4,1.250e-02) (6,2.388e-03) (8,1.909e-04) (10,3.872e-06) (12,9.006e-09)};
+\addplot[thick,blue] coordinates {(0,9.893e-02) (2,6.064e-02) (4,3.256e-02) (6,1.440e-02) (8,4.695e-03) (10,9.546e-04) (12,9.209e-05) (14,2.642e-06) (16,1.076e-08)};
+\addplot[thick,green!40!black] coordinates {(0,1.179e-01) (2,8.347e-02) (4,5.630e-02) (6,3.547e-02) (8,1.998e-02) (10,9.248e-03) (12,3.041e-03) (14,5.726e-04) (16,4.475e-05) (18,8.762e-07) (20,1.927e-09)};
+\addplot[thick,red!70!black] coordinates {(0,1.798e-01) (2,1.626e-01) (4,1.543e-01) (6,1.544e-01) (8,1.599e-01) (10,1.682e-01) (12,1.783e-01) (14,1.902e-01) (16,2.035e-01) (18,2.173e-01) (20,2.303e-01) (22,2.406e-01) (24,2.469e-01)};
+\addplot[dashed,gray] coordinates {(0,1e-4) (24,1e-4)};
+\legend{no ISI,$D=0.4$,$D=0.6$,$D=1.1$ (closed)}
+\end{semilogyaxis}
+\end{tikzpicture}
+\caption{Exact $\Pe$ from \cref{eq:isi-pe}. ISI shifts the curve to the right by a few dB, and when $D>1$ (pulse $(0.5,1,0.6)$) the curve ends in an error floor at $\Pe=\tfrac14$: more power does not help. The dashed line marks $\Pe=10^{-4}$.}
+\label{fig:isi-pe}
+\end{figure}
+
+\paragraph{Sanity checks.} (i) The constant $0.90$ dB has an explanation. At $\Pe=10^{-4}$ the error rate is dominated by the worst pattern, which has probability $1/4$ (two neighbours, $2^2=4$ patterns). So $\Pe\approx\tfrac14Q\bigl(g_0(1-D)/\sigma\bigr)$, and $\Pe=10^{-4}$ needs $Q=4\times10^{-4}$ instead of $10^{-4}$: $Q^{-1}(10^{-4})=3.719$ against $Q^{-1}(4\times10^{-4})=3.353$, a ratio of $0.9015$, i.e.\ $20\log_{10}(3.719/3.353)=0.90$ dB. \emph{Agreed.} (ii) A closed eye: for the pulse $(0.5,1,0.6)$, $D=1.1$, the noise-free worst sample is $1-0.5-0.6=-0.10$. The lab gives $\Pe=0.160$, $0.190$, $0.230$, $0.250$ at $8,14,20,30$ dB: the floor is $\tfrac14$ because exactly one of the four patterns (probability $\tfrac14$) flips the sign. \emph{Agreed.} (iii) For $D=0$ the table reduces to $Q(g_0/\sigma)$. \emph{Agreed.}
+
+\begin{commonmistake}
+Treating ISI as extra noise. Noise can be fought with more transmit power; ISI scales \emph{with} the signal, so doubling the power doubles the ISI too and the ratio does not improve (\cref{fig:isi-pe}, the closed curve). Only a change of pulse, of filters or of sampling instant changes $D$.
+\end{commonmistake}
+
+\begin{keyresult}
+$D=\sum_{i\ne0}|g_i|/|g_0|$. The eye is open iff $D<1$. $\Pe=2^{-n}\sum Q\bigl((g_0+\sum s_ig_i)/\sigma\bigr)\le Q\bigl(g_0(1-D)/\sigma\bigr)$; the bound corresponds to a penalty of $20\log_{10}\frac1{1-D}$ dB.
+\end{keyresult}
+
+\section{Timing Error and the Sinc Pulse}
+\label{sec:isi-timing}
+
+\paragraph{The problem.} The sinc pulse has zero ISI \emph{exactly at} the sampling instants. How robust is that if the receiver's clock is off by a fraction $\varepsilon$ of $T$?
+
+\paragraph{Terms.} Sampling $\varepsilon T$ late replaces $g_i=\sinc(i)$ by $g_i=\sinc(i+\varepsilon)$.
+
+\paragraph{Derivation of the peak distortion.} For large $|i|$,
+\begin{enumerate}
+  \item $|\sinc(i+\varepsilon)|=\dfrac{|\sin\pi(i+\varepsilon)|}{\pi|i+\varepsilon|}=\dfrac{\sin\pi\varepsilon}{\pi|i+\varepsilon|}\approx\dfrac{\sin\pi\varepsilon}{\pi|i|}$ (since $\sin\pi(i+\varepsilon)=\pm\sin\pi\varepsilon$ for integer $i$).
+  \item The sum over $1\le|i|\le N$ then behaves like $\frac{\sin\pi\varepsilon}{\pi}\cdot2\sum_{i=1}^N\frac1i\approx\frac{2\sin\pi\varepsilon}{\pi}\ln N$ (harmonic sum).
+  \item Divide by the cursor $g_0=\sinc(\varepsilon)=\dfrac{\sin\pi\varepsilon}{\pi\varepsilon}$:
+  \begin{equation}
+    D_N\approx2\varepsilon\ln N+\text{const}.
+    \label{eq:isi-sinc}
+  \end{equation}
+\end{enumerate}
+$D_N$ \emph{grows without limit} as more terms are included: the sum of the magnitudes of the tail diverges, because the tail falls only as $1/|i|$.
+
+\paragraph{Interpretation and a tiny example.} The lab sums $|\sinc(k+\varepsilon)|$ for $|k|\le N$ and divides by $\sinc(\varepsilon)$:
+\begin{center}
+\begin{tabular}{rrrrrr}
+\toprule
+$\varepsilon$ & $N=10$ & $100$ & $1000$ & $10^4$ & $10^5$\\
+\midrule
+$0.05$ & $0.293$ & $0.519$ & $0.749$ & $0.979$ & $1.209$\\
+$0.10$ & $0.588$ & $1.040$ & $1.500$ & $1.960$ & $2.420$\\
+$0.20$ & $1.191$ & $2.095$ & $3.014$ & $3.935$ & $4.856$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each decade of $N$ adds $0.230$, $0.461$, $0.921$ for $\varepsilon=0.05,0.10,0.20$, equal to $2\varepsilon\ln10$ from \cref{eq:isi-sinc}. With a $10\,\%$ timing error, $D_N$ passes $1$ near $N=100$: an adversarial symbol pattern \emph{about $200$ symbols long} would close the eye.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=0.8\linewidth,height=5.6cm,xlabel={number of terms $N$},ylabel={$D_N$},xmin=10,xmax=1e5,ymin=0,ymax=5,axis lines=left,grid=major,legend pos=north west,legend style={font=\scriptsize}]
+\addplot[thick,blue,mark=*,mark size=1.6pt] coordinates {(10,0.293) (100,0.519) (1000,0.749) (10000,0.979) (100000,1.209)};
+\addplot[thick,red!70!black,mark=*,mark size=1.6pt] coordinates {(10,0.588) (100,1.040) (1000,1.500) (10000,1.960) (100000,2.420)};
+\addplot[thick,green!40!black,mark=*,mark size=1.6pt] coordinates {(10,1.191) (100,2.095) (1000,3.014) (10000,3.935) (100000,4.856)};
+\addplot[dashed,black] coordinates {(10,1) (1e5,1)};
+\legend{$\varepsilon=0.05$,$\varepsilon=0.10$,$\varepsilon=0.20$}
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{Peak distortion of the sinc pulse with a timing error $\varepsilon T$ against the number of terms in the sum (log axis). The straight lines show the $\ln N$ growth of \cref{eq:isi-sinc}. The dashed line $D=1$ is the closed-eye limit.}
+\label{fig:isi-sinc}
+\end{figure}
+
+\paragraph{The typical case is milder.} The worst-case pattern has probability $2^{-2N}$. For a typical sequence the ISI is a sum of independent random terms, and its \emph{power} is $\sum_{i\ne0}g_i^2$. For the sinc this sum is finite: samples of $\sinc(t-\varepsilon)$ at spacing $T$ satisfy $\sum_{i}\sinc^2(i+\varepsilon)=1$ (the energy of the pulse; Parseval for samples of a band-limited signal, quoted without proof from the sampling theorem of Chapter~\ref{ch:sampling-theorem} of Volume~3), so $\sum_{i\ne0}g_i^2=1-\sinc^2(\varepsilon)$. The lab, with $N=10^5$:
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+$\varepsilon$ & $\sum_{i\ne0}\sinc^2(i+\varepsilon)$ & $1-\sinc^2(\varepsilon)$ & rms ISI$/g_0$\\
+\midrule
+$0.05$ & $0.008198$ & $0.008198$ & $0.0909$\\
+$0.10$ & $0.032469$ & $0.032469$ & $0.1832$\\
+$0.20$ & $0.124859$ & $0.124860$ & $0.3777$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The identity holds to the printed digits (the difference of $10^{-6}$ at $\varepsilon=0.2$ is the truncation of the sum). A $10\,\%$ timing error leaves a root-mean-square ISI of $18\,\%$ of the cursor: noticeable, not fatal. The sinc is robust in the rms sense and fragile in the worst-case sense. This gap motivates pulses whose tails decay faster than $1/t$ (\cref{ch:nyquist-criterion-for-zero-isi} and \cref{ch:raised-cosine-and-root-raised-cosine-filtering}).
+
+\paragraph{Sanity checks.} For $\varepsilon=0$, $\sin\pi\varepsilon=0$ and $D_N=0$ for all $N$. \emph{Agreed.} The formula $2\varepsilon\ln10$ gives the increase per decade of the lab's table, exactly to the printed digits. \emph{Agreed.} For small $\varepsilon$ the cursor $g_0\to1$, and the rms ISI$/g_0\approx\sqrt{1-\sinc^2\varepsilon}\approx\pi\varepsilon/\sqrt3$ (using $\sinc^2\varepsilon\approx1-\pi^2\varepsilon^2/3$): $0.0907$ for $\varepsilon=0.05$, against $0.0909$. \emph{Agreed.}
+
+\section{The RC Channel: ISI of Only Postcursors}
+\label{sec:isi-rc}
+
+\paragraph{The problem.} Turn the leak $g_1/g_0=e^{-T/\tau}$ of \cref{ch:baseband-transmission} into a design rule for the bandwidth of the channel.
+
+\paragraph{Derivation.} With a rectangular pulse and sampling at the end of each bit, $g_i=g_0e^{-ix}$ for $i\ge1$ and $g_i=0$ for $i<0$ (nothing arrives before the pulse is sent), with $x=T/\tau$ and $g_0=1-e^{-x}$.
+\begin{enumerate}
+  \item $\sum_{i\ge1}g_i=g_0\sum_{i\ge1}e^{-ix}=g_0\dfrac{e^{-x}}{1-e^{-x}}$ (geometric series).
+  \item Hence
+  \begin{equation}
+    D=\frac{e^{-x}}{1-e^{-x}}.
+    \label{eq:isi-rc}
+  \end{equation}
+  \item The eye is open for $D<1$, i.e.\ $e^{-x}<\tfrac12$, i.e.\ $x>\ln2$, i.e.\ $\tau<T/\ln2=1.443\,T$.
+\end{enumerate}
+
+\paragraph{Interpretation and a tiny example.} The lab's table:
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$\tau/T$ & $g_0$ & $D$ & penalty (dB) & loss of $g_0$ (dB)\\
+\midrule
+$0.25$ & $0.9817$ & $0.0187$ & $0.16$ & $-0.16$\\
+$0.50$ & $0.8647$ & $0.1565$ & $1.48$ & $-1.26$\\
+$1.00$ & $0.6321$ & $0.5820$ & $7.58$ & $-3.98$\\
+$1.20$ & $0.5654$ & $0.7687$ & $12.71$ & $-4.95$\\
+$1.50$ & $0.4866$ & $1.0551$ & closed & $-6.26$\\
+$2.00$ & $0.3935$ & $1.5415$ & closed & $-8.10$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Two losses add when the noise enters after the channel: the cursor itself shrinks ($g_0<1$) and the eye closes by the ISI. At $\tau=T$ the margin over the noise is $g_0(1-D)=0.6321\times0.418=0.264$, which is $-11.6$ dB relative to an ideal channel ($-3.98-7.58$). The eye closes at $\tau=1.443\,T$, i.e.\ when the 3 dB bandwidth $1/(2\pi\tau)$ falls below $0.110/T$.
+
+\paragraph{Sanity checks.} At $\tau/T=1.5$, $x=0.667$, $e^{-x}=0.513>\tfrac12$ and $D=1.055>1$: closed, as the rule says. \emph{Agreed.} The penalty at $\tau=0.25T$, $0.16$ dB, is also $-20\log_{10}(1-0.0187)=0.164$ dB. \emph{Agreed.}
+
+\begin{chemlens}
+ISI is the \emph{carry-over} in a multiproduct pipeline or a batch plant: the residue of the previous batch contaminates the next one, and the engineer sets a purge time. The vocabulary transfers: carry-over depends on how long one waits, i.e.\ on $T/\tau$. \emph{Where the analogy fails:} carry-over is always a positive contamination of mass, while a postcursor adds with the \emph{sign} of the previous symbol, so it can help or hurt; and a plant cannot arrange for overlapping batches to cancel exactly at the instants when the product is measured. A link can: the sinc pulse overlaps everywhere and still has zero ISI at the sampling instants. ``Overlap'' is not ``interference''; interference is defined by the samples.
+\end{chemlens}
+
+\section{A Short Computer Lab}
+\label{sec:isi-lab}
+
+\lstinputlisting[caption={ISI: error probability, bound, timing error of the sinc, and the RC channel (\texttt{ch10\_isi.py}).},label={lst:isi-lab}]{code/ch10_isi.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+error probability at Eb/N0 = 8.0 dB (Eb/N0 = g0^2/(2 sigma^2))
+g(-1), g(0), g(1)           D       no ISI        exact        bound   penalty dB
+(0.0, 1.0, 0.0)          0.00    1.909e-04    1.909e-04    1.909e-04        -0.00
+(0.1, 1.0, 0.3)          0.40    1.909e-04    4.695e-03    1.653e-02         4.44
+(0.2, 1.0, 0.4)          0.60    1.909e-04    1.998e-02    7.767e-02         7.96
+(0.3, 1.0, 0.6)          0.90    1.909e-04    9.191e-02    3.612e-01        20.00
+
+simulation, pulse (0.1, 1.0, 0.3), 500000 symbols: 4.680e-03, exact 4.695e-03, difference -0.16 std
+
+Eb/N0 (dB) needed for Pe = 1e-4
+  no ISI                      8.40
+  (0.1, 1.0, 0.3)        D=0.4  11.94  (extra 3.54 dB, bound 4.44 dB)
+  (0.2, 1.0, 0.4)        D=0.6  15.46  (extra 7.06 dB, bound 7.96 dB)
+  (0.3, 1.0, 0.6)        D=0.9  27.50  (extra 19.10 dB, bound 20.00 dB)
+
+pulse (0.5, 1.0, 0.6) has D = 1.10 >= 1
+  Eb/N0 =  8.0 dB   exact Pe = 1.599e-01
+  Eb/N0 = 14.0 dB   exact Pe = 1.902e-01
+  Eb/N0 = 20.0 dB   exact Pe = 2.303e-01
+  Eb/N0 = 30.0 dB   exact Pe = 2.500e-01
+  noise-free worst case sample: -0.10
+
+sinc pulse sampled eps*T late: peak distortion D_N, terms |k|<=N
+eps          N=10      N=100     N=1000    N=10000   N=100000
+0.05        0.293      0.519      0.749      0.979      1.209
+0.10        0.588      1.040      1.500      1.960      2.420
+0.20        1.191      2.095      3.014      3.935      4.856
+eps = 0.05: increase per decade of N 0.230 ; 2*eps*ln(10) = 0.230
+eps = 0.10: increase per decade of N 0.461 ; 2*eps*ln(10) = 0.461
+eps = 0.20: increase per decade of N 0.921 ; 2*eps*ln(10) = 0.921
+
+the same pulse, rms instead of peak (N = 100000)
+eps     sum_{k!=0} sinc^2(k+eps)   1 - sinc^2(eps)   rms ISI / g0
+0.05    0.008198                   0.008198          0.0909
+0.10    0.032469                   0.032469          0.1832
+0.20    0.124859                   0.124860          0.3777
+
+rectangular pulse + RC lowpass, sample at the end of the bit
+tau/T   g0       D = e^-x/(1-e^-x)   penalty (dB)   loss of g0 (dB)
+0.250   0.9817    0.0187              0.16           -0.16
+0.500   0.8647    0.1565              1.48           -1.26
+1.000   0.6321    0.5820              7.58           -3.98
+1.200   0.5654    0.7687              12.71          -4.95
+1.500   0.4866    1.0551              closed         -6.26
+2.000   0.3935    1.5415              closed         -8.10
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item A sample is $y_m=a_mg_0+\sum_{i\ne0}a_{m-i}g_i+n_m$: the ISI depends on the neighbouring symbols and scales with the signal.
+    \item $D=\sum_{i\ne0}|g_i|/|g_0|$; the eye is open iff $D<1$; the bound $Q(g_0(1-D)/\sigma)$ costs $20\log_{10}\frac1{1-D}$ dB.
+    \item The exact $\Pe$ is an average over symbol patterns; the bound is $0.9$ dB pessimistic at $10^{-4}$ for two neighbours.
+    \item Beyond $D=1$ the error rate has a floor that more power cannot lower.
+    \item The sinc pulse has zero ISI at the right instants but diverging peak distortion under a timing error (tail $1/t$).
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find $D$ for $(g_{-1},g_0,g_1)=(0.1,1,0.2)$.
+
+\exercise[Warm-up] What penalty in dB does $D=0.3$ give?
+
+\exercise[Calculation] The pulse $(g_0,g_1,g_2)=(1,0.5,0.2)$ has only postcursors. Find $D$ and the worst-case noise-free sample.
+
+\exercise[Calculation] For $(g_{-1},g_0,g_1)=(0.2,1,0.1)$ at $\Eb/\No=10$ dB give the exact $\Pe$, the bound and the ISI-free value.
+
+\exercise[Calculation] Find $D$ and the penalty for an RC channel with $\tau/T=0.75$.
+
+\exercise[Calculation] The sinc pulse is sampled with $\varepsilon=0.05$. Find the rms ISI$/g_0$ and compare with $\pi\varepsilon/\sqrt3$.
+
+\exercise[Calculation] Show that the closed-eye floor of the pulse $(0.5,1,0.6)$ is $\tfrac14$.
+
+\exercise[Concept] Why is the exact $\Pe$ always below the bound \cref{eq:isi-bound}, and why is the difference $0.90$ dB at $10^{-4}$ for two neighbours?
+
+\exercise[Concept] Why does more transmit power not cure a closed eye?
+
+\exercise[Lab] Change the lab's first pulse to $(0,1,0.5)$ (one postcursor). Predict $D$, the bound penalty and the extra $\Eb/\No$ at $10^{-4}$, then run.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{10.1:} $D=(0.1+0.2)/1=0.3$.
+
+\textbf{10.2:} $20\log_{10}(1/0.7)=3.10$ dB.
+
+\textbf{10.3:} $D=0.5+0.2=0.7$; worst sample $1-0.7=0.3$ (the cursor $1$ minus both postcursors).
+
+\textbf{10.4:} $D=0.3$, $\sigma=1/\sqrt{20}=0.2236$. Exact: $\tfrac14[Q(1.3/\sigma)+Q(1.1/\sigma)+Q(0.9/\sigma)+Q(0.7/\sigma)]=2.25\times10^{-4}$. Bound: $Q(0.7/0.2236)=Q(3.13)=8.73\times10^{-4}$. ISI-free: $Q(4.47)=3.87\times10^{-6}$.
+
+\textbf{10.5:} $x=1/0.75=1.333$, $e^{-x}=0.2636$, $D=0.2636/0.7364=0.358$; penalty $-20\log_{10}(1-0.358)=3.85$ dB.
+
+\textbf{10.6:} $\sqrt{1-\sinc^2(0.05)}/\sinc(0.05)=0.0909$ (lab). $\pi\cdot0.05/\sqrt3=0.0907$: agreed.
+
+\textbf{10.7:} The four samples are $1\pm0.5\pm0.6$, i.e.\ $2.1$, $1.1$, $0.9$ and $-0.1$. Only the worst pattern ($s_i=-1$ for both neighbours, probability $\tfrac14$) gives a negative sample, so with no noise the decision is wrong for exactly one pattern in four: $\Pe\to\tfrac14$ as $\sigma\to0$ (the lab: $0.250$ at $30$ dB).
+
+\textbf{10.10:} $D=0.5$; bound penalty $20\log_{10}2=6.02$ dB. With one postcursor the worst pattern has probability $\tfrac12$, so the exact value is closer to the bound: $20\log_{10}\bigl(Q^{-1}(10^{-4})/Q^{-1}(2\times10^{-4})\bigr)=0.43$ dB smaller. The lab-style solver gives $13.99$ dB needed against $8.40$ dB, extra $5.59$ dB $=6.02-0.43$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Peak distortion and the bound on $\Pe$ are treated in \citet{proakis2007} (the chapter on digital transmission through bandlimited channels) and \citet{haykin2001}. The cure through pulse shaping follows in \cref{ch:nyquist-criterion-for-zero-isi} and \cref{ch:raised-cosine-and-root-raised-cosine-filtering}; the equalisation of a given channel is a topic for later volumes.
