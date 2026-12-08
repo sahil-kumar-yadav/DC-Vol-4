@@ -1,0 +1,272 @@
+\chapter{Continuous Phase Modulation}
+\label{ch:continuous-phase-modulation}
+
+\begin{prerequisites}
+\Cref{ch:introduction-to-passband-communication} (the complex envelope), \Cref{ch:frequency-shift-keying} (tone correlation $\rho=\sinc(2\Delta fT)$, the distance rule, the phase jumps of switched FSK), \Cref{ch:power-spectral-density-of-digital-signals} (spectra of digital signals), and \Cref{ch:pulse-shaping} (fractional-power bandwidth).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Write the continuous-phase FSK (CPFSK) signal in terms of the modulation index $h$ and show that its envelope is constant.
+    \item Describe the phase tree and count the phase states for a rational $h$.
+    \item Read the bandwidth of CPFSK from its spectrum, and see how $h$ trades bandwidth against distance.
+    \item Compute the minimum distance of merged error events and compare it with BPSK and orthogonal FSK.
+\end{enumerate}
+\end{learningobjectives}
+
+Switched FSK (\cref{ch:frequency-shift-keying}) jumps in phase whenever the tone changes, and the jumps spread the spectrum. \emph{Continuous-phase} modulation removes the jumps: the carrier's phase is a continuous function of time, and the data steer it. The signal keeps a constant envelope, its spectrum is compact, and, as we shall see, a receiver that looks at more than one symbol gains distance.
+
+\section{The CPFSK Signal}
+\label{sec:cpm-signal}
+
+\paragraph{The problem.} Switch between two frequencies without any jump in the phase. What does the phase do, and what is the envelope?
+
+\paragraph{Terms.} The \emph{complex envelope} of a binary \emph{continuous-phase FSK} signal (CPFSK) is $x_l(t)=e^{j\phi(t)}$, with unit amplitude. The data are $\alpha_k\in\{-1,+1\}$ and $T$ is the symbol time. The phase in the $k$th symbol interval is
+\begin{equation}
+  \phi(t)=\phi_k+\pi h\,\alpha_k\,\frac{t-kT}T,\qquad kT\le t<(k+1)T,\qquad \phi_{k+1}=\phi_k+\pi h\,\alpha_k,
+  \label{eq:cpm-phase}
+\end{equation}
+where $h$ is the \emph{modulation index}. The phase is a straight line in each interval, and the next interval starts where the last ended, so $\phi(t)$ has no jumps. The instantaneous frequency offset from the carrier is $\frac1{2\pi}\dot\phi=\alpha_kh/(2T)$: the two tones are $h/T$ apart. By \cref{eq:fsk-rho} with $\Delta f=h/T$, $h=\tfrac12$ gives orthogonal tones for coherent detection.
+
+\paragraph{Derivation of the properties.}
+\begin{enumerate}
+  \item \emph{Constant envelope.} $|x_l(t)|=|e^{j\phi(t)}|=1$ for any $\phi$.
+  \item \emph{Continuity.} Within an interval the phase changes by at most $\pi h$ over $T$, so at $L$ samples per symbol the step between neighbouring samples is $\pi h/L$.
+  \item \emph{Passband signal.} $x(t)=\Re\{e^{j\phi(t)}e^{j2\pi f_ct}\}=\cos(2\pi f_ct+\phi(t))$, of energy $T/2$ per symbol, so $\Eb=T/2$ for one bit per symbol.
+\end{enumerate}
+
+\paragraph{Numbers.} The lab generates $200$ random symbols with $L=16$ samples per symbol:
+\begin{center}\small
+\begin{tabular}{ccc}
+\toprule
+$h$ & largest phase step per sample (rad) & $\pi h/L$ (rad)\\
+\midrule
+$0.25$ & $0.0491$ & $0.0491$\\
+$0.50$ & $0.0982$ & $0.0982$\\
+$0.70$ & $0.1374$ & $0.1374$\\
+$1.00$ & $0.1963$ & $0.1963$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The envelope is $1.0000$ everywhere (minimum and maximum agree to four decimals).
+
+\paragraph{Sanity checks.} (i) The measured step equals $\pi h/L$ to four digits: \emph{agreed}. (ii) A constant envelope means a power amplifier may be run in saturation without distorting the data, unlike the QAM signals of \cref{ch:quadrature-amplitude-modulation}: PAPR $0$ dB. (iii) Letting $h\to0$ gives a carrier with no data at all; the information is carried by the \emph{difference} of the phase slopes.
+
+\begin{keyresult}
+CPFSK: $x_l(t)=e^{j\phi(t)}$ with $\phi$ rising by $\pm\pi h$ in each symbol and continuous at the boundaries. The envelope is constant; the two tones are $h/T$ apart.
+\end{keyresult}
+
+\section{The Phase Tree and the Number of States}
+\label{sec:cpm-tree}
+
+\paragraph{The problem.} The phase at time $kT$ depends on all the past data. How many different values can it take, and what does the receiver have to keep track of?
+
+\paragraph{Terms.} The \emph{phase tree} is the set of all phase paths $\phi(t)$ for all data sequences, starting at $\phi=0$. The \emph{phase state} at $kT$ is $\phi_k\bmod2\pi$. A \emph{rational} index is a ratio of coprime integers, $h=m/p$.
+
+\paragraph{Result, stated without proof.} For $h=m/p$, the phase takes $p$ distinct values modulo $2\pi$ at the symbol instants if $m$ is even and $2p$ values if $m$ is odd. The reason is that $\phi_k=\pi(m/p)\sum\alpha_i$ and the sum of $k$ values of $\pm1$ has the parity of $k$, but the full proof is not given here. The lab counts the distinct values over $3000$ random symbols:
+\begin{center}\small
+\begin{tabular}{ccc}
+\toprule
+$h$ & distinct phases found & rule\\
+\midrule
+$1/4$ & $8$ & $m=1,p=4$: $2p=8$\\
+$1/2$ & $4$ & $m=1,p=2$: $2p=4$\\
+$2/3$ & $3$ & $m=2,p=3$: $p=3$\\
+$7/10$ & $20$ & $m=7,p=10$: $2p=20$\\
+\bottomrule
+\end{tabular}
+\end{center}
+All four counts agree with the rule. Four cases do not prove it, and they were chosen to cover both parities of $m$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=6.5cm,xlabel={$t/T$},ylabel={$\phi/\pi$},xmin=0,xmax=4,ymin=-4.3,ymax=4.3,grid=major,unbounded coords=jump,ytick={-4,-3,-2,-1,0,1,2,3,4}]
+\addplot[thin,blue] table[x=t,y=phi] {figures/cpm_tree.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{The phase tree of CPFSK with $h=\tfrac12$ for the $16$ sequences of four symbols. Each path rises or falls by $\pi/2$ per symbol. At each symbol instant the paths pass through multiples of $\pi/2$, only four different values modulo $2\pi$.}
+\label{fig:cpm-tree}
+\end{figure}
+
+\paragraph{Interpretation.} A finite number of phase states means that a receiver which follows the phase (for example with a Viterbi search, treated in later volumes) needs a finite memory: $4$ states for $h=\tfrac12$, $20$ for $h=0.7$. For an irrational $h$ there is no finite set.
+
+\paragraph{Sanity checks.} (i) $h=\tfrac12$: after one symbol the phase is $\pm\pi/2$, after two $0$ or $\pm\pi$, after three $\pm\pi/2$ or $\pm3\pi/2$: the values $0,\tfrac\pi2,\pi,\tfrac{3\pi}2$ modulo $2\pi$, four in all: \emph{agreed}. (ii) The tree of the figure shows only multiples of $\pi/2$ at the grid times: \emph{agreed}.
+
+\section{Spectrum and Bandwidth}
+\label{sec:cpm-spec}
+
+\paragraph{The problem.} How much bandwidth does CPFSK need, and how does it depend on $h$?
+
+\paragraph{Method.} A closed-form spectrum is not derived here. The lab computes the average of $6$ periodograms of $4096$ random symbols each ($L=16$, Hann window) (a fast Fourier transform estimate), and finds the two-sided width containing $99\%$ of the power, within $\pm8/T$.
+
+\paragraph{Numbers.}
+\begin{center}\small
+\begin{tabular}{ccc}
+\toprule
+$h$ & $99\%$ bandwidth ($1/T$) & power beyond $\pm3/T$\\
+\midrule
+$0.25$ & $0.905$ & $3.1\times10^{-5}$\\
+$0.50$ & $1.189$ & $1.3\times10^{-4}$\\
+$0.70$ & $1.799$ & $2.5\times10^{-4}$\\
+$1.00$ & $2.146$ & $5.3\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For comparison, rectangular-pulse BPSK has $20.57/T$ for $99\%$ of the power (integral of $\sinc^2$, exact total $1$). The widths of CPFSK are $10$ to $20$ times smaller. The bandwidth grows with $h$, as the tones move apart; for $h=0.25$ it is below $1/T$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=7cm,xlabel={$fT$},ylabel={power spectral density (normalised, total power $1$)},xmin=0,xmax=3,ymin=1e-5,ymax=20,ymode=log,grid=major,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,blue] table[x=f,y=h25] {figures/cpm_psd.dat};
+\addplot[thick,black] table[x=f,y=h50] {figures/cpm_psd.dat};
+\addplot[thick,red!70!black] table[x=f,y=h70] {figures/cpm_psd.dat};
+\addplot[thick,green!40!black] table[x=f,y=h100] {figures/cpm_psd.dat};
+\legend{$h=0.25$,$h=0.5$,$h=0.7$,$h=1$}
+\end{axis}
+\end{tikzpicture}
+\caption{Estimated spectra of CPFSK (one side, $f$ measured from the carrier) for four modulation indices. Small $h$ gives a narrow lobe; large $h$ a wide one. The values come from averaged periodograms smoothed over $0.01/T$ and are not exact for the deep minima.}
+\label{fig:cpm-psd}
+\end{figure}
+
+\paragraph{Sanity checks.} (i) The widths increase monotonically with $h$: \emph{agreed}. (ii) $h=0.5$ gives $1.189/T$; the closed form of the next chapter for the same signal ($h=\tfrac12$) gives $1.182/T$: $0.6\%$ apart, \emph{agreed}. (iii) The power outside $\pm3/T$ is at most $5.3\times10^{-4}$ in all cases, so the truncation at $\pm8/T$ barely matters.
+
+\section{Distance and the Value of Memory}
+\label{sec:cpm-dist}
+
+\paragraph{The problem.} Because of the continuous phase, two data sequences that differ in one symbol keep different phases afterwards until they \emph{merge}. How far apart are the signals, and how does the receiver benefit from looking at more than one symbol?
+
+\paragraph{Terms.} Two data sequences \emph{diverge} at the first symbol where they differ. They \emph{merge} when afterwards their phases are equal modulo $2\pi$ and the data agree again. An \emph{error event} is the pair up to the merge. Its squared Euclidean distance between the passband signals is $d^2=\tfrac12\int|x_{l1}-x_{l2}|^2\dd t$, and $\Eb=T/2$, so
+\begin{equation}
+  \frac{d^2}{\Eb}=\frac1T\int|x_{l1}(t)-x_{l2}(t)|^2\dd t.
+  \label{eq:cpm-d2}
+\end{equation}
+For BPSK ($x_l=\pm1$) this is $4$; for orthogonal signals $2$.
+
+\paragraph{Numbers.} The lab enumerates all pairs of sequences of up to $5$ symbols that diverge at the first symbol and merge by the last, and takes the smallest value of \cref{eq:cpm-d2}:
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+$h$ & $N=1$ & $N=2$ & $N=3$ & $N=4$ & $N=5$\\
+\midrule
+$0.25$ & -- & $1.462$ & $1.462$ & $1.462$ & $1.462$\\
+$0.50$ & -- & $4.000$ & $4.000$ & $4.000$ & $4.000$\\
+$0.715$ & -- & $4.846$ & $4.846$ & $4.846$ & $4.846$\\
+$1.00$ & $2.000$ & $2.000$ & $2.000$ & $2.000$ & $2.000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+A dash means no merged event of that length exists. The minimum over the events up to $5$ symbols is the table's value, and it does not change from $N=2$ on for any of the four indices, but nothing here proves that longer events cannot do better.
+
+\paragraph{Interpretation.} (i) $h=\tfrac12$: $d^2/\Eb=4$, the same as BPSK. The signal needs two symbol intervals to merge, and a receiver observing two symbols reaches the BPSK error rate $Q(\sqrt{2\Eb/\No})$; the next chapter shows this by simulation. A receiver looking at one symbol only ($\rho=0$) has $d^2/\Eb=2$, as in \cref{sec:fsk-coh}. (ii) $h=0.715$: $d^2/\Eb=4.846$, i.e.\ $10\log_{10}(4.846/4)=0.83$ dB better than BPSK. For switched FSK at the same tone spacing, \cref{sec:fsk-coh} gives only $2(1+0.2172)=2.43$; keeping the phase continuous and observing longer doubles the distance. (iii) $h=1$: $d^2/\Eb=2$, orthogonal, $3$ dB worse than BPSK. (iv) $h=0.25$: $d^2/\Eb=1.462$, $4.4$ dB below BPSK: the narrow spectrum is paid for in distance.
+
+For maximum-likelihood sequence detection at high SNR the error rate is of the form $\Pe\approx K\,Q\bigl(\sqrt{(d^2/\Eb)\,\Eb/2\No}\bigr)$, with $K$ a constant that counts the nearest events (quoted without proof; $K$ is not computed here). Later volumes go further into the receivers that achieve it.
+
+\paragraph{Sanity checks.} (i) $h=1$ gives the single-interval distance $2$ (both from the lab and from $\rho=\sinc(2)=0$ in \cref{eq:fsk-rho}): \emph{agreed}. (ii) $h=\tfrac12$ gives exactly $4.000$: consistent with the value commonly quoted for MSK (not checked against a reference here). (iii) The value at $h=0.715$, the spacing that minimises $\rho$ in \cref{sec:fsk-coh}, is the largest of the four computed; the lab does not scan $h$ finely, so it does not locate the maximum.
+
+\begin{keyresult}
+CPFSK has a constant envelope and a spectrum that narrows with $h$ ($99\%$ in $0.9/T$ for $h=0.25$, $1.19/T$ for $h=0.5$, $2.15/T$ for $h=1$). The minimum merged-event distance is $d^2/\Eb=1.46$, $4.00$, $4.85$, $2.00$ for $h=0.25$, $0.5$, $0.715$, $1$: $h=\tfrac12$ equals BPSK, $h=0.715$ beats it by $0.83$ dB.
+\end{keyresult}
+
+\begin{commonmistake}
+(a) Treating CPFSK as switched FSK: with continuous phase, the receiver can use the signal beyond one symbol. (b) Writing the modulation index as the tone spacing $\Delta f$; $h=\Delta fT$. (c) Using the single-interval distance $2(1-\rho)$ for CPFSK. (d) Assuming the bandwidth is $h/T$: the spectrum is wider than the tone spacing.
+\end{commonmistake}
+
+\begin{chemlens}
+A continuous-phase signal is like a smooth ramp of a set-point instead of a step change: a controller that follows a slowly ramped set-point excites far fewer high-frequency disturbances than one that sees a step, and the same is true of the phase here, since steps spread the spectrum. \emph{Where the analogy fails:} in a process the ramp is imposed for mechanical or safety reasons and costs only time. In CPM the continuity \emph{couples the symbols}: each decision depends on the past, so the receiver must carry a state (the phase), and a single early error can propagate through the memory. A process ramp has no counterpart to this dependency of the later decisions on earlier data.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where CPM is used.} Gaussian-filtered CPM is used in the GSM cellular system and in some other radios that need a constant envelope and a compact spectrum; this statement comes from general knowledge and has not been checked against a reference here. \Cref{ch:minimum-shift-keying} treats the case $h=\tfrac12$.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:cpm-lab}
+
+\lstinputlisting[caption={CPFSK: phase tree, spectrum and distance (\texttt{ch27\_cpm.py}).},label={lst:cpm-lab}]{code/ch27_cpm.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+h      largest sample-to-sample phase step (rad)   envelope |s| (min, max)
+0.25   0.0491  (pi h / L = 0.0491)                   1.0000  1.0000
+0.50   0.0982  (pi h / L = 0.0982)                   1.0000  1.0000
+0.70   0.1374  (pi h / L = 0.1374)                   1.0000  1.0000
+1.00   0.1963  (pi h / L = 0.1963)                   1.0000  1.0000
+
+number of distinct phase values (mod 2 pi) at the symbol instants
+h       distinct   rule (h = m/p: p states if m even, 2p if m odd)
+0.2500    8        m=1, p=4: 8
+0.5000    4        m=1, p=2: 4
+0.6667    3        m=2, p=3: 3
+0.7000   20        m=7, p=10: 20
+
+power spectrum from 6 blocks of 4096 symbols (Hann window), T = 1, L = 16
+h      99% bandwidth (two-sided, in 1/T)   power beyond +-3/T
+0.25   0.905                               3.14e-05
+0.50   1.189                               1.28e-04
+0.70   1.799                               2.54e-04
+1.00   2.146                               5.25e-04
+BPSK, rectangular pulse: 99% bandwidth 20.57/T (integral of sinc^2, exact total 1)
+
+d^2/Eb of merged error events (Eb = T/2), observation up to N symbols
+h       N=1     N=2     N=3     N=4     N=5     orthogonal FSK 2, BPSK 4
+0.250    -    1.462  1.462  1.462  1.462
+0.500    -    4.000  4.000  4.000  4.000
+0.715    -    4.846  4.846  4.846  4.846
+1.000  2.000  2.000  2.000  2.000  2.000
+
+wrote figures/cpm_psd.dat and figures/cpm_tree.dat
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item CPFSK: $x_l=e^{j\phi(t)}$, phase $\pm\pi h$ per symbol, continuous; constant envelope.
+    \item Rational $h=m/p$ gives $p$ or $2p$ phase states (stated without proof, checked on four cases).
+    \item Bandwidth ($99\%$) grows with $h$: $0.9$, $1.19$, $2.15$ ($/T$) for $0.25$, $0.5$, $1$; BPSK with a rectangular pulse needs $20.6/T$.
+    \item Merged-event distance $d^2/\Eb$: $4.00$ for $h=\tfrac12$ (BPSK), $4.85$ for $h=0.715$, $2.00$ for $h=1$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] CPFSK with $h=0.5$ and $T=1\ \mu$s. Find the frequency offsets $\pm h/2T$.
+
+\exercise[Warm-up] By how many degrees does the phase change in one symbol for $h=0.7$?
+
+\exercise[Calculation] Use the rule of \cref{sec:cpm-tree} to give the number of phase states for $h=3/4$.
+
+\exercise[Calculation] By how many dB does $h=0.715$ improve on BPSK in $d^2/\Eb$?
+
+\exercise[Calculation] A $1$ Mbit/s CPFSK link with $h=0.5$ ($T=1\ \mu$s). Find the $99\%$ bandwidth.
+
+\exercise[Calculation] Find the $99\%$ bandwidth of rectangular-pulse BPSK at $1$ Mbit/s and compare.
+
+\exercise[Concept] Why is the envelope of CPFSK constant for every $h$ and every data sequence?
+
+\exercise[Concept] Why does the spectrum widen as $h$ grows?
+
+\exercise[Concept] Why does $d^2/\Eb$ fall from $4.85$ at $h=0.715$ to $2.00$ at $h=1$?
+
+\exercise[Lab] Add $h=0.6$ to the lab's distance table and predict whether $d^2/\Eb$ lies between $4.00$ and $4.85$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{27.1:} $\pm h/(2T)=\pm250$ kHz; the tones are $500$ kHz apart.
+
+\textbf{27.2:} $0.7\times180^\circ=126^\circ$.
+
+\textbf{27.3:} $m=3$ (odd), $p=4$: $2p=8$ states (by the rule, which was not checked for this $h$ in the lab).
+
+\textbf{27.4:} $10\log_{10}(4.846/4)=0.83$ dB.
+
+\textbf{27.5:} $1.189/T=1.189$ MHz.
+
+\textbf{27.6:} $20.57/T=20.57$ MHz, about $17$ times as much.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Continuous-phase modulation is treated in \citet{proakis2007}. Receivers that exploit the memory of the phase are the topic of later volumes.

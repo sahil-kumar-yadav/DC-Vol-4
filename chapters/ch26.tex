@@ -1,0 +1,278 @@
+\chapter{Differential PSK}
+\label{ch:differential-psk}
+
+\begin{prerequisites}
+\Cref{ch:binary-phase-shift-keying} and \Cref{ch:quadrature-phase-shift-keying} (BPSK and QPSK, $\Pe=Q(\sqrt{2\Eb/\No})$), \Cref{ch:carrier-modulation-and-demodulation} (the carrier phase and its $\pi$ ambiguity), and \Cref{ch:frequency-shift-keying} (non-coherent orthogonal detection, $\tfrac12e^{-\Eb/2\No}$, quoted without proof there).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Encode data differentially and explain why the decoder is immune to a constant phase offset.
+    \item Derive $\mathrm{BER}=2p(1-p)$ for coherent detection followed by differential decoding.
+    \item Describe differential detection of DBPSK, state $\Pe=\tfrac12e^{-\Eb/\No}$, and relate it to non-coherent FSK.
+    \item Compare the cost of DBPSK and DQPSK against coherent detection.
+\end{enumerate}
+\end{learningobjectives}
+
+A coherent receiver must know the carrier phase, and a PSK receiver that estimates it from the signal cannot tell which of $M$ rotations is the right one (\cref{sec:cmd-recover}). Differential PSK solves both problems at once by carrying the data in the \emph{change} of phase from one symbol to the next. The price is a small increase in error rate.
+
+\section{Differential Encoding}
+\label{sec:dps-enc}
+
+\paragraph{The problem.} The receiver's carrier estimate has a $\pi$ ambiguity for BPSK: if it is wrong, every decision is inverted. How can the data survive that?
+
+\paragraph{Terms.} Let $b_k\in\{0,1\}$ be the data. \emph{Differential encoding} sends the bit $d_k=d_{k-1}\oplus b_k$ ($\oplus$ is exclusive or), after a \emph{reference} symbol $d_0$ (here $0$). The coded bit $d_k$ is then mapped to $\pm1$ as in BPSK. \emph{Differential decoding} recovers $\hat b_k=\hat d_k\oplus\hat d_{k-1}$ from the received decisions $\hat d_k$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item Without errors, $\hat d_k\oplus\hat d_{k-1}=d_k\oplus d_{k-1}=b_k$.
+  \item Suppose every decision is inverted (a $\pi$ error): $\hat d_k=d_k\oplus1$. Then $\hat d_k\oplus\hat d_{k-1}=(d_k\oplus1)\oplus(d_{k-1}\oplus1)=d_k\oplus d_{k-1}=b_k$, because $1\oplus1=0$.
+  \item So the decoder is independent of a constant inversion. The same holds for any constant phase offset in the QPSK case, with the exclusive-or replaced by addition of phase steps modulo $2\pi$ (\cref{sec:dps-dqpsk}).
+\end{enumerate}
+
+\paragraph{Numbers.} The lab sends $20$ random data bits. With the carrier phase $0$ the coded bits $d_k$ differ from the data in $6$ places (they are not the data); with a phase of $180^\circ$ they differ in $14$, which is $20-6$: all the coded bits are inverted. In both cases differential decoding recovers all $20$ bits, with $0$ errors.
+
+\paragraph{Sanity checks.} (i) $6+14=20$ confirms that the $180^\circ$ case is the complement of the $0^\circ$ case: \emph{agreed}. (ii) The data survive both phases: \emph{agreed}. (iii) The price: one wrong decision $\hat d_k$ spoils \emph{two} data bits, $b_k$ and $b_{k+1}$; the next section measures this.
+
+\begin{keyresult}
+Differential encoding $d_k=d_{k-1}\oplus b_k$ and decoding $\hat b_k=\hat d_k\oplus\hat d_{k-1}$ make the data independent of a constant inversion of the carrier phase. A single wrong decision causes two bit errors.
+\end{keyresult}
+
+\section{Coherent Detection with Differential Decoding}
+\label{sec:dps-coh}
+
+\paragraph{The problem.} Use the coherent BPSK receiver and differential decoding afterwards. What is the BER?
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item Let $p=Q(\sqrt{2\Eb/\No})$ be the probability that one coherent decision $\hat d_k$ is wrong. The noise samples of different symbols are independent, so the decision errors $e_k$ are independent.
+  \item The data bit is wrong, $\hat b_k\ne b_k$, exactly when $e_k\oplus e_{k-1}=1$: one of the two decisions wrong and the other right.
+  \item Hence
+  \begin{equation}
+    \mathrm{BER}=p(1-p)+(1-p)p=2p(1-p).
+    \label{eq:dps-coh}
+  \end{equation}
+\end{enumerate}
+The bit errors are \emph{not} independent: $X_k=e_{k-1}\oplus e_k$ and $X_{k+1}=e_k\oplus e_{k+1}$ share $e_k$, and $\Prob(X_k=X_{k+1}=1)=p(1-p)^2+(1-p)p^2=p(1-p)$. So the variance of the number of bit errors in $N$ bits is $N(v+2c)$ with $v=\mathrm{BER}(1-\mathrm{BER})$ and $c=p(1-p)-\mathrm{BER}^2$, larger than the binomial value $Nv$. The lab uses this variance in its $z$-values.
+
+\paragraph{Numbers.} $400000$ bits per row:
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$\Eb/\No$ & BER measured & $2p(1-p)$ & $p$ & $z$ (corrected)\\
+\midrule
+$4$ dB & $2.484\times10^{-2}$ & $2.469\times10^{-2}$ & $1.250\times10^{-2}$ & $0.45$\\
+$6$ dB & $5.140\times10^{-3}$ & $4.765\times10^{-3}$ & $2.388\times10^{-3}$ & $2.44$\\
+$8$ dB & $3.75\times10^{-4}$ & $3.817\times10^{-4}$ & $1.909\times10^{-4}$ & $-0.15$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Two rows agree \emph{statistically}; the $6$ dB row is $2.4$ standard deviations high, even with the corrected variance. (Before the correction the same row was $3.4$ standard deviations high; the run was not repeated with other seeds, so it is not known whether this is a fluctuation.) The doubling is clear: at $8$ dB the BER is $2.0$ times $p$.
+
+\paragraph{Sanity checks.} (i) For small $p$, $2p(1-p)\approx2p$: a factor of $2$, the double count, \emph{agreed} with the table ($3.82\times10^{-4}$ against $2\times1.91\times10^{-4}$). (ii) For $p=\tfrac12$ the formula gives $\tfrac12$: guessing: \emph{agreed}. (iii) The loss in $\Eb/\No$ at $\Pe=10^{-5}$: $2p(1-p)=10^{-5}$ needs $p=5.0\times10^{-6}$, i.e.\ $9.89$ dB against $9.59$ dB: $0.30$ dB.
+
+\begin{keyresult}
+Coherent detection with differential decoding: $\mathrm{BER}=2p(1-p)$, $p=Q(\sqrt{2\Eb/\No})$. The cost against plain coherent BPSK is a factor $2$ in BER, $0.30$ dB in $\Eb/\No$ at $10^{-5}$.
+\end{keyresult}
+
+\section{Differential Detection of DBPSK}
+\label{sec:dps-diff}
+
+\paragraph{The problem.} Remove the carrier recovery entirely. Compare each received symbol with the previous one, with no estimate of the carrier phase.
+
+\paragraph{Terms.} Let $r_k$ be the complex correlator output of symbol $k$, $r_k=s_ke^{j\theta}+n_k$ with $s_k=\pm\sqrt{\Eb}$ and an unknown but constant phase $\theta$. \emph{Differential detection} decides on the sign of $\Re\{r_kr_{k-1}^*\}$: a positive value means no phase change ($b_k=0$).
+
+\paragraph{Derivation of the decision variable's structure.}
+\begin{enumerate}
+  \item Without noise, $r_kr_{k-1}^*=s_ks_{k-1}$ (the phase $\theta$ cancels): positive for $b_k=0$, negative for $b_k=1$.
+  \item For any complex $a,b$: $|a+b|^2-|a-b|^2=4\Re\{ab^*\}$. So the test is the comparison of $|r_k+r_{k-1}|^2$ with $|r_k-r_{k-1}|^2$.
+  \item If $b_k=0$, $r_k+r_{k-1}$ contains the signal with twice the amplitude (energy $4\Eb$) and $r_k-r_{k-1}$ contains noise only. The noises of the sum and the difference are independent, each with twice the noise density $2\No$.
+  \item This is a non-coherent test between two ``orthogonal'' alternatives, as in \cref{sec:fsk-nc}, with $E/\No$ replaced by $4\Eb/2\No=2\Eb/\No$. Using \cref{eq:fsk-nc} (quoted without proof) one finds
+  \begin{equation}
+    \Pe=\tfrac12\exp\!\left(-\frac{\Eb}{\No}\right).
+    \label{eq:dps-dbpsk}
+  \end{equation}
+\end{enumerate}
+\Cref{eq:dps-dbpsk} is therefore a corollary of the non-coherent FSK result, not an independent proof.
+
+\paragraph{Numbers.} The lab uses a random phase $\theta$ held constant, $400000$ bits per row:
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$\Eb/\No$ & BER measured & \cref{eq:dps-dbpsk} & $z$ & coherent BPSK\\
+\midrule
+$4$ dB & $3.997\times10^{-2}$ & $4.056\times10^{-2}$ & $-1.88$ & $1.250\times10^{-2}$\\
+$6$ dB & $9.29\times10^{-3}$ & $9.33\times10^{-3}$ & $-0.30$ & $2.39\times10^{-3}$\\
+$8$ dB & $9.13\times10^{-4}$ & $9.09\times10^{-4}$ & $0.06$ & $1.91\times10^{-4}$\\
+$10$ dB & $1.75\times10^{-5}$ & $2.27\times10^{-5}$ & $-0.69$ & $3.87\times10^{-6}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+All four rows agree with \cref{eq:dps-dbpsk} \emph{statistically} (largest $|z|=1.88$; these $z$ ignore the correlation between neighbouring errors, which makes the true standard deviation somewhat larger). Inverting the formula, $\Eb/\No=\ln\frac1{2\Pe}$ gives
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$\Pe$ & DBPSK & coherent BPSK & penalty\\
+\midrule
+$10^{-3}$ & $7.93$ dB & $6.79$ dB & $1.14$ dB\\
+$10^{-4}$ & $9.30$ dB & $8.40$ dB & $0.90$ dB\\
+$10^{-5}$ & $10.34$ dB & $9.59$ dB & $0.75$ dB\\
+\bottomrule
+\end{tabular}
+\end{center}
+Against coherent detection \emph{with differential decoding} (\cref{sec:dps-coh}), the penalty at $10^{-5}$ is $10.34-9.89=0.45$ dB.
+
+\paragraph{Sanity checks.} (i) DBPSK is worse than coherent BPSK in every row: \emph{agreed}. (ii) The penalty falls toward $0.75$ dB at $10^{-5}$: at high SNR the phase reference taken from the previous symbol is almost as good as a known one. (iii) The assumption is that $\theta$ is the same for two consecutive symbols; a drifting phase degrades the result and is not simulated here.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=7cm,xlabel={$\Eb/\No$ (dB)},ylabel={bit error rate},xmin=0,xmax=12,ymin=1e-6,ymax=1,ymode=log,grid=major,legend pos=south west,legend style={font=\scriptsize}]
+\addplot[thick,blue] table[x=db,y=coh] {figures/dpsk_ber.dat};
+\addplot[thick,green!40!black] table[x=db,y=diffcoh] {figures/dpsk_ber.dat};
+\addplot[thick,red!70!black] table[x=db,y=dbpsk] {figures/dpsk_ber.dat};
+\addplot+[only marks,mark=*,mark size=1.8pt,red!70!black] coordinates {(4,3.997e-2)(6,9.29e-3)(8,9.13e-4)(10,1.75e-5)};
+\addplot+[only marks,mark=square*,mark size=1.8pt,black] coordinates {(7,8.523e-3)(8,3.568e-3)(9,1.265e-3)(10,3.60e-4)(11,6.33e-5)};
+\legend{coherent BPSK,coherent + diff.\ decoding,DBPSK $\tfrac12e^{-\Eb/\No}$,lab DBPSK,lab DQPSK}
+\end{axis}
+\end{tikzpicture}
+\caption{Bit error rates against $\Eb/\No$. DBPSK needs $0.8$ to $1.1$ dB more than coherent BPSK in the range shown. Squares: the lab's DQPSK, which lies to the right of QPSK by about $2.4$ dB at $10^{-3}$ (\cref{sec:dps-dqpsk}; the QPSK curve is the BPSK curve).}
+\label{fig:dps-ber}
+\end{figure}
+
+\begin{keyresult}
+DBPSK with differential detection needs no carrier: $\Pe=\tfrac12e^{-\Eb/\No}$ (a corollary of the non-coherent FSK formula), a penalty of $1.14$, $0.90$, $0.75$ dB against coherent BPSK at $10^{-3},10^{-4},10^{-5}$.
+\end{keyresult}
+
+\section{Differential QPSK}
+\label{sec:dps-dqpsk}
+
+\paragraph{The problem.} Carry two bits per symbol and keep the freedom from the carrier phase.
+
+\paragraph{Terms.} \emph{DQPSK} sends the phase step $k\pi/2$ with $k\in\{0,1,2,3\}$ from symbol to symbol, the step $k$ chosen from a Gray-coded pair of bits ($00\to0$, $01\to1$, $11\to2$, $10\to3$). The receiver computes $\arg\bigl(r_kr_{k-1}^*\bigr)$ and rounds it to the nearest multiple of $\pi/2$.
+
+\paragraph{Numbers.} The lab uses $300000$ symbols per point and a random constant phase. Here $\Eb$ is half the symbol energy:
+\begin{center}\small
+\begin{tabular}{ccc}
+\toprule
+$\Eb/\No$ & BER, DQPSK (measured) & BER, coherent QPSK (theory)\\
+\midrule
+$7$ dB & $8.52\times10^{-3}$ & $7.73\times10^{-4}$\\
+$8$ dB & $3.57\times10^{-3}$ & $1.91\times10^{-4}$\\
+$9$ dB & $1.265\times10^{-3}$ & $3.36\times10^{-5}$\\
+$10$ dB & $3.60\times10^{-4}$ & $3.87\times10^{-6}$\\
+$11$ dB & $6.33\times10^{-5}$ & $2.61\times10^{-7}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Interpolating the DQPSK measurements to $\mathrm{BER}=10^{-3}$ gives $9.19$ dB against $6.79$ dB for coherent QPSK: a penalty of $2.40$ dB. This number is \emph{measured}, from five points with the usual sampling error, and no closed form is derived here. The penalty is larger than DBPSK's $1.14$ dB at the same BER; a plausible reason is that the four-point decision regions are narrower than DBPSK's two, but this is not derived here.
+
+\paragraph{Sanity checks.} (i) The differential detector is worse than coherent QPSK in every row: \emph{agreed}. (ii) The measured BER falls by a factor of about $2.4$, $2.8$, $3.5$, $5.7$ per dB between the five points (e.g.\ $8.52\times10^{-3}/3.57\times10^{-3}=2.4$); no trend in the penalty is drawn from five points.
+
+\begin{commonmistake}
+(a) Using $2p(1-p)$ for DBPSK (it describes coherent detection plus differential decoding). (b) Forgetting the reference symbol. (c) Assuming the phase is constant over many symbols: differential detection needs it constant over two. (d) Comparing the penalties of DBPSK ($1.14$ dB at $10^{-3}$) and DQPSK ($2.40$ dB) without noting they are different quantities (a formula-based and a measured value).
+\end{commonmistake}
+
+\begin{chemlens}
+Differential detection is like measuring a concentration \emph{change} between two consecutive samples instead of an absolute level: a constant offset (an uncalibrated detector) drops out, but the noise of both samples enters the difference. \emph{Where the analogy fails:} in a laboratory the two samples are taken at the same detector with the same offset, so subtracting is nearly free. In DPSK the reference symbol is as noisy as the symbol it is compared with, so both noises enter, and the effective noise power doubles. That is the origin of the $0.75$ to $1.14$ dB penalty, and the process engineer has no direct counterpart, since a calibration offset has no noise of its own.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where differential PSK is used.} Differential encoding is used wherever a phase ambiguity cannot be tolerated, and $\pi/4$-shifted DQPSK has been used in some digital cellular and trunked-radio systems. These statements come from general knowledge and have not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:dps-lab}
+
+\lstinputlisting[caption={Differential encoding and detection (\texttt{ch26\_dpsk.py}).},label={lst:dps-lab}]{code/ch26_dpsk.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+20 data bits, differential encoding, reference symbol first
+data    : 00100100101000000111
+coded   : 000111000110000000101
+phase   0 deg: coded bits differ from data in  6 of 20; differential decoding wrong in 0
+phase 180 deg: coded bits differ from data in 14 of 20; differential decoding wrong in 0
+
+coherent BPSK decisions, then differential decoding, 400000 bits
+Eb/N0    BER meas      2p(1-p)       p = Q(sqrt(2Eb/N0))   z (corr.)
+4 dB    2.4845e-02   2.4689e-02   1.2501e-02           0.45
+6 dB    5.1400e-03   4.7652e-03   2.3883e-03           2.44
+8 dB    3.7500e-04   3.8174e-04   1.9091e-04          -0.15
+
+DBPSK with differential detection Re{r_k conj(r_{k-1})}, random constant phase, 400000 bits
+Eb/N0    BER meas      (1/2)exp(-Eb/N0)   z      coherent BPSK
+ 4 dB    3.9973e-02   4.0558e-02         -1.88  1.2501e-02
+ 6 dB    9.2875e-03   9.3328e-03         -0.30  2.3883e-03
+ 8 dB    9.1250e-04   9.0940e-04          0.06  1.9091e-04
+10 dB    1.7500e-05   2.2700e-05         -0.69  3.8721e-06
+required Eb/N0, inverting (1/2) exp(-x) = Pe  versus coherent BPSK
+Pe = 1e-03: DBPSK 7.93 dB, coherent 6.79 dB, penalty 1.14 dB
+Pe = 1e-04: DBPSK 9.30 dB, coherent 8.40 dB, penalty 0.90 dB
+Pe = 1e-05: DBPSK 10.34 dB, coherent 9.59 dB, penalty 0.75 dB
+
+DQPSK, Gray-coded phase steps, 300000 symbols per point
+Eb/N0    BER differential detection   BER coherent QPSK (theory)
+ 7.0 dB   8.5233e-03                  7.7267e-04
+ 8.0 dB   3.5683e-03                  1.9091e-04
+ 9.0 dB   1.2650e-03                  3.3627e-05
+10.0 dB   3.6000e-04                  3.8721e-06
+11.0 dB   6.3333e-05                  2.6131e-07
+Eb/N0 for BER 1e-3 by interpolation: DQPSK 9.19 dB, coherent QPSK 6.79 dB, penalty 2.40 dB
+
+wrote figures/dpsk_ber.dat (coherent, differential decoding, DBPSK)
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Differential encoding $d_k=d_{k-1}\oplus b_k$ removes the phase ambiguity; one decision error gives two bit errors.
+    \item Coherent detection plus differential decoding: $\mathrm{BER}=2p(1-p)$, $0.30$ dB at $10^{-5}$.
+    \item DBPSK with differential detection: $\tfrac12e^{-\Eb/\No}$ (via the non-coherent FSK result); about $0.75$--$1.1$ dB worse than coherent BPSK.
+    \item DQPSK: $2.4$ dB worse than coherent QPSK at $10^{-3}$ (measured).
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Differentially encode the data $1\,0\,1\,1$ with the reference $d_0=0$.
+
+\exercise[Warm-up] Invert all the coded bits of exercise~1 and decode them.
+
+\exercise[Calculation] Find the DBPSK error rate at $\Eb/\No=8$ dB.
+
+\exercise[Calculation] Find the BER of coherent detection plus differential decoding at $\Eb/\No=10$ dB.
+
+\exercise[Calculation] What $\Eb/\No$ (dB) does DBPSK need for $\Pe=10^{-6}$?
+
+\exercise[Calculation] Find the penalty of DBPSK against coherent BPSK at $\Pe=10^{-4}$.
+
+\exercise[Calculation] A DQPSK receiver measures the phase difference $100^\circ$. Which two bits are decided?
+
+\exercise[Concept] Why does one wrong decision cause two data errors?
+
+\exercise[Concept] Why must the carrier phase be constant over two symbols for differential detection?
+
+\exercise[Lab] In the lab's part~3, replace the constant phase by a phase that advances $0.2$ rad per symbol and predict the effect on the BER.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{26.1:} $d_0=0$; $d_1=0\oplus1=1$; $d_2=1\oplus0=1$; $d_3=1\oplus1=0$; $d_4=0\oplus1=1$. Coded: $0\,1\,1\,0\,1$.
+
+\textbf{26.2:} Inverted: $1\,0\,0\,1\,0$. Decoding: $0\oplus1=1$; $0\oplus0=0$; $1\oplus0=1$; $0\oplus1=1$: the data $1\,0\,1\,1$ again.
+
+\textbf{26.3:} $\tfrac12e^{-6.31}=9.09\times10^{-4}$.
+
+\textbf{26.4:} $p=Q(\sqrt{20})=3.87\times10^{-6}$, so $2p(1-p)=7.74\times10^{-6}$.
+
+\textbf{26.5:} $\ln(1/(2\times10^{-6}))=13.12$, i.e.\ $11.18$ dB.
+
+\textbf{26.6:} $9.30-8.40=0.90$ dB.
+
+\textbf{26.7:} $100^\circ/90^\circ=1.11$, rounded to the step $k=1$, which is the bit pair $01$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Differential PSK and its detection are treated in \citet{proakis2007} and \citet{haykin2001}. The next chapter keeps the phase continuous from symbol to symbol instead of differential.

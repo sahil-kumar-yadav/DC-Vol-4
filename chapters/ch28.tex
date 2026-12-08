@@ -1,0 +1,271 @@
+\chapter{Minimum Shift Keying}
+\label{ch:minimum-shift-keying}
+
+\begin{prerequisites}
+\Cref{ch:continuous-phase-modulation} (CPFSK, $h$, merged-event distance), \Cref{ch:quadrature-phase-shift-keying} (offset QPSK and its envelope), \Cref{ch:frequency-shift-keying} (orthogonal tones at $1/2T$), and \Cref{ch:pulse-shaping} (the half-sine pulse and its $1/f^4$ spectrum).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define MSK as CPFSK with $h=\tfrac12$ and as offset QPSK with half-sine pulses, and show that the two are the same signal.
+    \item Explain why one-symbol detection costs $3$ dB and two-symbol (offset-QPSK) detection reaches the BPSK error rate.
+    \item State the MSK spectrum, find its first null and its $1/f^4$ tail, and compare with rectangular-pulse QPSK.
+    \item Say what MSK gives up in spectral efficiency to keep a constant envelope.
+\end{enumerate}
+\end{learningobjectives}
+
+\emph{Minimum shift keying} is the CPFSK with the smallest tone spacing that keeps the two tones orthogonal for coherent detection: $\Delta f=1/(2T)$, i.e.\ $h=\tfrac12$ (\cref{eq:fsk-rho}). It can be seen in two equivalent ways, and each view explains something the other does not.
+
+\section{Two Views of the Same Signal}
+\label{sec:msk-views}
+
+\paragraph{The problem.} Show that the offset QPSK signal with half-sine pulses is a constant-envelope, continuous-phase FSK with $h=\tfrac12$.
+
+\paragraph{Terms.} Let $T$ be the bit time and $p(t)=\sin\!\bigl(\pi t/2T\bigr)$ for $0\le t\le2T$ (a \emph{half-sine pulse}, two bit times long). The \emph{offset QPSK form} of MSK has the complex envelope
+\begin{equation}
+  x_l(t)=\sum_ma_m^{I}\,p(t-2mT)+j\sum_ma_m^{Q}\,p\bigl(t-(2m+1)T\bigr),\qquad a^I_m,a^Q_m=\pm1.
+  \label{eq:msk-oqpsk}
+\end{equation}
+The I pulses start at the even multiples of $T$ and the Q pulses at the odd ones, so the rails are offset by $T$ (\cref{sec:qpsk-oqpsk}). Each pulse lasts $2T$.
+
+\paragraph{Derivation.} Take the interval $T\le t<2T$ and let $u=t-T\in[0,T)$ and $\theta=\pi u/2T\in[0,\pi/2)$. Only one I pulse (the one starting at $0$) and one Q pulse (the one starting at $T$) are active, with the data $a=a_0^I$ and $b=a_0^Q$.
+\begin{enumerate}
+  \item $p(t)=\sin(\pi t/2T)=\sin(\theta+\pi/2)=\cos\theta$ for the I pulse, and $p(t-T)=\sin\theta$ for the Q pulse.
+  \item Hence $x_l=a\cos\theta+jb\sin\theta$.
+  \item If $a=+1$: $x_l=\cos\theta+jb\sin\theta=e^{jb\theta}$, a phase $b\theta$, rising or falling by $\pi/2$ over the interval.
+  \item If $a=-1$: $x_l=-\cos\theta+jb\sin\theta=-e^{-jb\theta}$, whose phase is $\pi-b\theta$, moving by $-b\pi/2$.
+  \item In both cases the phase is linear in $u$ with slope $\alpha\,\pi/2T$ where $\alpha=ab=\pm1$, and $|x_l|^2=\cos^2\theta+\sin^2\theta=1$.
+\end{enumerate}
+The same holds in the other intervals with the roles of I and Q exchanged. The pulses are continuous (they vanish at their ends), so at the boundaries the phase is continuous too. This is \cref{eq:cpm-phase} with $h=\tfrac12$ and the symbol $\alpha_k$ equal to the \emph{product of the two overlapping rail bits}.
+
+\paragraph{Numbers.} The lab builds $800$ bits in the offset QPSK form (with $L=8$ samples per bit) and examines the interior:
+\begin{center}\small
+\begin{tabular}{lc}
+\toprule
+quantity & value\\
+\midrule
+envelope $|x_l|$, minimum and maximum & $1.000000$, $1.000000$\\
+largest phase step between samples & $0.1963$ rad ($=\pi/2L$)\\
+phase change over each symbol interval & $\pm\pi/2$ within $5.3\times10^{-15}$ rad\\
+rebuilt CPFSK from the recovered $\alpha_k$ & largest difference $2.9\times10^{-14}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The signal built as offset QPSK is therefore the $h=\tfrac12$ CPFSK to rounding error.
+
+\paragraph{Sanity checks.} (i) The envelope is exactly $1$ at every sample, as derived: \emph{agreed}. (ii) The maximum phase step $\pi/2L=0.1963$ equals the CPFSK value $\pi h/L$ at $h=\tfrac12$: \emph{agreed}. (iii) Two QPSK-like rails normally give an envelope that varies (\cref{sec:qpsk-oqpsk}): here the half-sine pulses make the sum of squares constant, which is special to this pulse.
+
+\begin{keyresult}
+MSK $=$ CPFSK with $h=\tfrac12$ $=$ offset QPSK with half-sine pulses of length $2T$. The CPFSK symbol is $\alpha_k=a^I\,a^Q$ (product of the two overlapping rail bits). The envelope is exactly constant.
+\end{keyresult}
+
+\section{Detection: One Symbol or Two}
+\label{sec:msk-det}
+
+\paragraph{The problem.} Two receivers suggest themselves: look at the tones over one symbol interval $T$ (CPFSK view) or correlate each rail with its half-sine pulse over $2T$ (offset QPSK view). How do they differ?
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item \emph{Offset QPSK receiver.} Correlate the I rail with $p(t-2mT)$ over $[2mT,(2m+2)T]$. The pulses on one rail do not overlap, and the Q pulses are orthogonal to the I ones, so the output is $y=a+n$, with the pulse of unit energy and noise variance $\No$ (units of \cref{sec:bpsk-link}, $T=1$, $\Eb=\tfrac12$). This is BPSK: $\Pe=Q(1/\sqrt{\No})=Q\bigl(\sqrt{2\Eb/\No}\bigr)$.
+  \item \emph{One-symbol receiver.} Correlate over one interval $T$ with the two candidate phase slopes. The tones are orthogonal (distance $d^2=2\Eb$, \cref{sec:fsk-coh}), so $\Pe=Q\bigl(\sqrt{\Eb/\No}\bigr)$: $3$ dB worse.
+\end{enumerate}
+The difference is the observation length. The merged-event distance of $4\Eb$ (\cref{sec:cpm-dist}) needs two symbol intervals; a receiver that looks at one interval reaches only half of it.
+
+\paragraph{Numbers.} $60000$ bits per row, $L=8$ samples per symbol:
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+receiver & $\Eb/\No$ & BER measured & prediction ($z$)\\
+\midrule
+offset QPSK, $2T$ & $2$ dB & $3.687\times10^{-2}$ & $3.751\times10^{-2}$ ($-0.82$)\\
+ & $4$ dB & $1.218\times10^{-2}$ & $1.250\times10^{-2}$ ($-0.70$)\\
+ & $6$ dB & $2.517\times10^{-3}$ & $2.388\times10^{-3}$ ($0.64$)\\
+ & $8$ dB & $2.33\times10^{-4}$ & $1.91\times10^{-4}$ ($0.75$)\\
+\midrule
+one symbol, $T$ & $4$ dB & $5.603\times10^{-2}$ & $5.650\times10^{-2}$ ($-0.49$)\\
+ & $6$ dB & $2.333\times10^{-2}$ & $2.301\times10^{-2}$ ($0.53$)\\
+ & $8$ dB & $6.18\times10^{-3}$ & $6.00\times10^{-3}$ ($0.57$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+All seven rows agree with their predictions \emph{statistically} ($|z|\le0.82$). (In the lab the tones are sampled at the middle of each sample interval. Sampled at the left edge, the discrete correlation of the two tones is $0.125$ instead of $0$ at $L=8$, and the receiver is visibly worse than theory.)
+
+\paragraph{Sanity checks.} (i) At $8$ dB the offset QPSK receiver gives $2.3\times10^{-4}$ against $6.2\times10^{-3}$ for the one-symbol receiver: $27$ times fewer errors for the same $\Eb/\No$. (ii) The offset-QPSK row is the BPSK rate: MSK is as good as BPSK in $\Eb/\No$ when detected over $2T$: \emph{agreed}. (iii) The rail bits $a^I_m,a^Q_m$ are what this receiver decides; the CPFSK symbols are their products, so the mapping of data to rail bits needs differential precoding if the data are to be the CPFSK symbols; this is not treated here.
+
+\begin{keyresult}
+MSK detected over two symbol intervals (as offset QPSK with half-sine correlators) has $\Pe=Q(\sqrt{2\Eb/\No})$, the BPSK rate. Detected over one interval it has $Q(\sqrt{\Eb/\No})$, $3$ dB worse. Both are confirmed by simulation.
+\end{keyresult}
+
+\section{The Spectrum}
+\label{sec:msk-spec}
+
+\paragraph{The problem.} MSK is built for a compact spectrum. How compact is it?
+
+\paragraph{Result, quoted without proof.} For random data and $T=1$ the power spectrum of MSK (normalised to total power $1$) is
+\begin{equation}
+  S(f)=\frac{16}{\pi^2}\left[\frac{\cos(2\pi fT)}{1-16f^2T^2}\right]^2T.
+  \label{eq:msk-psd}
+\end{equation}
+At $f=\tfrac1{4T}$ the numerator and denominator both vanish, and the limit gives $S=T$. The lab checks the formula in three ways.
+\begin{enumerate}
+  \item \emph{Normalisation.} The integral of \cref{eq:msk-psd} over all $f$ (numerically to $\pm100/T$) is $1.0000$.
+  \item \emph{Against simulation.} The lab averages $6$ periodograms of $4096$ bits (Hann window, smoothed over $0.01/T$):
+  \begin{center}\small
+  \begin{tabular}{cccc}
+  \toprule
+  $fT$ & simulated & \cref{eq:msk-psd} & ratio\\
+  \midrule
+  $0$ & $1.617$ & $1.621$ & $0.997$\\
+  $0.125$ & $1.328$ & $1.441$ & $0.922$\\
+  $0.25$ & $0.976$ & $1.000$ & $0.976$\\
+  $0.5$ & $0.184$ & $0.180$ & $1.023$\\
+  $0.625$ & $0.0326$ & $0.0294$ & $1.109$\\
+  $1.0$ & $7.97\times10^{-3}$ & $7.21\times10^{-3}$ & $1.106$\\
+  $1.5$ & $1.67\times10^{-3}$ & $1.32\times10^{-3}$ & $1.260$\\
+  $2.0$ & $6.20\times10^{-4}$ & $4.09\times10^{-4}$ & $1.519$\\
+  $3.0$ & $2.10\times10^{-4}$ & $7.93\times10^{-5}$ & $2.642$\\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  The agreement is within $8\%$ up to $0.5/T$ and degrades above: the simulated spectrum lies above the formula by $1.3\times$ to $2.6\times$ at $1.5/T$--$3/T$. Window leakage and the finite sampling rate are possible causes; they were not tested.
+  \item \emph{Bandwidth.} The $99\%$ two-sided bandwidth from \cref{eq:msk-psd} is $1.182/T$; the CPFSK simulation of \cref{sec:cpm-spec} gave $1.189/T$.
+\end{enumerate}
+
+\paragraph{Derived consequences.}
+\begin{enumerate}
+  \item \emph{First null.} $\cos(2\pi fT)=0$ at $f=\tfrac3{4T}$ (and $\tfrac1{4T}$ is not a null, by the limit above). The main lobe extends to $\pm0.75/T$: null-to-null $1.5/T$. Rectangular-pulse QPSK at the same bit time has symbol time $2T$ and nulls at $\pm\frac1{2T}$: width $1/T$. So the MSK main lobe is $1.5$ times wider.
+  \item \emph{Tail.} For large $f$, $1-16f^2T^2\approx-16f^2T^2$, so $S\approx\frac{16}{\pi^2}\frac{\cos^2(2\pi fT)}{256f^4T^4}T$; the mean of $\cos^2$ is $\tfrac12$ and $S\approx\dfrac1{32\pi^2f^4T^3}$: a $1/f^4$ decay, like the half-sine pulse of \cref{ch:pulse-shaping}. Rectangular-pulse BPSK or QPSK decays as $1/(2\pi^2f^2)$ on average. Their ratio is $16f^2T^2$: at $f=3/T$ the rectangular tail is $144$ times, i.e.\ $21.6$ dB, above the MSK tail.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=7cm,xlabel={$fT$ ($T$ = bit time)},ylabel={power spectral density},xmin=0,xmax=3,ymin=1e-6,ymax=3,ymode=log,grid=major,samples=300,domain=0.0013:3,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,blue] {16/pi^2*(cos(deg(2*pi*x))/(1-16*x^2))^2};
+\addplot[thick,red!70!black] {(sin(deg(pi*x))/(pi*x))^2};
+\addplot+[only marks,mark=*,mark size=1.8pt,black] coordinates {(0,1.617)(0.125,1.328)(0.25,0.976)(0.5,0.184)(0.625,0.0326)(1,7.97e-3)(1.5,1.67e-3)(2,6.2e-4)(3,2.1e-4)};
+\legend{MSK formula,BPSK rectangular $\sinc^2$,MSK simulation}
+\end{axis}
+\end{tikzpicture}
+\caption{The MSK spectrum \cref{eq:msk-psd} (blue) against that of rectangular-pulse BPSK (red), both with total power $1$ and the bit time $T$. Dots: simulated MSK. MSK has a wider main lobe but its sidelobes fall as $f^{-4}$ instead of $f^{-2}$.}
+\label{fig:msk-psd}
+\end{figure}
+
+\paragraph{Sanity checks.} (i) $S(0)=16/\pi^2=1.621$, matching the simulation to $0.3\%$: \emph{agreed}. (ii) The tail ratio $16f^2T^2$ at $f=3/T$ is $144$; the formula values $7.93\times10^{-5}$ (MSK, at a point where $\cos^2=1$) and the rectangular mean $5.6\times10^{-3}$ give $71$ at that point, half the averaged ratio because $\cos^2=1$ there instead of its mean $\tfrac12$: \emph{agreed}.
+
+\begin{keyresult}
+$S_{\mathrm{MSK}}(f)=\frac{16}{\pi^2}\bigl[\cos2\pi fT/(1-16f^2T^2)\bigr]^2T$ (quoted without proof; checked by integral and simulation). $99\%$ of the power lies in $1.18/T$; first null at $0.75/T$; the tail falls as $1/f^4$.
+\end{keyresult}
+
+\section{What MSK Costs}
+\label{sec:msk-cost}
+
+MSK has the BPSK error rate (with $2T$ detection), a constant envelope, and a very low spectral spread out of band. Its price is bandwidth: $99\%$ of the power needs $1.18/T$ for $1$ bit per $T$, i.e.\ $0.846$ bit/s/Hz ($1/1.182$). The RRC-shaped QPSK of \cref{ch:quadrature-phase-shift-keying} reaches $1.714$ bit/s/Hz at the same $99\%$ criterion, twice as much, but its envelope varies by $3.5$ to $4$ dB. MSK is the choice when the amplifier must run in saturation and the neighbouring channel must stay quiet.
+
+\begin{commonmistake}
+(a) Treating MSK detected over $T$ as BPSK: that receiver is $3$ dB worse. (b) Quoting the MSK null-to-null width as narrower than QPSK; the \emph{main lobe} is wider ($1.5/T$ against $1/T$), the \emph{tails} are lower. (c) Confusing the CPFSK symbol $\alpha_k$ with the rail bits $a^I,a^Q$. (d) Using $\Delta f=1/T$ for MSK; it is $1/2T$.
+\end{commonmistake}
+
+\begin{chemlens}
+MSK is like a reactor feed that is ramped with the smoothest possible profile compatible with fully using the allowed range: the half-sine ramp has no kink and the feed rate never overshoots, so the downstream unit sees little high-frequency content. \emph{Where the analogy fails:} a feed profile is a single quantity. The two halves of MSK, the I and Q rails, have to conspire so that their squares add to a constant at every instant, and that is true only for this pulse. A ramp has no analogue of the quadrature constraint, and a different smooth ramp would not in general preserve the constant envelope.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where MSK is used.} MSK and its Gaussian-filtered form GMSK, in which the frequency pulse is smoothed by a Gaussian filter like the pulse of \cref{sec:psh-gauss}, are used in cellular and some satellite and telemetry radios. These statements come from general knowledge and have not been checked against a reference here. GMSK is not simulated in this volume.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:msk-lab}
+
+\lstinputlisting[caption={MSK as offset QPSK and as CPFSK (\texttt{ch28\_msk.py}).},label={lst:msk-lab}]{code/ch28_msk.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+half-sine offset QPSK, 800 bits: envelope min 1.000000 max 1.000000
+largest sample-to-sample phase step 0.1963 rad (an h = 1/2 CPFSK has at most pi/2/L = 0.1963)
+phase change over each symbol interval: all +-pi/2 within 5.33e-15 rad
+CPFSK rebuilt from the recovered symbols: largest difference 2.85e-14
+
+MSK, 60000 bits: half-sine correlators over 2T on I and Q
+Eb/N0    BER meas      Q(sqrt(2Eb/N0))   z
+2 dB    3.6867e-02   3.7506e-02         -0.82
+4 dB    1.2183e-02   1.2501e-02         -0.70
+6 dB    2.5167e-03   2.3883e-03          0.64
+8 dB    2.3333e-04   1.9091e-04          0.75
+pulse energy sum(p^2)/L = 1.0000 (should be 1)
+
+MSK as CPFSK, observing ONE symbol interval with the two tones
+Eb/N0    BER meas      Q(sqrt(Eb/N0))    z
+4 dB    5.6033e-02   5.6495e-02          -0.49
+6 dB    2.3333e-02   2.3007e-02           0.53
+8 dB    6.1833e-03   6.0044e-03           0.57
+
+MSK spectrum S(f), T = 1: simulation (Hann, 6 blocks, smoothed over 0.01/T) against S(f) = (16/pi^2) [cos(2 pi f)/(1-16 f^2)]^2
+f        simulated     formula      ratio
+0.000    1.617e+00     1.621e+00    0.997
+0.125    1.328e+00     1.441e+00    0.922
+0.250    9.760e-01     1.000e+00    0.976
+0.500    1.842e-01     1.801e-01    1.023
+0.625    3.260e-02     2.941e-02    1.109
+1.000    7.970e-03     7.205e-03    1.106
+1.500    1.668e-03     1.323e-03    1.260
+2.000    6.204e-04     4.085e-04    1.519
+3.000    2.095e-04     7.928e-05    2.642
+total power from the formula (integral to 100/T, x2): 1.0000
+99% bandwidth from the formula: 1.182/T (two-sided)
+S(0) = 16/pi^2 = 1.6211
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item MSK $=$ CPFSK with $h=\tfrac12$ $=$ offset QPSK with half-sine pulses; constant envelope; tones $1/2T$ apart.
+    \item Detected over $2T$ it has $\Pe=Q(\sqrt{2\Eb/\No})$; over one symbol, $Q(\sqrt{\Eb/\No})$.
+    \item Spectrum: first null at $0.75/T$, $99\%$ in $1.18/T$, tail $\propto f^{-4}$ (formula quoted without proof).
+    \item Cost: $0.85$ bit/s/Hz at $99\%$ power, half that of RRC-shaped QPSK.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find the MSK tone spacing for $T=1\ \mu$s.
+
+\exercise[Warm-up] What is the MSK modulation index?
+
+\exercise[Calculation] Find the MSK bit error rate (two-symbol detection) at $\Eb/\No=8$ dB.
+
+\exercise[Calculation] Find the one-symbol-receiver BER at $8$ dB.
+
+\exercise[Calculation] Find the $99\%$ bandwidth for a $1$ Mbit/s MSK signal, and its spectral efficiency.
+
+\exercise[Calculation] A CPFSK symbol sequence is $+,+,-$ with $h=\tfrac12$. Find the phase at $T$, $2T$ and $3T$.
+
+\exercise[Calculation] At what frequencies are the first two nulls of \cref{eq:msk-psd} (for $f>0$)?
+
+\exercise[Concept] Why is the envelope of MSK constant although it is built from two amplitude-modulated rails?
+
+\exercise[Concept] Why does the MSK main lobe exceed that of rectangular QPSK although its tails are lower?
+
+\exercise[Lab] Replace the half-sine pulse of the lab by a half-cosine-squared (raised-cosine) pulse of the same length and predict what happens to the envelope.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{28.1:} $1/(2T)=500$ kHz.
+
+\textbf{28.2:} $h=\tfrac12$.
+
+\textbf{28.3:} $Q(\sqrt{2\times6.31})=1.91\times10^{-4}$.
+
+\textbf{28.4:} $Q(\sqrt{6.31})=6.0\times10^{-3}$.
+
+\textbf{28.5:} $1.182$ MHz; $1/1.182=0.846$ bit/s/Hz.
+
+\textbf{28.6:} $\pi/2$, then $\pi$, then $\pi/2$.
+
+\textbf{28.7:} $\cos2\pi fT=0$ at $fT=\tfrac14,\tfrac34,\tfrac54,\dots$, but $fT=\tfrac14$ is cancelled by the denominator ($1-16f^2T^2=0$ there), so the first nulls are at $0.75/T$ and $1.25/T$ (and the next at $1.75/T$).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+MSK and its Gaussian variant are treated in \citet{proakis2007} and \citet{haykin2001}. The next chapters return to the general question of how to detect a signal in noise, starting with what the receiver knows about the carrier.

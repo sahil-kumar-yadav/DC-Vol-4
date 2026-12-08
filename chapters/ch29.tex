@@ -1,0 +1,250 @@
+\chapter{Coherent and Non-Coherent Detection}
+\label{ch:coherent-and-non-coherent-detection}
+
+\begin{prerequisites}
+\Cref{ch:carrier-modulation-and-demodulation} (the phase error $\theta$, carrier recovery), \Cref{ch:amplitude-shift-keying} (OOK and the measured envelope-detector penalty), \Cref{ch:frequency-shift-keying} (non-coherent FSK, quoted without proof), \Cref{ch:differential-psk} (DBPSK), and the Rayleigh and Gaussian distributions of Volume~2 (Chapter~\ref{ch:gaussian-distributions}).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Say what ``coherent'' and ``non-coherent'' mean, and treat an unknown carrier phase as a nuisance to be averaged out.
+    \item Derive the optimum threshold of the OOK envelope detector and compute its error rate, closing the gap left in \cref{ch:amplitude-shift-keying}.
+    \item Compute the BER of a coherent receiver whose phase is estimated from $N$ pilots, and find how large $N$ must be to beat differential detection.
+    \item Compare the $\Eb/\No$ needed by the main schemes at $\Pe=10^{-3}$.
+\end{enumerate}
+\end{learningobjectives}
+
+A detector is \emph{coherent} if it uses the carrier phase of the received signal, and \emph{non-coherent} if it does not. The earlier chapters used both, always with the same result: knowing the phase helps, and the price of not knowing it is smaller than one might fear. This chapter puts that on a common footing.
+
+\section{An Unknown Phase as a Nuisance Parameter}
+\label{sec:cnc-nuisance}
+
+\paragraph{The problem.} The received signal contains the transmitted waveform with an unknown phase $\theta$. How should a receiver decide between hypotheses when $\theta$ is not known?
+
+\paragraph{Terms.} A \emph{nuisance parameter} is an unknown quantity that affects the observation but is not the thing to be decided. A \emph{composite hypothesis} is a hypothesis that depends on such a parameter. When the parameter has a known distribution one \emph{averages} the likelihood over it. Here $\theta$ is uniform on $[0,2\pi)$. Let $r$ be the complex correlator output, $r=Ae^{j\theta}+n$ for a signal of amplitude $A$ ($r=n$ if nothing is sent), where $n$ has independent Gaussian components of variance $\sigma^2$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The likelihood given $\theta$ is $p(r\mid\theta)=\frac1{2\pi\sigma^2}\exp\bigl(-|r-Ae^{j\theta}|^2/2\sigma^2\bigr)$.
+  \item Expand $|r-Ae^{j\theta}|^2=|r|^2+A^2-2A|r|\cos(\theta-\arg r)$.
+  \item Average over $\theta$: $\frac1{2\pi}\int_0^{2\pi}e^{(A|r|/\sigma^2)\cos\psi}\dd\psi=I_0(A|r|/\sigma^2)$, the modified Bessel function. So
+  \begin{equation}
+    p(r)=\frac1{2\pi\sigma^2}\exp\!\left(-\frac{|r|^2+A^2}{2\sigma^2}\right)I_0\!\left(\frac{A|r|}{\sigma^2}\right).
+    \label{eq:cnc-lik}
+  \end{equation}
+  \item This depends on $r$ only through the \emph{envelope} $R=|r|$. In polar form, the envelope has the \emph{Rician} density $f_1(R)=\frac R{\sigma^2}e^{-(R^2+A^2)/2\sigma^2}I_0(AR/\sigma^2)$ when the signal is present and the \emph{Rayleigh} density $f_0(R)=\frac R{\sigma^2}e^{-R^2/2\sigma^2}$ when it is absent.
+\end{enumerate}
+Two consequences follow. For two signals of \emph{equal} energy (orthogonal FSK), $A$ is the same under both hypotheses, $I_0$ is increasing, and the maximum-likelihood rule is to pick the branch with the \emph{larger envelope}: the energy detector of \cref{sec:fsk-nc}. For OOK the signal is absent under one hypothesis, and the rule is a \emph{threshold on $R$}, derived next.
+
+\begin{keyresult}
+With an unknown uniform phase, the likelihood depends on the envelope only, through a Rician density (signal present) or a Rayleigh density (absent). Equal-energy signals: choose the larger envelope.
+\end{keyresult}
+
+\section{The Optimum Envelope Detector for OOK}
+\label{sec:cnc-ook}
+
+\paragraph{The problem.} In \cref{sec:ask-env} the OOK envelope detector had a threshold chosen on the data, and its penalty was measured. What is the true optimum, and what is the exact error rate?
+
+\paragraph{Derivation.} Use the units of \cref{ch:amplitude-shift-keying}: $\Eb=1$, so the ``1'' has $A/2=1\equiv\nu$ at the correlator output and each quadrature has variance $\sigma^2=\No/4$. For equal priors the maximum-likelihood rule decides ``1'' when $f_1(R)>f_0(R)$.
+\begin{enumerate}
+  \item $f_1/f_0=e^{-\nu^2/2\sigma^2}I_0(\nu R/\sigma^2)$. The threshold $R^*$ is where this equals $1$:
+  \begin{equation}
+    I_0\!\left(\frac{\nu R^*}{\sigma^2}\right)=\exp\!\left(\frac{\nu^2}{2\sigma^2}\right).
+    \label{eq:cnc-thr}
+  \end{equation}
+  $I_0$ increases from $1$, so there is exactly one solution, and it is found numerically.
+  \item A ``0'' is in error if $R>R^*$: $\int_{R^*}^\infty f_0=e^{-R^{*2}/2\sigma^2}$.
+  \item A ``1'' is in error if $R<R^*$: $\int_0^{R^*}f_1$, the Rician distribution function (one minus a Marcum $Q$-function), computed by numerical integration.
+  \item Hence
+  \begin{equation}
+    \Pe=\tfrac12e^{-R^{*2}/2\sigma^2}+\tfrac12\int_0^{R^*}f_1(R)\dd R.
+    \label{eq:cnc-pe}
+  \end{equation}
+\end{enumerate}
+
+\paragraph{Numbers.} The lab solves \cref{eq:cnc-thr} by bisection, evaluates \cref{eq:cnc-pe} by Simpson integration, and checks it by simulating $400000$ envelopes. It also evaluates the same integral for the fixed threshold $0.5$:
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+$\Eb/\No$ & $R^*$ & $\Pe$, \cref{eq:cnc-pe} & $\Pe$ at $0.5$ & simulated & coherent OOK\\
+\midrule
+$4$ dB & $0.6855$ & $1.055\times10^{-1}$ & $1.599\times10^{-1}$ & $1.065\times10^{-1}$ & $5.65\times10^{-2}$\\
+$7$ dB & $0.6077$ & $2.668\times10^{-2}$ & $4.494\times10^{-2}$ & $2.656\times10^{-2}$ & $1.26\times10^{-2}$\\
+$10$ dB & $0.5617$ & $1.913\times10^{-3}$ & $3.635\times10^{-3}$ & $1.788\times10^{-3}$ & $7.83\times10^{-4}$\\
+$13$ dB & $0.5350$ & $1.13\times10^{-5}$ & $2.46\times10^{-5}$ & $1.75\times10^{-5}$ & $3.97\times10^{-6}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The simulated values agree with \cref{eq:cnc-pe} \emph{statistically} ($z=1.9,\,-0.5,\,-1.8,\,1.2$; at $13$ dB the simulation counted $7$ errors against $4.5$ expected). The equivalent $\Eb/\No$ penalty against coherent OOK, from $\Pe=Q(\sqrt x)$, is $2.06$, $1.28$, $0.78$ and $0.46$ dB. At $7$ dB the error rate for thresholds $0.55$, $0.58$, $0.608$, $0.64$ and $0.67$ is $3.17\times10^{-2}$, $2.78\times10^{-2}$, $2.668\times10^{-2}$, $2.82\times10^{-2}$ and $3.21\times10^{-2}$: the minimum is at the computed $R^*$.
+
+\paragraph{Comparison with \cref{ch:amplitude-shift-keying}.} That chapter \emph{measured} the best-threshold penalties $2.09$, $1.35$ and $0.86$ dB at $4$, $7$ and $10$ dB, with best thresholds $0.70$, $0.60$ and $0.55$ on a grid of $0.05$. The exact values are $2.06$, $1.28$ and $0.78$ dB with thresholds $0.686$, $0.608$ and $0.562$. The measured penalties are slightly larger than the exact ones, as expected when a threshold is chosen from a coarse grid and scored on the same data. The fixed-threshold $0.5$ values measured there ($0.1593$, $0.04551$, $0.00379$) are within $0.4\%$, $1.3\%$ and $4.3\%$ of the exact ones above.
+
+\paragraph{Sanity checks.} (i) $R^*\to\nu/2=0.5$ as $\Eb/\No$ grows: $0.686,0.608,0.562,0.535$: \emph{agreed}, the threshold tends to the midpoint of the coherent case. (ii) The penalty falls with $\Eb/\No$ ($2.06\to0.46$ dB): at high SNR the envelope almost reproduces the coherent decision. (iii) The ML threshold is the minimum of $\Pe$ in the scan: \emph{agreed}.
+
+\begin{keyresult}
+OOK with an envelope detector: the optimum threshold solves $I_0(\nu R^*/\sigma^2)=e^{\nu^2/2\sigma^2}$ and $\Pe=\tfrac12e^{-R^{*2}/2\sigma^2}+\tfrac12\int_0^{R^*}f_1$. The penalty against coherent OOK is $2.06$, $1.28$, $0.78$, $0.46$ dB at $4$, $7$, $10$, $13$ dB. This replaces the measured values of \cref{ch:amplitude-shift-keying}.
+\end{keyresult}
+
+\section{Coherent Detection with an Estimated Phase}
+\label{sec:cnc-pilot}
+
+\paragraph{The problem.} A coherent receiver does not know the phase either; it estimates it. If the estimate comes from $N$ known \emph{pilot} symbols, what is the BER, and how large must $N$ be before coherent detection beats the differential detection of \cref{ch:differential-psk}?
+
+\paragraph{Terms.} \emph{Pilot symbols} are known symbols (here $+1$) sent to let the receiver estimate the phase. The estimate is $\hat\theta=\arg\sum_{i=1}^Nr_i$ for the pilot outputs $r_i$.
+
+\paragraph{Derivation.} Take BPSK with $\Eb=1$ and complex noise with variance $\No/2$ per component; $\gamma=\Eb/\No$.
+\begin{enumerate}
+  \item The sum of $N$ pilot outputs is $Ne^{j\theta}+\sum n_i$. For small noise the angle error is the imaginary part of the noise sum divided by $N$ (after removing $e^{j\theta}$), which has variance $\frac{N\cdot\No/2}{N^2}$:
+  \begin{equation}
+    \sigma_\theta^2\approx\frac{\No}{2N}=\frac1{2N\gamma}.
+    \label{eq:cnc-var}
+  \end{equation}
+  \item A phase error $\delta$ in the data decision multiplies the signal by $\cos\delta$ (\cref{sec:cmd-phase}): $\Pe(\delta)=Q\bigl(\sqrt{2\gamma}\cos\delta\bigr)$.
+  \item Average over a Gaussian $\delta$ of variance $\sigma_\theta^2$:
+  \begin{equation}
+    \Pe=\int Q\bigl(\sqrt{2\gamma}\cos\delta\bigr)\,\frac{e^{-\delta^2/2\sigma_\theta^2}}{\sqrt{2\pi}\,\sigma_\theta}\dd\delta.
+    \label{eq:cnc-pilot}
+  \end{equation}
+\end{enumerate}
+Equation \eqref{eq:cnc-var} is a small-angle result and the Gaussian shape of $\hat\theta-\theta$ is an assumption.
+
+\paragraph{Numbers.} $\Eb/\No=6$ dB, $300000$ trials per row, each trial with its own random pilots and its own data bit. The energy counted is that of the data symbol only (see the remark below):
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+$N$ & $\sigma_\theta$ & BER measured & \cref{eq:cnc-pilot} & $z$\\
+\midrule
+$1$ & $20.3^\circ$ & $9.08\times10^{-3}$ & $5.50\times10^{-3}$ & $26.4$\\
+$2$ & $14.4^\circ$ & $3.370\times10^{-3}$ & $3.381\times10^{-3}$ & $-0.10$\\
+$4$ & $10.2^\circ$ & $2.743\times10^{-3}$ & $2.788\times10^{-3}$ & $-0.47$\\
+$8$ & $7.2^\circ$ & $2.663\times10^{-3}$ & $2.569\times10^{-3}$ & $1.02$\\
+$16$ & $5.1^\circ$ & $2.490\times10^{-3}$ & $2.475\times10^{-3}$ & $0.17$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The ideal coherent BPSK rate is $2.388\times10^{-3}$ and DBPSK has $9.33\times10^{-3}$. For $N\ge2$ the measurements agree with \cref{eq:cnc-pilot} \emph{statistically}. For $N=1$ they do not: the angle error of one pilot is $20^\circ$ in standard deviation and its distribution is not Gaussian, so the small-angle theory fails. The measured $9.08\times10^{-3}$ is close to DBPSK's $9.33\times10^{-3}$, which is not an accident: differential detection uses the previous symbol as a single noisy pilot. The error rate is within $42\%$ of the ideal at $N=2$ and within $4\%$ at $N=16$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth,height=6.5cm,xlabel={number of pilots $N$},ylabel={BER at $\Eb/\No=6$ dB},xmode=log,log basis x=2,xtick={1,2,4,8,16},xticklabels={1,2,4,8,16},ymode=log,ymin=1e-3,ymax=2e-2,grid=major,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,blue,mark=*] coordinates {(1,9.08e-3)(2,3.370e-3)(4,2.743e-3)(8,2.663e-3)(16,2.490e-3)};
+\addplot[dashed,black,domain=1:16] {2.388e-3};
+\addplot[dashed,red!70!black,domain=1:16] {9.33e-3};
+\addplot[thick,green!40!black,mark=square*] coordinates {(2,3.381e-3)(4,2.788e-3)(8,2.569e-3)(16,2.475e-3)};
+\legend{lab (measured),ideal coherent,DBPSK,\cref{eq:cnc-pilot}}
+\end{axis}
+\end{tikzpicture}
+\caption{BPSK at $\Eb/\No=6$ dB with the phase estimated from $N$ pilots. The error rate falls to the ideal as $N$ grows; at $N=1$ it equals that of differential detection. The theory is shown from $N=2$, where its assumptions hold.}
+\label{fig:cnc-pilot}
+\end{figure}
+
+\paragraph{An important remark on energy.} The table counts the data symbol's $\Eb$ only. Pilots cost energy and time: if $N$ pilots were sent for \emph{every} data bit, the total energy per data bit would be $(N+1)\Eb$. In practice one set of pilots serves a whole block of data symbols, so the overhead is shared; this is why the comparison above is useful only when the carrier phase is stable over the block. A phase that drifts needs the estimate to be refreshed.
+
+\paragraph{Sanity checks.} (i) As $N\to\infty$, $\sigma_\theta\to0$ and \cref{eq:cnc-pilot} tends to $Q(\sqrt{2\gamma})=2.388\times10^{-3}$: \emph{agreed} with the table's trend. (ii) $\sigma_\theta$ halves when $N$ quadruples: $14.4^\circ$ at $N=2$ against $7.2^\circ$ at $N=8$: \emph{agreed}. (iii) For $N=32$, \cref{eq:cnc-var} gives $3.6^\circ$.
+
+\begin{keyresult}
+A coherent receiver with a phase estimate of variance $\sigma_\theta^2\approx\No/2N$ has $\Pe=\mathbb E\,Q(\sqrt{2\Eb/\No}\cos\delta)$. At $6$ dB, $N=2$ pilots already give $1.42$ times the ideal BER and $N=16$ give $1.04$ times; $N=1$ is no better than DBPSK. (Pilot energy not counted.)
+\end{keyresult}
+
+\section{Which Scheme at Which Cost}
+\label{sec:cnc-compare}
+
+\paragraph{The comparison.} The $\Eb/\No$ needed for $\Pe=10^{-3}$, from the formulas of this volume:
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+scheme & formula & $\Eb/\No$ (dB)\\
+\midrule
+coherent BPSK (or QPSK) & $Q(\sqrt{2\Eb/\No})$ & $6.79$\\
+DBPSK, differential detection & $\tfrac12e^{-\Eb/\No}$ & $7.93$\\
+coherent orthogonal FSK (or OOK) & $Q(\sqrt{\Eb/\No})$ & $9.80$\\
+non-coherent orthogonal FSK & $\tfrac12e^{-\Eb/2\No}$ & $10.94$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Within each family (equal-energy antipodal, or equal-energy orthogonal), dropping the carrier costs $1.14$ dB. Between families the factor $3.01$ dB is the distance: antipodal signals are twice as far apart. The ordering is the one expected from the information the receiver uses.
+
+\begin{commonmistake}
+(a) Setting the OOK threshold at $A/4$ for the envelope detector: the optimum is higher and depends on the SNR. (b) Averaging $\Pe$ over a phase error with a Gaussian $\delta$ when $\sigma_\theta$ is large (here $\ge20^\circ$). (c) Comparing pilot-aided coherent detection with DBPSK without counting the pilot energy. (d) Confusing ``non-coherent'' with ``sub-optimal'': the envelope detector is the \emph{optimum} receiver for an unknown phase.
+\end{commonmistake}
+
+\begin{chemlens}
+Coherent against non-coherent detection resembles analysing a sample with and without a calibration of the instrument's baseline. With a known baseline you subtract it and see the true signal; without it you can only use quantities that do not depend on the baseline, such as peak area or the difference between two readings. \emph{Where the analogy fails:} the baseline of a laboratory instrument is a fixed, repeatable offset that one can calibrate once. The carrier phase wanders and has to be re-estimated from the noisy signal itself, and the estimate has its own noise, which is why more pilots (more averaging) improve the result, a trade with no calibration standard behind it.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where each is used.} Non-coherent and differential receivers are chosen when the phase is hard to track (fast fading, simple hardware); pilot-aided coherent detection is standard in modern high-rate systems, where known symbols are inserted in the data stream. Later volumes go further into pilots and channel estimation (Volume~8 treats the cellular case). These statements come from general knowledge and have not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:cnc-lab}
+
+\lstinputlisting[caption={OOK envelope detection and pilot-aided BPSK (\texttt{ch29\_coherence.py}).},label={lst:cnc-lab}]{code/ch29_coherence.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+OOK, envelope detector; units Eb = 1, nu = 1, sigma^2 = N0/4
+Eb/N0   ML threshold   Pe exact(ML thr)   Pe exact(thr 0.5)   Pe MC(ML thr)   coherent OOK   penalty
+   4 dB  0.6855         1.0554e-01         1.5988e-01          1.0645e-01      5.6495e-02     2.06 dB
+   7 dB  0.6077         2.6684e-02         4.4938e-02          2.6562e-02      1.2587e-02     1.28 dB
+  10 dB  0.5617         1.9128e-03         3.6351e-03          1.7875e-03      7.8270e-04     0.78 dB
+  13 dB  0.5350         1.1325e-05         2.4619e-05          1.7500e-05      3.9692e-06     0.46 dB
+
+BPSK at Eb/N0 = 6 dB, phase estimated from N known pilots, 300000 trials per row
+N     BER meas       Gaussian-phase theory   z      sigma_theta (deg)
+1     9.0767e-03     5.5046e-03              26.44  20.3
+2     3.3700e-03     3.3806e-03              -0.10  14.4
+4     2.7433e-03     2.7883e-03              -0.47  10.2
+8     2.6633e-03     2.5693e-03               1.02  7.2
+16    2.4900e-03     2.4746e-03               0.17  5.1
+ideal coherent BPSK 2.3883e-03, DBPSK (1/2)exp(-Eb/N0) 9.3328e-03
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Averaging the likelihood over a uniform phase gives a Rician envelope density; equal-energy signals are decided by the larger envelope.
+    \item OOK envelope detector: threshold from $I_0(\nu R^*/\sigma^2)=e^{\nu^2/2\sigma^2}$; penalty $2.06$ to $0.46$ dB over $4$--$13$ dB.
+    \item A phase estimate from $N$ pilots has variance $\No/2N$; $N=2$ gives $1.4\times$ the ideal BER at $6$ dB, $N=1$ equals DBPSK.
+    \item At $\Pe=10^{-3}$: BPSK $6.79$, DBPSK $7.93$, coherent FSK $9.80$, non-coherent FSK $10.94$ dB.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] State in one sentence the difference between coherent and non-coherent detection.
+
+\exercise[Warm-up] Which signal property does an envelope detector discard?
+
+\exercise[Calculation] The OOK envelope detector at $10$ dB has $\Pe=1.913\times10^{-3}$ and coherent OOK $7.83\times10^{-4}$. Find the ratio.
+
+\exercise[Calculation] Find $\sigma_\theta$ (in degrees) for $N=4$ pilots at $\Eb/\No=6$ dB, and for $N=32$.
+
+\exercise[Calculation] What $\Eb/\No$ does DBPSK need for $\Pe=10^{-3}$?
+
+\exercise[Calculation] Find the ratio of the BER with $N=2$ pilots at $6$ dB to the ideal.
+
+\exercise[Concept] Why does $I_0$ increase, and what does that imply for equal-energy signals?
+
+\exercise[Concept] Why is the threshold of the OOK envelope detector above $\nu/2$?
+
+\exercise[Concept] Why can pilot overhead make a coherent scheme worse than a differential one overall?
+
+\exercise[Lab] Change the lab's pilot experiment to $\Eb/\No=9$ dB and predict $\sigma_\theta$ for $N=4$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{29.3:} $1.913\times10^{-3}/7.83\times10^{-4}=2.44$.
+
+\textbf{29.4:} $N=4$: $\sqrt{1/(2\cdot4\cdot3.981)}=0.177$ rad $=10.2^\circ$. $N=32$: $\sqrt{1/(2\cdot32\cdot3.981)}=0.0627$ rad $=3.6^\circ$.
+
+\textbf{29.5:} $\Eb/\No=\ln500=6.21$, i.e.\ $7.93$ dB.
+
+\textbf{29.6:} $3.381\times10^{-3}/2.388\times10^{-3}=1.42$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Non-coherent detection of signals with random phase, the Rician distribution and Marcum's $Q$ function are treated in \citet{proakis2007}. The next chapter derives the general detection rule behind all of them.

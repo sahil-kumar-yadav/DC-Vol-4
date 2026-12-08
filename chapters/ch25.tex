@@ -1,0 +1,273 @@
+\chapter{M-ary QAM and Constellation Design}
+\label{ch:m-ary-qam-and-constellation-design}
+
+\begin{prerequisites}
+\Cref{ch:quadrature-amplitude-modulation} (square QAM, $\Es=\tfrac23(M-1)$, $d_{\min}^2/\Es$, the nearest-neighbour error rate), \Cref{ch:m-ary-psk} (the union bound and the cost of bits on a circle), and the idea of a distance rule $\Pe\approx Q(d/\sqrt{2\No})$ from \cref{ch:amplitude-shift-keying}.
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Construct a cross constellation for an odd number of bits per symbol and find its energy.
+    \item Explain why a cross $32$-QAM needs about $1.1$ dB less energy than a rectangular $4\times8$ set, at the same $d_{\min}$ and the same number of neighbours.
+    \item Use $\mathrm{SER}\approx\bar N\,Q\bigl(d_{\min}/\sqrt{2\No}\bigr)$ with $\bar N$ the average number of nearest neighbours.
+    \item Derive the density gain $10\log_{10}(2/\sqrt3)=0.625$ dB of a hexagonal grid and say what offsets it.
+    \item Describe the design trade between energy, peak power, neighbours and labelling.
+\end{enumerate}
+\end{learningobjectives}
+
+The square grid of the last chapter fits $M=4,16,64,256$. A designer also wants $M=8,32,128$, and may ask whether a square grid is the best way to pack the plane at all. A \emph{constellation design} is a choice of $M$ points that keeps their minimum distance $d_{\min}$ while using as little average energy as possible.
+
+\section{Odd Bit Counts: Cross Constellations}
+\label{sec:qamd-cross}
+
+\paragraph{The problem.} Find a good set of $32$ points (five bits per symbol). A square grid has $\sqrt M$ levels per side, which is not an integer for $M=32$.
+
+\paragraph{Terms.} A \emph{rectangular} constellation uses $n_x\times n_y$ points with $n_xn_y=M$, for example $4\times8$. A \emph{cross} constellation takes a square grid larger than needed and removes the points at the four corners: $6\times6$ minus the four corner points gives $32$. All sets here use the spacing $d=2$ and have zero mean. The \emph{average number of nearest neighbours} $\bar N$ is the mean over points of the number of other points at distance $d_{\min}$.
+
+\paragraph{Derivation of the energies.}
+\begin{enumerate}
+  \item Levels $\pm1,\pm3,\dots,\pm(n-1)$ have mean square $(n^2-1)/3$ (\cref{sec:qam-geom}). For $4$ levels this is $5$ and for $8$ levels $21$. The rectangle $4\times8$ therefore has $\Es=5+21=26$.
+  \item The full $6\times6$ grid has levels $\pm1,\pm3,\pm5$, mean square $35/3$ per axis, so total energy $36\cdot\frac{70}3=840$. Each corner point is $(\pm5,\pm5)$, with $|s|^2=50$; removing four of them subtracts $200$. The cross has $32$ points and $\Es=(840-200)/32=20$.
+  \item The ratio $26/20=1.30$ is $10\log_{10}1.3=1.14$ dB. Both sets have $d_{\min}=2$ and the same average number of nearest neighbours, so for the same error rate the cross needs $1.14$ dB less $\Es$.
+\end{enumerate}
+The same construction for $128$ points, a $12\times12$ grid with a $2\times2$ block cut from each corner, gives $\Es=82$ against $106$ for $8\times16$: a saving of $1.11$ dB.
+
+\paragraph{Numbers.} The lab builds the sets, measures the quantities and checks $d_{\min}$ by brute force:
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+set & $M$ & $\Es$ & peak$/\Es$ & $d_{\min}$ & $\bar N$\\
+\midrule
+square $16$ & $16$ & $10.00$ & $1.800$ & $2$ & $3.000$\\
+rectangle $4\times8$ & $32$ & $26.00$ & $2.231$ & $2$ & $3.250$\\
+cross $6\times6-4$ & $32$ & $20.00$ & $1.700$ & $2$ & $3.250$\\
+square $64$ & $64$ & $42.00$ & $2.333$ & $2$ & $3.500$\\
+rectangle $8\times16$ & $128$ & $106.00$ & $2.585$ & $2$ & $3.625$\\
+cross $12\times12-16$ & $128$ & $82.00$ & $2.073$ & $2$ & $3.625$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The cross also has the lower peak-to-average ratio ($1.70$ against $2.23$ for $M=32$): the corners are the farthest points, and the cross has none.
+
+\paragraph{Sanity checks.} (i) For $M=32$ the cross energy $20$ lies between the $16$-point square ($10$) and the $64$-point square ($42$): \emph{agreed}. (ii) The saving agrees with the lab: $1.14$ dB for $32$, $1.11$ dB for $128$. (iii) $\bar N$ is the same for the rectangle and the cross, so the whole saving comes from $\Es$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.36]
+\begin{scope}
+\draw[gray,->] (-6.5,0)--(6.5,0); \draw[gray,->] (0,-6.5)--(0,6.5);
+\foreach \x in {-5,-3,-1,1,3,5} {\foreach \y in {-5,-3,-1,1,3,5} {\fill[blue] (\x,\y) circle (3.5pt);}}
+\foreach \x/\y in {-5/-5,-5/5,5/-5,5/5} {\fill[white] (\x,\y) circle (4pt); \draw[gray] (\x,\y) circle (3.5pt);}
+\node[font=\footnotesize] at (0,-7.8) {cross, $\Es=20$};
+\end{scope}
+\begin{scope}[xshift=17cm]
+\draw[gray,->] (-4.5,0)--(4.5,0); \draw[gray,->] (0,-8.5)--(0,8.5);
+\foreach \x in {-3,-1,1,3} {\foreach \y in {-7,-5,-3,-1,1,3,5,7} {\fill[red!70!black] (\x,\y) circle (3.5pt);}}
+\node[font=\footnotesize] at (0,-9.8) {rectangle $4\times8$, $\Es=26$};
+\end{scope}
+\end{tikzpicture}
+\caption{Two $32$-point sets with $d_{\min}=2$, drawn at the same scale. The hollow circles in the left panel are the four corner points removed from the $6\times6$ grid; they are the points of highest energy ($|s|^2=50$ against an average of $20$).}
+\label{fig:qamd-cross}
+\end{figure}
+
+\begin{keyresult}
+For odd $\log_2M$ use a cross: a square grid with the corner blocks removed. At $d_{\min}=2$ it has $\Es=20$ for $M=32$ and $82$ for $M=128$, which is $1.14$ dB and $1.11$ dB less than the rectangle, with the same $\bar N$.
+\end{keyresult}
+
+\section{Error Rate from the Number of Neighbours}
+\label{sec:qamd-ser}
+
+\paragraph{The problem.} The closed form of \cref{eq:qam-ser} holds for squares only. How is the SER of a cross, or any set, estimated?
+
+\paragraph{Derivation.} Send a point. An error requires the noise to carry the received point across a boundary with one of its nearest neighbours; by the distance rule each such event has probability $Q(d_{\min}/\sqrt{2\No})$. The union bound adds them, and averaging over the points gives
+\begin{equation}
+  \mathrm{SER}\approx\bar N\,Q\!\left(\frac{d_{\min}}{\sqrt{2\No}}\right)=\bar N\,Q\!\left(\sqrt{\frac{2\,\Es/\No}{\Es}}\right)\Big|_{d_{\min}=2}\ ,
+  \label{eq:qamd-ser}
+\end{equation}
+which for $d_{\min}=2$ reads $\bar N\,Q(\sqrt{2/\No})$. It is an approximation from above (the union bound double-counts the corners of the decision regions) and becomes exact in practice at low error rates.
+
+\paragraph{Numbers.} The lab sends $200000$ cross-$32$ symbols ($\Es=20$) through noise and decides by the nearest point:
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$\Es/\No$ & SER measured & \cref{eq:qamd-ser} with $\bar N=3.25$ & ratio\\
+\midrule
+$12$ dB & $0.3125$ & $0.3381$ & $0.924$\\
+$15$ dB & $0.1205$ & $0.1225$ & $0.984$\\
+$18$ dB & $1.941\times10^{-2}$ & $1.951\times10^{-2}$ & $0.995$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The ratio tends to $1$ as the SNR rises, and the measured value is below the approximation, as the union bound requires. At $18$ dB the two agree to $0.5\%$. Using \cref{eq:qamd-ser} to solve for $\mathrm{SER}=10^{-5}$ gives $\Es/\No=23.10$ dB, i.e.\ $\Eb/\No=16.12$ dB ($\Eb=\Es/5$); this point was not simulated, and it lies between $14.04$ dB for $16$-QAM and $18.58$ dB for $64$-QAM at the same SER (\cref{sec:qam-psk}).
+
+\paragraph{Sanity checks.} (i) For the square $16$-QAM ($\bar N=3$), \cref{eq:qamd-ser} at $18$ dB with $\Es=10$ gives $3Q(\sqrt{2/\No})=3\cdot Q(\sqrt{12.6})$, close to the exact $5.73\times10^{-4}$ of \cref{eq:qam-ser}: the approximation is the leading term. (ii) With $\bar N$ the same, the cross and the rectangle have the same SER at the same $d_{\min}/\sqrt{\No}$, so any difference in $\Es$ appears directly as a difference in the required $\Es/\No$: $24.24-23.10=1.14$ dB.
+
+\begin{keyresult}
+$\mathrm{SER}\approx\bar N\,Q(d_{\min}/\sqrt{2\No})$ with $\bar N$ the mean number of nearest neighbours. It is a high-SNR approximation from above; $0.924$, $0.984$, $0.995$ of it at $12,15,18$ dB for the cross-$32$ in the lab.
+\end{keyresult}
+
+\section{Hexagonal Grids}
+\label{sec:qamd-hex}
+
+\paragraph{The problem.} Is the square grid the densest way to place points a distance $d_{\min}$ apart?
+
+\paragraph{Terms.} The \emph{density} of a lattice is the number of points per unit area. Each point has a \emph{cell} (the region closer to it than to any other point); a lattice with cell area $A$ has $1/A$ points per unit area. A \emph{hexagonal lattice} has each point at distance $d$ from six neighbours.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The square lattice with spacing $d$ has cell area $d^2$.
+  \item The hexagonal lattice with the same minimum distance has cell area $\frac{\sqrt3}2d^2$, smaller by the factor $\sqrt3/2=0.866$. (Its cells are regular hexagons of apothem $d/2$.)
+  \item For a large number $M$ of points inside a region of a given shape, the average energy is proportional to the region area $=M\times$ cell area. So at equal $d_{\min}$, equal shape and equal $M$ the hexagonal set has the energy ratio $\sqrt3/2$:
+  \begin{equation}
+    \text{density gain}=10\log_{10}\frac2{\sqrt3}=0.625\ \text{dB}.
+    \label{eq:qamd-hex}
+  \end{equation}
+\end{enumerate}
+The argument is about large $M$; it gives the limit, not a finite-$M$ value.
+
+\paragraph{Numbers.} The lab picks the $M$ lattice points nearest a centre (several centres tried, lowest energy kept), removes the mean, and compares with the square QAM. It also builds a control: the square lattice with the same circular selection, which separates the \emph{shape} of the region from the \emph{density}:
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+$M$ & $\Es$ square QAM & $\Es$ circular square & $\Es$ hex & hex vs QAM & hex vs circular\\
+\midrule
+$16$ & $10.000$ & $10.000$ & $8.750$ & $0.580$ dB & $0.580$ dB\\
+$64$ & $42.000$ & $40.637$ & $35.250$ & $0.761$ dB & $0.618$ dB\\
+$256$ & $170.000$ & $162.750$ & $141.014$ & $0.812$ dB & $0.623$ dB\\
+\bottomrule
+\end{tabular}
+\end{center}
+The control isolates the density: the gain over the circular square lattice rises $0.580,0.618,0.623$ dB toward the $0.625$ dB of \cref{eq:qamd-hex}. The additional $0.14$ to $0.19$ dB of the middle column at $M=64,256$ is the effect of using a round region instead of a square one, a first taste of \emph{shaping gain}; its upper limit, $1.53$ dB, is quoted here without proof.
+
+\paragraph{What offsets the gain.} A hexagonal point has six nearest neighbours, a square point at most four. By \cref{eq:qamd-ser} the SER coefficient rises from about $4$ to about $6$. Solving $4Q(x)=10^{-5}$ and $6Q(x')=10^{-5}$ gives $x=4.565$ and $x'=4.649$, a difference of $0.16$ dB in $x^2$: so at $\mathrm{SER}=10^{-5}$ the net gain of the hexagonal grid is roughly $0.625-0.16\approx0.47$ dB (this is arithmetic on the approximation, not a simulation). Add the harder labelling and detection and the hexagonal grid is seldom worth it for QAM, although the same dense-packing idea returns in coding.
+
+\paragraph{Sanity checks.} (i) $M=16$: the circular square lattice and the square QAM coincide ($\Es=10$ both) so the two columns agree: \emph{agreed}. (ii) The ratio $\sqrt3/2$ gives $0.866\Rightarrow0.625$ dB: \emph{agreed} with the arithmetic $10\log_{10}(2/1.7321)$. (iii) The control column approaches the limit from below and does not exceed it: \emph{agreed}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.85\linewidth,height=6cm,xlabel={$M$},ylabel={gain over circular square (dB)},xmode=log,log basis x=2,xtick={16,64,256},xticklabels={16,64,256},ymin=0.5,ymax=0.7,grid=major]
+\addplot[thick,blue,mark=*] coordinates {(16,0.580)(64,0.618)(256,0.623)};
+\addplot[dashed,red!70!black,domain=14:300] {0.6247};
+\node[font=\scriptsize,red!70!black,anchor=south west] at (axis cs:17,0.628) {$0.625$ dB};
+\end{axis}
+\end{tikzpicture}
+\caption{The hexagonal lattice's energy gain over the square lattice with the same round selection region, from the lab, against the limit $10\log_{10}(2/\sqrt3)$.}
+\label{fig:qamd-hex}
+\end{figure}
+
+\begin{keyresult}
+At the same $d_{\min}$, a hexagonal grid needs $\sqrt3/2$ of the energy of a square grid for large $M$: $0.625$ dB. Six neighbours instead of four give back about $0.16$ dB at $\mathrm{SER}=10^{-5}$.
+\end{keyresult}
+
+\section{The Design Trade-offs}
+\label{sec:qamd-trade}
+
+A constellation is a point in a four-way trade.
+\begin{enumerate}
+  \item \emph{Energy for a given $d_{\min}$.} Lower $\Es$ means lower power for the same error rate (cross against rectangle: $1.1$ dB; hexagonal: $0.6$ dB; circular region: up to $1.53$ dB).
+  \item \emph{Peak-to-average ratio.} A round region has the smallest peak for its energy; corners, as in the square and the rectangle, raise it (cross $32$: $1.70$, rectangle $4\times8$: $2.23$). The peak decides how linear the amplifier must be.
+  \item \emph{Neighbours.} More neighbours raise the coefficient $\bar N$ in \cref{eq:qamd-ser}.
+  \item \emph{Labelling.} Square QAM has a perfect Gray labelling (\cref{fig:qam-const}). For cross and hexagonal sets the labelling is a design task in its own right; the lab does not build one, and I make no claim about the best one.
+\end{enumerate}
+
+\begin{commonmistake}
+(a) Comparing constellations at equal $\Es$ without equal $d_{\min}$, or at equal $d_{\min}$ without equal $M$. (b) Using the $4Q$ coefficient of a square for a cross. (c) Quoting the $0.625$ dB as a gain for small $M$; the lab gives $0.58$ dB at $M=16$ and the limit is only reached for large $M$. (d) Forgetting that the bound is an approximation from above and loose at low SNR (ratio $0.924$ at $12$ dB).
+\end{commonmistake}
+
+\begin{chemlens}
+Packing constellation points is like packing catalyst pellets or spheres in a reactor bed: a regular lattice wastes less volume than a loose arrangement, and a hexagonal (close-packed) arrangement is denser than a square one. \emph{Where the analogy fails:} in a packed bed the goal is density at fixed container size, and the walls are given. Here the goal is the least \emph{energy} (the mean squared distance from the origin) for a fixed spacing, so the boundary shape matters: the best region is a disk, because it puts the points as close to the origin as possible. There is no ``container wall'' to respect, only an energy bill.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where non-square sets are used.} Cross constellations for $32$- and $128$-QAM appear in cable and wireline modems. Hexagonal lattices are used in some modem designs and, more often, in coding theory. These statements come from general knowledge and have not been checked against a reference here. Shaping the \emph{probability} of the points, rather than their positions, is a later topic.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:qamd-lab}
+
+\lstinputlisting[caption={Cross, rectangular and hexagonal constellations (\texttt{ch25\_qamdesign.py}).},label={lst:qamd-lab}]{code/ch25_qamdesign.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+size  shape           M    Es      peak/Es   min dist  neighbours
+square 16         16    10.00   1.800    2.000     3.000
+rect 4x8          32    26.00   2.231    2.000     3.250
+cross 6x6-4       32    20.00   1.700    2.000     3.250
+square 64         64    42.00   2.333    2.000     3.500
+rect 8x16        128   106.00   2.585    2.000     3.625
+cross 12x12-16   128    82.00   2.073    2.000     3.625
+saving of cross over rectangle: 32 points 1.14 dB, 128 points 1.11 dB
+
+cross 32-QAM, Es = 20.0, average neighbours 3.2500, 200000 symbols
+Es/N0    SER measured   Nbar Q(sqrt(d^2/2N0))   ratio
+12 dB    3.1249e-01     3.3809e-01            0.924
+15 dB    1.2050e-01     1.2246e-01            0.984
+18 dB    1.9410e-02     1.9514e-02            0.995
+
+lattices with d = 2, the M points nearest a centre, mean removed
+M     Es square  Es circ-sq  Es hex   hex vs square  hex vs circ-sq
+16      10.000     10.000      8.750   0.580 dB       0.580 dB
+64      42.000     40.637     35.250   0.761 dB       0.618 dB
+256    170.000    162.750    141.014   0.812 dB       0.623 dB
+asymptotic density gain of hexagonal over square: 0.625 dB
+square-QAM energy growth, 16 to 256 points: 12.30 dB
+
+wrote figures/cross32.dat and figures/rect32.dat
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Odd $\log_2M$: use a cross; $32$-cross $\Es=20$ against $26$ for $4\times8$ ($1.14$ dB), and a lower peak.
+    \item $\mathrm{SER}\approx\bar N\,Q(d_{\min}/\sqrt{2\No})$, an upper approximation, tight at high SNR.
+    \item Hexagonal packing: $0.625$ dB in the limit, reduced by six neighbours to about $0.47$ dB.
+    \item A round region adds up to $1.53$ dB of shaping gain (quoted without proof); the finite-$M$ lab shows $0.14$--$0.19$ dB of it.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find $\Eb$ of the cross $32$-QAM with $d=2$.
+
+\exercise[Warm-up] How many points are removed from a $6\times6$ grid to make the $32$-cross?
+
+\exercise[Calculation] Find the energy saving, in dB, of the cross $128$-QAM over the rectangle $8\times16$.
+
+\exercise[Calculation] Find the peak-to-average ratio of the cross $32$-QAM in dB.
+
+\exercise[Calculation] Use \cref{eq:qamd-ser} to estimate the SER of the cross $32$-QAM at $\Es/\No=20$ dB.
+
+\exercise[Calculation] Find the cell area of a hexagonal lattice with $d=2$ and compare with $4$ for the square.
+
+\exercise[Calculation] Estimate $\Eb/\No$ for $\mathrm{SER}=10^{-5}$ for the cross $32$-QAM.
+
+\exercise[Concept] Why does removing the four corner points lower the average energy by more than their share of the points would suggest?
+
+\exercise[Concept] Why is the hexagonal gain smaller at $M=16$ than in the limit?
+
+\exercise[Lab] Predict, then check with the lab's \texttt{cross} and \texttt{energy} functions, $\Es$ of the $84$-point cross made from a $10\times10$ grid with a $2\times2$ block cut from each corner.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{25.1:} $\Eb=\Es/5=4$.
+
+\textbf{25.2:} Four.
+
+\textbf{25.3:} $10\log_{10}(106/82)=1.11$ dB.
+
+\textbf{25.4:} Peak $|s|^2=34$ (the point $(5,3)$), $34/20=1.70$, i.e.\ $2.30$ dB.
+
+\textbf{25.5:} $\No=20/100=0.2$; $3.25\,Q(\sqrt{2/0.2})=3.25\,Q(3.162)=2.54\times10^{-3}$.
+
+\textbf{25.6:} $\frac{\sqrt3}2\cdot4=2\sqrt3=3.464$, against $4$; the ratio is $0.625$ dB.
+
+\textbf{25.7:} $\Es/\No=23.10$ dB, so $\Eb/\No=23.10-10\log_{10}5=16.12$ dB.
+
+\textbf{25.10:} $10\times10$ levels give $6600$ in total ($66$ per point); the four corner blocks have energy $4\cdot520=2080$; $\Es=(6600-2080)/84=53.81$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Constellation design, cross constellations and lattice packing are treated in \citet{proakis2007}. The next chapters turn from the shape of the constellation to the way the carrier phase is carried: differential and continuous-phase modulations.

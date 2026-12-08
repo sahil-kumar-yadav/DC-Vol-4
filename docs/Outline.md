@@ -35,12 +35,12 @@ Writing batches: 1 = Ch 1-6, 2 = Ch 7-12, 3 = Ch 13-18, 4 = Ch 19-24, 5 = Ch 25-
 | 22 | Quadrature Phase Shift Keying | Draft |
 | 23 | M-ary PSK | Draft |
 | 24 | Quadrature Amplitude Modulation | Draft |
-| 25 | M-ary QAM and Constellation Design | Planned |
-| 26 | Differential PSK | Planned |
-| 27 | Continuous Phase Modulation | Planned |
-| 28 | Minimum Shift Keying | Planned |
-| 29 | Coherent and Non-Coherent Detection | Planned |
-| 30 | Maximum Likelihood Detection | Planned |
+| 25 | M-ary QAM and Constellation Design | Draft |
+| 26 | Differential PSK | Draft |
+| 27 | Continuous Phase Modulation | Draft |
+| 28 | Minimum Shift Keying | Draft |
+| 29 | Coherent and Non-Coherent Detection | Draft |
+| 30 | Maximum Likelihood Detection | Draft |
 | 31 | Maximum a Posteriori Detection | Planned |
 | 32 | Decision Regions and Decision Boundaries | Planned |
 | 33 | Signal Space Representation | Planned |

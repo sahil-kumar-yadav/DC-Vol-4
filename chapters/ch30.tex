@@ -1,0 +1,197 @@
+\chapter{Maximum Likelihood Detection}
+\label{ch:maximum-likelihood-detection}
+
+\begin{prerequisites}
+\Cref{ch:phase-shift-keying} and \cref{ch:quadrature-amplitude-modulation} (constellations and the nearest-point rule), \cref{ch:coherent-and-non-coherent-detection} (likelihoods and the envelope rule), \cref{ch:matched-filtering} (correlator output), and the Gaussian distribution of Volume~2 (Chapter~\ref{ch:gaussian-distributions}). Volume~3 (Chapter~\ref{ch:white-noise-and-gaussian-noise}) gives white Gaussian noise.
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item State the maximum-likelihood (ML) rule and say when it is optimal.
+    \item Show that in white Gaussian noise ML is the minimum-distance rule, and say when it is not a pure distance rule.
+    \item Write the ML metric for points of unequal energy and for coloured noise.
+    \item Compute the gain from using the correct metric.
+\end{enumerate}
+\end{learningobjectives}
+
+Every earlier chapter decided ``nearest point''. This chapter shows why that rule is correct, and exactly when it must be changed. Later volumes go further into detection in dispersive channels; here the channel is simple.
+
+\section{The ML Rule}
+\label{sec:mld-rule}
+
+\paragraph{The problem.} The receiver sees a vector $\mathbf r$ and must name which of $M$ messages $m$ was sent. Which rule minimises the chance of being wrong, if all messages are equally likely?
+
+\paragraph{Terms.} The \emph{likelihood} of message $m$ is $p(\mathbf r\mid m)$, the density of the observation when $m$ was sent, seen as a function of $m$. The \emph{ML rule} chooses $\hat m=\arg\max_m p(\mathbf r\mid m)$. A \emph{decision rule} partitions the observation space into regions, one per message.
+
+\paragraph{Derivation of optimality.}
+\begin{enumerate}
+  \item A rule with region $D_m$ for message $m$ is correct with probability $P_c=\sum_m\frac1M\int_{D_m}p(\mathbf r\mid m)\dd\mathbf r$.
+  \item At each $\mathbf r$ the integrand is the larger when $\mathbf r$ is given to the $m$ whose $p(\mathbf r\mid m)$ is the largest. Any other assignment lowers $P_c$.
+  \item So the ML rule maximises $P_c$, i.e.\ minimises the symbol error probability, for equally likely messages.
+\end{enumerate}
+When messages are not equally likely the weights $\Prob(m)$ enter; that is the maximum a posteriori rule of Chapter~31.
+
+\begin{keyresult}
+For equally likely messages, $\hat m=\arg\max_mp(\mathbf r\mid m)$ minimises the symbol error probability.
+\end{keyresult}
+
+\section{White Gaussian Noise: ML Is Minimum Distance}
+\label{sec:mld-dist}
+
+\paragraph{Derivation.} Let $\mathbf r=\mathbf s_m+\mathbf n$ with independent components of variance $\No/2$.
+\begin{enumerate}
+  \item $p(\mathbf r\mid m)=(\pi\No)^{-K/2}\exp\bigl(-\|\mathbf r-\mathbf s_m\|^2/\No\bigr)$ for $K$ dimensions.
+  \item The logarithm is increasing, so maximising $p$ is minimising $\|\mathbf r-\mathbf s_m\|^2$.
+  \item Expanding: $\|\mathbf r-\mathbf s_m\|^2=\|\mathbf r\|^2-2\,\mathbf r\cdot\mathbf s_m+E_m$ with $E_m=\|\mathbf s_m\|^2$. The first term is common to all $m$, so ML maximises
+  \begin{equation}
+    \mathbf r\cdot\mathbf s_m-\tfrac12E_m.
+    \label{eq:mld-metric}
+  \end{equation}
+\end{enumerate}
+For \emph{equal} energies the term $E_m/2$ is the same for all $m$, and ML is to maximise the correlation $\mathbf r\cdot\mathbf s_m$, which is the correlator receiver. For \emph{unequal} energies the correlation alone is wrong: the bias $-E_m/2$ is essential.
+
+\paragraph{Numbers: distance against likelihood.} The lab picks $100000$ points for each set, computes the likelihood of every candidate and compares the ML choice with the nearest point: the decisions differ in $0$ of $100000$ for 16-QAM ($\No=2.0$ and $0.8$) and for 8-PSK ($\No=0.15$ and $0.05$). The SER of the ML detector is $0.417$ and $0.165$ (16-QAM) and $0.162$ and $0.0153$ (8-PSK). This is an identity (the two rules are the same function of $\mathbf r$), so no statistical test is needed.
+
+\paragraph{Unequal energies: unipolar 4-ASK.} Levels $0,1,2,3$ with $d_{\min}=1$:
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$\No$ & SER, metric \eqref{eq:mld-metric} & SER, correlator $rs$ only & $\frac{2(M-1)}M Q\bigl(\sqrt{d^2/2\No}\bigr)$\\
+\midrule
+$0.50$ & $0.2389$ & $0.624$ & $0.2380$\\
+$0.20$ & $0.0853$ & $0.625$ & $0.0854$\\
+$0.10$ & $0.0187$ & $0.623$ & $0.0190$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The correlator alone gives $0.624$ at every noise level: it decides ``$3$'' whenever $r>0$, so it is right only for $3$ and half the time for $0$, giving $1-\tfrac14-\tfrac18=0.625$ \emph{exactly}. The proper metric agrees with the formula to within a few per cent: the formula is the nearest-neighbour approximation with two neighbours for the inner levels and one for the outer, and the small differences ($0.4\%$ to $2\%$) are consistent with simulation noise at $200000$ symbols (statistical, not tested further).
+
+\begin{keyresult}
+In white Gaussian noise, ML maximises $\mathbf r\cdot\mathbf s_m-\tfrac12E_m$; equivalently it minimises $\|\mathbf r-\mathbf s_m\|$. Without the energy term, unequal-energy points are decided wrongly.
+\end{keyresult}
+
+\section{Coloured Noise: The Mahalanobis Metric}
+\label{sec:mld-col}
+
+\paragraph{The problem.} If the noise components are correlated, ``nearest'' in the ordinary sense is no longer optimal. What replaces it?
+
+\paragraph{Terms.} The \emph{covariance matrix} $\mathbf C$ has entries $\mathbb E[n_in_j]$. The \emph{Mahalanobis distance} between $\mathbf r$ and $\mathbf s$ is $\sqrt{(\mathbf r-\mathbf s)^T\mathbf C^{-1}(\mathbf r-\mathbf s)}$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item $p(\mathbf r\mid m)\propto\exp\bigl(-\tfrac12(\mathbf r-\mathbf s_m)^T\mathbf C^{-1}(\mathbf r-\mathbf s_m)\bigr)$, so ML minimises the Mahalanobis distance.
+  \item For two points $\pm\mathbf s$ the decision statistic is $\mathbf w^T\mathbf r$ with $\mathbf w=\mathbf C^{-1}\mathbf s$, and the error probability is $Q(d_M/2)$ with $d_M^2=\Delta\mathbf s^T\mathbf C^{-1}\Delta\mathbf s$.
+  \item Take $\mathbf C=\sigma^2\begin{pmatrix}1&\rho\\\rho&1\end{pmatrix}$ and $\Delta\mathbf s=(2,0)^T$. Then $\mathbf C^{-1}=\frac1{\sigma^2(1-\rho^2)}\begin{pmatrix}1&-\rho\\-\rho&1\end{pmatrix}$ and
+  \begin{equation}
+    d_M^2=\frac4{\sigma^2(1-\rho^2)}.
+    \label{eq:mld-dm}
+  \end{equation}
+  \item The Euclidean rule has $d^2=4/\sigma^2$, so the gain in squared distance is $1/(1-\rho^2)$.
+\end{enumerate}
+The reason: the noise in the two components is partly the same, so a combination of $r_1$ and $r_2$ can cancel it. For $\rho=0.8$ the gain is $1/0.36=2.78$, i.e.\ $4.44$ dB.
+
+\paragraph{Numbers.} $\sigma=0.6$, $\rho=0.8$, $400000$ trials, points $(\pm1,0)$:
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+rule & measured BER & theory\\
+\midrule
+Euclidean & $4.821\times10^{-2}$ & $Q(1/\sigma)=4.779\times10^{-2}$\\
+ML (Mahalanobis) & $2.795\times10^{-3}$ & $Q(d_M/2)=2.737\times10^{-3}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+with $d_M^2=30.864$. The measured values agree with theory to $0.9\%$ and $2.1\%$, within the counting error (about $1\%$ for $19000$ errors, and $4\%$ for $1100$ errors): agreement is \emph{statistical}. The gain in $d^2$ is $10\log_{10}(30.864/11.111)=4.44$ dB, equal to $10\log_{10}\bigl(1/(1-\rho^2)\bigr)$.
+
+\paragraph{Sanity checks.} (i) $\rho=0$ gives $d_M^2=4/\sigma^2$: the ordinary rule, \emph{agreed}. (ii) $\rho\to1$ makes the gain unbounded: the noise is then the same in both components and can be cancelled exactly, \emph{agreed} with intuition. (iii) The measured gain and the formula coincide to two decimals.
+
+\begin{keyresult}
+For Gaussian noise with covariance $\mathbf C$, ML is minimum Mahalanobis distance, and two points at separation $\Delta\mathbf s$ have $\Pe=Q(d_M/2)$ with $d_M^2=\Delta\mathbf s^T\mathbf C^{-1}\Delta\mathbf s$. For correlation $\rho$ between two components the gain is $1/(1-\rho^2)$.
+\end{keyresult}
+
+\begin{commonmistake}
+(a) Using the correlator $\mathbf r\cdot\mathbf s_m$ alone with unequal energies. (b) Using Euclidean distance when the noise is coloured. (c) Calling ML ``optimal'' when the messages are not equally likely: it then minimises the error only for equal priors. (d) Forgetting that the ML decision depends on $\mathbf r$ only through the correlator outputs and the energies.
+\end{commonmistake}
+
+\begin{chemlens}
+ML detection resembles choosing, from several candidate compounds, the one whose reference spectrum is most likely to have produced the measured spectrum. If the instrument's noise is the same at every wavelength and independent, the best match is the smallest sum of squared differences. If noise at neighbouring wavelengths is correlated, one must weight the differences, as the Mahalanobis metric does. \emph{Where the analogy fails:} a chemist may pick a match by judgement and use prior knowledge about which compounds are plausible. ML as defined here assumes equal priors and a noise model that is known exactly; with unequal priors the rule changes (Chapter~31), and a wrong noise model gives a rule that is not optimal.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} Minimum-distance decoding is the default in almost all simple receivers. The noise-whitening step of \cref{sec:mld-col} reappears whenever interference or filtering makes noise coloured; later volumes go further (Volume~8 treats multi-antenna systems, where noise and interference are correlated across antennas). This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:mld-lab}
+
+\lstinputlisting[caption={ML against minimum distance, unequal energies and coloured noise (\texttt{ch30\_ml.py}).},label={lst:mld-lab}]{code/ch30_ml.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+ML (largest likelihood p(r|s)) against minimum distance, 100000 points each
+set      N0      decisions that differ   SER of ML detector
+16-QAM   2.00        0                   4.1714e-01
+16-QAM   0.80        0                   1.6475e-01
+8-PSK    0.15        0                   1.6243e-01
+8-PSK    0.05        0                   1.5300e-02
+
+unipolar 4-ASK, levels 0,1,2,3, 200000 symbols
+N0      SER: ML (r s - s^2/2)   SER: correlator only (r s)   formula 2(M-1)/M Q(sqrt(Ed/2N0))
+0.50    2.3886e-01               6.2391e-01                   2.3798e-01
+0.20    8.5270e-02               6.2491e-01                   8.5385e-02
+0.10    1.8655e-02               6.2295e-01                   1.9010e-02
+
+two points (+1,0), (-1,0); noise sigma = 0.6 per axis, correlation 0.8, 400000 trials
+Euclidean distance rule: BER 4.8210e-02  theory Q(1/sigma) = 4.7790e-02
+ML (Mahalanobis) rule  : BER 2.7950e-03  theory Q(d_M/2) = 2.7366e-03 (d_M^2 = 30.864)
+gain of ML over Euclidean: 4.44 dB in squared distance
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item For equal priors, ML minimises the symbol error probability.
+    \item In white Gaussian noise ML maximises $\mathbf r\cdot\mathbf s_m-\tfrac12E_m$, i.e.\ minimum distance; the energy term matters for unequal energies.
+    \item For coloured noise, ML is minimum Mahalanobis distance; for correlation $\rho$ the gain is $1/(1-\rho^2)$ ($4.44$ dB at $\rho=0.8$).
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] State the ML rule in one line.
+
+\exercise[Warm-up] When does the ML rule not minimise the error probability?
+
+\exercise[Calculation] Points $0$ and $2$ (1-D), received $r=1.2$, equal priors: which is chosen by the metric $rs-s^2/2$?
+
+\exercise[Calculation] Compute $d_M^2$ for $\Delta\mathbf s=(2,0)$, $\sigma=0.6$, $\rho=0.8$.
+
+\exercise[Calculation] Compute the gain in dB for $\rho=0.5$ and for $\rho=0.9$.
+
+\exercise[Calculation] Points $0$ and $3$ with $\No/2=0.5$: find $\Pe$ for ML (equal priors).
+
+\exercise[Concept] Why is the term $\|\mathbf r\|^2$ dropped in the derivation?
+
+\exercise[Concept] Why does correlation alone fail for the levels $0,1,2,3$?
+
+\exercise[Concept] Explain in words why correlated noise can help.
+
+\exercise[Lab] Change $\rho$ in the lab to $0.5$ and predict the ML BER.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{30.3:} metrics: $s=0\to0$; $s=2\to1.2\cdot2-2=0.4$. Choose $2$ (the midpoint is $1$ and $1.2>1$).
+
+\textbf{30.4:} $4/(0.36\cdot0.36)=30.864$.
+
+\textbf{30.5:} $\rho=0.5$: $10\log_{10}(1/0.75)=1.25$ dB. $\rho=0.9$: $10\log_{10}(1/0.19)=7.21$ dB.
+
+\textbf{30.6:} The midpoint is $1.5$ and $\sigma=\sqrt{0.5}=0.7071$: $\Pe=Q(1.5/0.7071)=Q(2.121)=1.70\times10^{-2}$.
+
+\textbf{30.10:} $d_M^2=4/(0.36\cdot0.75)=14.81$; $Q(\sqrt{14.81}/2)=Q(1.926)=2.7\times10^{-2}$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The derivation of the optimum receiver for signals in Gaussian noise, including coloured noise, is in \citet{proakis2007} and \citet{haykin2001}. The next chapter adds prior probabilities.
