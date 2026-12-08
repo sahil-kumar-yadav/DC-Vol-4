@@ -1,0 +1,162 @@
+\chapter{Project: Design and Simulate a Complete BPSK, QPSK and 16-QAM Communication System}
+\chaptermark{Project: A Complete BPSK, QPSK and 16-QAM System}
+\label{ch:project-design-and-simulate-a-complete-bpsk-qpsk-and-16-qam-communication-system}
+
+\begin{prerequisites}
+All of Parts I to VI. Directly used: \cref{ch:pulse-shaping}, \cref{ch:eye-diagrams}, \cref{ch:matched-filtering}, \cref{ch:binary-phase-shift-keying}, \cref{ch:quadrature-phase-shift-keying}, \cref{ch:quadrature-amplitude-modulation}, \cref{ch:maximum-likelihood-detection}, \cref{ch:bit-error-rate-and-symbol-error-rate}, \cref{ch:eb-n0-and-es-n0}, \cref{ch:bandwidth-efficiency-and-power-efficiency} and \cref{ch:digital-communication-link-budget}.
+\end{prerequisites}
+
+\begin{learningobjectives}
+By completing this project you will have:
+\begin{enumerate}
+    \item Built, from blocks you wrote yourself, a transmitter and receiver for three modulations sharing one framework.
+    \item Verified each block separately and the whole chain against theory, with a statement of how far the agreement is statistical.
+    \item Measured the cost of simple impairments in dB.
+    \item Used the results in a link-budget decision and located your systems on the efficiency plane.
+\end{enumerate}
+\end{learningobjectives}
+
+This chapter is a \emph{question}, not a solution. It contains no code, no tables of results and no expected output: the results are yours to produce and to defend.
+
+\section{Motivation}
+\label{sec:prj-motive}
+
+Each chapter of this volume studied one block of a digital link in isolation, and each lab checked that block against a formula. A real system works only if the blocks work \emph{together}: the pulse shape that was designed for zero ISI must meet a matched filter and a timing instant; the noise that was calibrated in one chapter must be applied in the same units as the signal of another. Most simulation errors in practice are not errors in any single block but mismatches between blocks. The project is the exercise that exposes them.
+
+\section{The Task}
+\label{sec:prj-task}
+
+Design and simulate a complete linear-modulation link in which the \emph{same} code carries BPSK, QPSK and 16-QAM over an additive white Gaussian noise channel, and then use it to answer the questions of \cref{sec:prj-exp}.
+
+\paragraph{System specification.}
+\begin{itemize}
+  \item Bit source: independent, equally likely bits, generated from a seeded generator so that every run can be repeated.
+  \item Mapper: Gray-labelled BPSK, QPSK and square 16-QAM with a stated normalisation of the constellation (you must state your convention for $\Es$ and $\Eb$, \cref{ch:energy-per-bit-and-energy-per-symbol}).
+  \item Pulse shaping: root raised cosine, roll-off $0.35$, $8$ samples per symbol, truncated to a span of $8$ symbol periods (these are specifications; you may explore others in the extensions).
+  \item Channel: additive white Gaussian noise, calibrated from a target $\Eb/\No$ (\cref{ch:eb-n0-and-es-n0}). Work at complex baseband; for \emph{one} chosen configuration also carry the signal on a real carrier and show that the results agree.
+  \item Receiver: matched filter, symbol-rate sampling at the optimum instant, minimum-distance decisions (\cref{ch:maximum-likelihood-detection}), demapper back to bits.
+  \item Measurement: bit and symbol error counters with a stated stopping rule and a confidence statement for every measured rate.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=0.55cm,box/.style={draw,rounded corners,minimum height=0.9cm,minimum width=1.5cm,font=\scriptsize,align=center,fill=blue!6}]
+\node[box] (a) {bits};
+\node[box,right=of a] (b) {Gray\\mapper};
+\node[box,right=of b] (c) {pulse\\shaping};
+\node[box,right=of c,fill=orange!15] (d) {AWGN\\channel};
+\node[box,right=of d] (e) {matched\\filter};
+\node[box,right=of e] (f) {sampler\\decision};
+\node[box,right=of f] (g) {demapper};
+\draw[->] (a)--(b); \draw[->] (b)--(c); \draw[->] (c)--(d); \draw[->] (d)--(e);
+\draw[->] (e)--(f); \draw[->] (f)--(g);
+\node[box,below=0.7cm of d,fill=green!10] (h) {noise from\\target $\Eb/\No$};
+\draw[->] (h)--(d);
+\node[box,below=0.7cm of g,fill=green!10] (i) {BER / SER\\counters};
+\draw[->] (g)--(i);
+\draw[->,dashed] (a) |- ([yshift=-0.5cm]h.south west) -| (i);
+\end{tikzpicture}
+\caption{Required blocks. The shaded blocks on the second row are the calibration and measurement blocks that most often hide mistakes.}
+\label{fig:prj-blocks}
+\end{figure}
+
+\section{Required Experiments}
+\label{sec:prj-exp}
+
+\paragraph{E1. Unit verification.} Before any error-rate run, show each of the following with a test of your own design, and state what tolerance you accept:
+\begin{enumerate}
+  \item the mapped constellations have the intended average energy and the Gray property;
+  \item the shaping filter followed by the matched filter has no inter-symbol interference at the sampling instants (\cref{ch:nyquist-criterion-for-zero-isi}), and the end-to-end gain at the optimum instant is what your normalisation predicts;
+  \item the noise at the matched-filter output has the variance that your calibration claims, measured, not assumed;
+  \item with no noise the received bits equal the sent bits exactly.
+\end{enumerate}
+
+\paragraph{E2. Error-rate curves.} For each modulation, measure the bit error rate and the symbol error rate over a range of $\Eb/\No$ wide enough to reach an error rate of about $10^{-5}$ for BPSK. Plot against $\Eb/\No$ on a logarithmic axis together with the theory of \cref{ch:error-probability-of-bpsk-qpsk-and-qam}. For every point report the number of errors counted and a confidence interval. State where agreement is only statistical, and quantify it.
+
+\paragraph{E3. Where the systems differ.} Using your own data, explain in at most half a page: (a) why BPSK and QPSK have the same bit error rate at equal $\Eb/\No$ but different symbol error rates; (b) why the gap between 16-QAM and QPSK is not constant at all error rates in your measurements, and what \cref{ch:bit-error-rate-and-symbol-error-rate} says about it.
+
+\paragraph{E4. Labelling.} Repeat the measurement for 16-QAM with a non-Gray labelling and report the ratio of the bit error rate to the symbol error rate in both cases. Compare it with what the nearest-neighbour argument predicts.
+
+\paragraph{E5. Impairments.} Choose \emph{two} impairments from the following and measure, for each of the three modulations, the extra $\Eb/\No$ (in dB) needed to keep the bit error rate at a fixed target as the impairment grows: a constant carrier-phase error, a constant sampling-time offset, a mismatch in the roll-off between the two filters, a gain error that scales the received constellation relative to the decision thresholds. Explain which modulation is most sensitive to which impairment and why, referring to the decision regions of \cref{ch:decision-regions-and-decision-boundaries}.
+
+\paragraph{E6. Efficiency plane.} For each of your three systems, state the bandwidth efficiency you actually obtain from your pulse shaping (define the bandwidth you use) and the $\Eb/\No$ at which it meets your target error rate. Place the three points on a plot with the Shannon curve of \cref{ch:shannons-channel-capacity} and state the gap in dB. Say which of your three systems you would choose if power were scarce and which if spectrum were scarce.
+
+\paragraph{E7. A link decision.} Choose a link scenario of your own (carrier frequency, distance, antenna gains, transmit power, receiver noise temperature, extra losses; state every assumption and say that the numbers are assumed). Using \cref{ch:digital-communication-link-budget}:
+\begin{enumerate}
+  \item compute the largest bit rate each of your three modulations can support at a stated margin and target error rate;
+  \item pick the modulation and rate you would deploy and justify it;
+  \item confirm by simulation, at the $\Eb/\No$ your budget gives for the chosen rate, that the error rate you promised is achieved, and report how many errors the confirmation was based on;
+  \item reduce the received power in steps and show how quickly the error rate degrades.
+\end{enumerate}
+
+\section{Deliverables}
+\label{sec:prj-deliv}
+
+\begin{enumerate}
+  \item The source code, structured so that each block of \cref{fig:prj-blocks} is a separate unit that can be tested by itself, with a single command that reproduces every figure and table of the report from a fixed seed.
+  \item A report of at most $10$ pages containing: the system description with every convention stated; the results of E1--E7 with figures and tables; and a short section ``what I would not trust'' listing each place where your results rest on an assumption, an approximation, or a limited number of errors.
+  \item Every figure with labelled axes and units, and every error-rate figure with confidence intervals or the error counts they are based on.
+\end{enumerate}
+
+\section{Hints}
+\label{sec:prj-hints}
+
+The hints point to chapters. They do not give results.
+\begin{itemize}
+  \item \emph{Pulse shaping and ISI:} \cref{ch:raised-cosine-and-root-raised-cosine-filtering} and \cref{ch:pulse-shaping}; check the zero-ISI property at the sampling instants before using the filters. A truncated filter is only approximately a Nyquist filter: decide how much error you accept.
+  \item \emph{Matched filter and timing:} \cref{ch:matched-filtering}; the output is largest at a single instant, and the combined filter delay of the shaping and matched filters must be accounted for when sampling.
+  \item \emph{Noise calibration:} \cref{ch:eb-n0-and-es-n0} and \cref{ch:signal-to-noise-ratio}. The variance per component depends on how you scale the signal, on the samples per symbol, and on whether your filters have unit energy. A wrong factor of $2$ is the most frequent error; E1 exists to catch it.
+  \item \emph{Number of errors:} \cref{ch:probability-of-error}. A measured rate based on a handful of errors is not a measurement; choose a stopping rule in terms of errors counted, not in terms of symbols sent.
+  \item \emph{Labelling:} \cref{ch:bit-error-rate-and-symbol-error-rate}.
+  \item \emph{Impairments and decision regions:} \cref{ch:decision-regions-and-decision-boundaries}, \cref{ch:carrier-modulation-and-demodulation}, \cref{ch:coherent-and-non-coherent-detection}.
+  \item \emph{Efficiency and the limit:} \cref{ch:bandwidth-efficiency-and-power-efficiency}, \cref{ch:shannons-channel-capacity}, \cref{ch:the-bandwidth-power-trade-off}.
+  \item \emph{Link budget:} \cref{ch:digital-communication-link-budget}; keep decibels and linear units apart, and say whether your bit rate is the information rate.
+\end{itemize}
+
+\section{Marking Rubric}
+\label{sec:prj-rubric}
+
+\begin{center}\small
+\begin{tabular}{lcp{7.3cm}}
+\toprule
+criterion & marks & what is looked for\\
+\midrule
+Correctness of the chain (E1) & $20$ & each test is meaningful, tolerances stated, calibration measured\\
+Error-rate curves (E2) & $15$ & range, theory overlay, counts and intervals, honest agreement statement\\
+Analysis (E3, E4) & $15$ & explanations tied to the chapters and to the data\\
+Impairments (E5) & $15$ & clean experiment design, dB cost reported, correct reasoning\\
+Efficiency plane (E6) & $10$ & bandwidth defined, gap computed, choice justified\\
+Link decision (E7) & $15$ & assumptions stated, margin used, simulation confirms the decision\\
+Report and code quality & $10$ & reproducible from one command, clear figures, limits stated\\
+\midrule
+total & $100$ & \\
+\bottomrule
+\end{tabular}
+\end{center}
+Marks are lost for any figure or claim whose statistical basis is not stated, and for any result that agrees with theory \emph{only because} the simulation uses the same convention as the formula it is compared with.
+
+\section{Extension Questions}
+\label{sec:prj-ext}
+
+These are optional and are not marked.
+\begin{enumerate}
+  \item Add differential encoding to the QPSK system and measure what an unknown constant phase does to the bit error rate with and without it (\cref{ch:differential-psk}).
+  \item Replace the minimum-distance detector by a MAP detector for sources with unequal bit probabilities and measure the gain (\cref{ch:maximum-a-posteriori-detection}).
+  \item Add coloured noise and compare the Euclidean detector with one that uses the noise covariance (\cref{ch:maximum-likelihood-detection}).
+  \item Replace 16-QAM by a cross constellation with $32$ points and compare its average energy and its error rate with a rectangular arrangement (\cref{ch:m-ary-qam-and-constellation-design}).
+  \item Add $M$-ary orthogonal signalling and place it on the efficiency plane next to the linear schemes (\cref{ch:orthogonal-signals}).
+  \item Estimate the carrier phase from a few known symbols and measure how many are needed before the loss is small (\cref{ch:coherent-and-non-coherent-detection}).
+  \item Estimate how far above the Shannon curve your best system lies, and say what a code would have to do to close the gap. Later volumes go further.
+\end{enumerate}
+
+\begin{chemlens}
+The project resembles scaling a reaction from separately validated unit operations to a pilot plant: every unit works alone, and the plant still fails because of the interfaces, such as units, calibration and timing between steps. \emph{Where the analogy fails:} a pilot plant is a physical experiment whose outcome is observed, while here the ``plant'' is a program in which the same convention error can sit in both the model and its check and hide itself. The only protection is a test whose expected value is derived independently of the code under test, which is the purpose of E1.
+\end{chemlens}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item The project integrates mapper, pulse shaping, noise calibration, matched filter, decision and counters in one framework for BPSK, QPSK and 16-QAM.
+    \item Credit goes to verified blocks, honest statistics, and conclusions that follow from your own data.
+    \item The link-budget and efficiency questions connect the simulation to the design questions of Part VI.
+\end{itemize}
+\end{chaptertakeaway}

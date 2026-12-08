@@ -55,4 +55,4 @@ Writing batches: 1 = Ch 1-6, 2 = Ch 7-12, 3 = Ch 13-18, 4 = Ch 19-24, 5 = Ch 25-
 | 42 | Shannon's Channel Capacity | Draft |
 | 43 | The Bandwidth-Power Trade-off | Draft |
 | 44 | Digital Communication Link Budget | Draft |
-| P | Project: Design and Simulate a Complete BPSK, QPSK and 16-QAM Communication System | Planned |
+| P | Project: Design and Simulate a Complete BPSK, QPSK and 16-QAM Communication System | Draft |
