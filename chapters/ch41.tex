@@ -1,0 +1,177 @@
+\chapter{Bandwidth Efficiency and Power Efficiency}
+\label{ch:bandwidth-efficiency-and-power-efficiency}
+
+\begin{prerequisites}
+\Cref{ch:raised-cosine-and-root-raised-cosine-filtering} (bandwidth of a raised-cosine pulse), \cref{ch:minimum-shift-keying} (99\% bandwidth of MSK), \cref{ch:orthogonal-signals} (orthogonal FSK), \cref{ch:error-probability-of-bpsk-qpsk-and-qam} (required $\Eb/\No$), and \cref{ch:eb-n0-and-es-n0}.
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define bandwidth efficiency and power efficiency and compute them for PSK, QAM, FSK and MSK.
+    \item Place the schemes on the efficiency plane and read their distance from the Shannon limit.
+    \item Say which modulation to prefer when bandwidth is scarce and when power is scarce.
+\end{enumerate}
+\end{learningobjectives}
+
+A modulation is judged on two scarce resources: spectrum and power. The two are traded against one another, and this chapter puts every scheme met so far on one chart.
+
+\section{The Two Measures}
+\label{sec:bpe-def}
+
+\paragraph{Terms.} The \emph{bandwidth efficiency} is $\eta=R_b/B$ in bit/s/Hz, where $B$ is the bandwidth the signal occupies. The \emph{power efficiency} of a scheme is the $\Eb/\No$ it needs for a target bit error rate: the smaller, the more efficient. Here the target is $P_b=10^{-5}$.
+
+\paragraph{Linear modulation.} With a raised-cosine pulse of roll-off $\alpha$ (\cref{ch:raised-cosine-and-root-raised-cosine-filtering}) the passband signal occupies $B=(1+\alpha)R_s$, so
+\begin{equation}
+  \eta=\frac{R_b}{B}=\frac{kR_s}{(1+\alpha)R_s}=\frac{k}{1+\alpha}.
+  \label{eq:bpe-lin}
+\end{equation}
+\paragraph{Orthogonal FSK.} $M$ coherent orthogonal tones at the minimum spacing $1/2T_s$ occupy about $B=M/(2T_s)$ (\cref{sec:orth-trade}), so with $R_b=k/T_s$,
+\begin{equation}
+  \eta=\frac{2k}{M}.
+  \label{eq:bpe-fsk}
+\end{equation}
+\paragraph{MSK.} The 99\% bandwidth is $1.182/T$ (\cref{ch:minimum-shift-keying}), so $\eta=1/1.182=0.846$. This uses a power criterion, not the null-to-null bandwidth, so it is not directly comparable with \cref{eq:bpe-lin}.
+
+\begin{keyresult}
+Linear modulation (raised cosine, roll-off $\alpha$): $\eta=k/(1+\alpha)$. Coherent orthogonal FSK: $\eta=2k/M$. Power efficiency: the $\Eb/\No$ needed for the target BER.
+\end{keyresult}
+
+\section{Numbers and the Efficiency Plane}
+\label{sec:bpe-num}
+
+\paragraph{Table.} The lab computes $\eta$ and the $\Eb/\No$ for $P_b=10^{-5}$ (Gray, $P_b=P_s/k$ for QAM; the 8-PSK value uses Craig's integral of \cref{eq:mpk-craig}; FSK uses \cref{eq:orth-ps} and \cref{eq:orth-pb}). The last two columns use the Shannon value $(2^\eta-1)/\eta$, the smallest $\Eb/\No$ for that $\eta$ (derived in Chapter~42, quoted here):
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+scheme & $k$ & $\eta$ & $\Eb/\No$ (dB) & Shannon (dB) & gap (dB)\\
+\midrule
+BPSK & $1$ & $0.800$ & $9.588$ & $-0.332$ & $9.92$\\
+QPSK & $2$ & $1.600$ & $9.588$ & $1.037$ & $8.55$\\
+8-PSK & $3$ & $2.400$ & $12.972$ & $2.510$ & $10.46$\\
+16-QAM & $4$ & $3.200$ & $13.435$ & $4.081$ & $9.35$\\
+64-QAM & $6$ & $4.800$ & $17.787$ & $7.478$ & $10.31$\\
+256-QAM & $8$ & $6.400$ & $22.503$ & $11.152$ & $11.35$\\
+\midrule
+FSK $M=2$ & $1$ & $1.000$ & $12.598$ & $0.000$ & $12.60$\\
+FSK $M=4$ & $2$ & $1.000$ & $9.889$ & $0.000$ & $9.89$\\
+FSK $M=8$ & $3$ & $0.750$ & $8.410$ & $-0.414$ & $8.82$\\
+FSK $M=16$ & $4$ & $0.500$ & $7.425$ & $-0.817$ & $8.24$\\
+FSK $M=64$ & $6$ & $0.1875$ & $6.147$ & $-1.306$ & $7.45$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(Roll-off $\alpha=0.25$ for the linear schemes.) MSK: $\eta=0.846$ at $9.588$ dB (the BPSK curve, \cref{ch:minimum-shift-keying}), Shannon value $-0.256$ dB.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth,height=7cm,xlabel={$\Eb/\No$ for $P_b=10^{-5}$ (dB)},ylabel={$\eta$ (bit/s/Hz)},ymode=log,xmin=-3,xmax=24,ymin=0.05,ymax=10,grid=major,legend pos=south east,legend style={font=\scriptsize}]
+\addplot[thick,black] table[x=ebn0,y=eta] {figures/eff_cap.dat};
+\addplot[only marks,mark=*,blue,mark size=2.5pt] table[x=ebn0,y=eta] {figures/eff_linear.dat};
+\addplot[only marks,mark=square*,red!70!black,mark size=2.5pt] table[x=ebn0,y=eta] {figures/eff_fsk.dat};
+\legend{Shannon limit,PSK and QAM ($\alpha=0.25$),orthogonal FSK}
+\end{axis}
+\end{tikzpicture}
+\caption{The efficiency plane. Every point lies to the right of the Shannon curve. From the left on the blue row the points are BPSK and QPSK (equal $\Eb/\No$, one above the other), 8-PSK, 16-QAM, 64-QAM and 256-QAM. The red points are FSK with $M=2,\dots,64$: they trade bandwidth efficiency for power efficiency.}
+\label{fig:bpe-plane}
+\end{figure}
+
+\paragraph{Reading the chart.}
+\begin{itemize}
+  \item QPSK has twice the efficiency of BPSK at the same $\Eb/\No$: the free step of \cref{ch:error-probability-of-bpsk-qpsk-and-qam}.
+  \item 8-PSK is \emph{dominated} by 16-QAM: 16-QAM has the higher $\eta$ ($3.2$ against $2.4$) for only $0.46$ dB more $\Eb/\No$; the gap to the Shannon limit is larger for 8-PSK ($10.46$ dB) than for 16-QAM ($9.35$ dB).
+  \item Along the QAM row, each step of two bits costs $3.85$, $4.35$, $4.72$ dB; the gap to the limit grows from $8.55$ to $11.35$ dB.
+  \item FSK moves left and down as $M$ grows. Its gap shrinks slowly: $12.6$ dB for $M=2$ to $7.45$ dB for $M=64$.
+\end{itemize}
+These points all lie at the target $10^{-5}$ \emph{without} error-correcting coding. Their distances from the curve ($7$ to $13$ dB) are the room that coding can use; later volumes go further.
+
+\paragraph{Sanity checks.} (i) QPSK and BPSK need the same $\Eb/\No$ at $\eta$ differing by $2\times$: \emph{agreed}. (ii) All points lie to the right of the Shannon curve: \emph{agreed} (the smallest gap is $7.45$ dB). (iii) $\eta=2k/M$ equals $1$ at $M=2$ and $M=4$: \emph{agreed}; but for $M=2$ the FSK point is at $12.6$ dB while BPSK at the same $R_b/B$ near $1$ needs $9.59$ dB, which shows that antipodal signalling is better than orthogonal for $M=2$ (it is $3$ dB better in distance).
+
+\begin{commonmistake}
+(a) Comparing $\eta$ without stating the roll-off and the bandwidth definition. (b) Believing that any modulation can beat the Shannon curve at the same BER without coding: all uncoded points lie to its right. (c) Reading FSK's low $\eta$ as a defect: it is the price of low $\Eb/\No$. (d) Ignoring that a larger QAM needs a more linear amplifier (\cref{ch:energy-per-bit-and-energy-per-symbol}).
+\end{commonmistake}
+
+\begin{chemlens}
+The plane resembles a chart of \emph{yield against energy cost} for competing processes: each modulation is an operating point, and the frontier is set by physics. A process can be moved toward the frontier by better engineering (coding, in the analogy). \emph{Where the analogy fails:} a process frontier is usually specific to a technology and shifts as the technology improves, whereas the Shannon curve is a mathematical bound that no technology can cross; the practical question is how far inside it one can get.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} Systems pick the largest modulation for which the channel quality allows the target error rate (the lower-right side of the chart), and fall back to PSK or FSK-like schemes when power is scarce. Later volumes go further, where the choice is made adaptively (Volume~8 for cellular systems). This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:bpe-lab}
+
+\lstinputlisting[caption={Bandwidth and power efficiency of PSK, QAM, FSK and MSK, with the Shannon value (\texttt{ch41\_efficiency.py}).},label={lst:bpe-lab}]{code/ch41_efficiency.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+Linear modulation, raised cosine alpha = 0.25, Pb = 1e-05 (Gray, Pb = Ps/k)
+scheme    k  eta (bit/s/Hz)  Eb/N0 needed (dB)  Shannon at eta (dB)  gap (dB)
+BPSK      1  0.800             9.588             -0.332             9.920
+QPSK      2  1.600             9.588              1.037             8.551
+8-PSK     3  2.400            12.972              2.510            10.461
+16-QAM    4  3.200            13.435              4.081             9.353
+64-QAM    6  4.800            17.787              7.478            10.309
+256-QAM   8  6.400            22.503             11.152            11.351
+
+Coherent orthogonal FSK, minimum tone spacing, B = M/(2 Ts)
+M    k  eta (bit/s/Hz)  Eb/N0 needed (dB)  Shannon at eta (dB)  gap (dB)
+2    1  1.0000           12.598              0.000            12.598
+4    2  1.0000            9.889              0.000             9.889
+8    3  0.7500            8.410             -0.414             8.824
+16   4  0.5000            7.425             -0.817             8.243
+32   5  0.3125            6.705             -1.113             7.818
+64   6  0.1875            6.147             -1.306             7.453
+
+MSK: 99% bandwidth 1.182/T from Chapter 28 -> eta = 0.846, Eb/N0 = 9.588 dB, Shannon -0.256 dB
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $\eta=k/(1+\alpha)$ for linear modulation, $2k/M$ for orthogonal FSK; power efficiency is the $\Eb/\No$ for the target BER.
+    \item PSK/QAM gain $\eta$ and lose power efficiency as $M$ grows; FSK does the reverse.
+    \item Uncoded schemes sit $7$--$13$ dB to the right of the Shannon curve at $P_b=10^{-5}$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Define $\eta$ and power efficiency.
+
+\exercise[Warm-up] Which modulation has the larger $\eta$: QPSK or BPSK?
+
+\exercise[Calculation] $\eta$ of 16-QAM with roll-off $0.35$.
+
+\exercise[Calculation] $\eta$ of 8-FSK with the minimum tone spacing.
+
+\exercise[Calculation] The gap of QPSK to the Shannon value.
+
+\exercise[Calculation] The Shannon value at $\eta=1$.
+
+\exercise[Concept] Why is 8-PSK dominated by 16-QAM on the plane?
+
+\exercise[Concept] Why does the Shannon gap of FSK shrink with $M$?
+
+\exercise[Concept] Why can no point lie to the left of the curve?
+
+\exercise[Lab] Change the roll-off to $0.5$ and recompute the $\eta$ of 64-QAM.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{41.3:} $4/1.35=2.96$ bit/s/Hz.
+
+\textbf{41.4:} $2\cdot3/8=0.75$.
+
+\textbf{41.5:} $9.588-1.037=8.55$ dB.
+
+\textbf{41.6:} $(2^1-1)/1=1$, i.e.\ $0$ dB.
+
+\textbf{41.10:} $6/1.5=4.0$ bit/s/Hz (not run).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The comparison of modulation schemes in the plane of bandwidth and power efficiency is given in \citet{proakis2007}. The next chapter derives the curve that bounds it.

@@ -1,0 +1,191 @@
+\chapter{Shannon's Channel Capacity}
+\label{ch:shannons-channel-capacity}
+
+\begin{prerequisites}
+The sampling theorem (Volume~3, Chapter~\ref{ch:sampling-theorem}), the AWGN channel (Volume~3, Chapter~\ref{ch:additive-white-gaussian-noise-channel}), the Gaussian distribution (Volume~2, Chapter~\ref{ch:gaussian-distributions}), \cref{ch:source-information-and-source-representation} (entropy), and \cref{ch:eb-n0-and-es-n0}.
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item State the channel coding theorem for the AWGN channel and what it promises and forbids.
+    \item Derive $C=B\log_2(1+S/N)$ from the capacity per real sample.
+    \item Derive the minimum $\Eb/\No$ for a given bandwidth efficiency and its limit $\ln2$.
+    \item Compare a binary-input channel with the Gaussian-input bound.
+\end{enumerate}
+\end{learningobjectives}
+
+Part VI starts here. The earlier chapters asked how well a given modulation performs. Shannon asked a different question: what is the best that \emph{any} scheme can do? His answer \citep{shannon1948} is the curve against which every earlier result is measured.
+
+\section{The Statement}
+\label{sec:cap-stmt}
+
+\paragraph{The problem.} Given a channel of bandwidth $B$ with additive white Gaussian noise of density $\No/2$ and a received signal power $S$, what is the largest rate $R$ at which information can be sent with an error probability as small as desired?
+
+\paragraph{Statement (quoted without proof).} The \emph{capacity} of this channel is
+\begin{equation}
+  C=B\log_2\!\left(1+\frac{S}{\No B}\right)\ \text{bit/s}.
+  \label{eq:cap-c}
+\end{equation}
+For every rate $R<C$ there are codes (of large enough block length) whose error probability goes to zero; for $R>C$ the error probability stays bounded away from zero for every code. The proof, in \citet{shannon1948} and \citet{cover2006}, is not given here. The theorem says nothing about how to find such codes, and it needs unbounded block length: it is a limit, not a design.
+
+\section{Capacity per Sample}
+\label{sec:cap-der}
+
+\paragraph{Terms.} The \emph{mutual information} $I(X;Y)=h(Y)-h(Y\mid X)$ is the information the output carries about the input; $h$ is the \emph{differential entropy} $-\int p\log_2p$. The capacity is the maximum of $I$ over input distributions with the power constraint.
+
+\paragraph{Derivation (one real sample).}
+\begin{enumerate}
+  \item The channel is $Y=X+N$ with $N$ Gaussian of variance $\sigma^2$ and the input has power $\mathbb E X^2\le P$.
+  \item Given $X$, the output is Gaussian with variance $\sigma^2$, so $h(Y\mid X)=h(N)=\tfrac12\log_2(2\pi e\sigma^2)$. This is the differential entropy of a Gaussian variable, quoted here.
+  \item Among all variables with a given variance, the Gaussian has the largest differential entropy (quoted without proof). $Y$ has variance at most $P+\sigma^2$, so $h(Y)\le\tfrac12\log_2\bigl(2\pi e(P+\sigma^2)\bigr)$, with equality if $X$ is Gaussian.
+  \item Subtracting,
+  \begin{equation}
+    C_1=\tfrac12\log_2\!\left(1+\frac P{\sigma^2}\right)\ \text{bit per real sample}.
+    \label{eq:cap-c1}
+  \end{equation}
+  \item A signal of bandwidth $B$ is described by $2B$ real samples per second (Volume~3, sampling theorem), and each carries at most $C_1$ with $P=S$ and $\sigma^2=\No B$. Multiplying, $C=2B\,C_1=B\log_2(1+S/\No B)$.
+\end{enumerate}
+(The noise of density $\No$ in a band $B$ has power $\No B$, \cref{ch:signal-to-noise-ratio}; spread over $2B$ samples per second, each sample carries the noise variance $\sigma^2=\No B$ and the signal power per sample is $S$, so $P/\sigma^2=S/\No B$.)
+
+\begin{keyresult}
+$C=B\log_2(1+\mathrm{SNR})$ with $\mathrm{SNR}=S/\No B$; per real sample $\tfrac12\log_2(1+\mathrm{SNR})$ bit.
+\end{keyresult}
+
+\section{The Minimum \texorpdfstring{$\Eb/\No$}{Eb/N0}}
+\label{sec:cap-ebn0}
+
+\paragraph{Derivation.} Operate at the capacity: $R_b=C$ and $\eta=R_b/B=\log_2(1+\mathrm{SNR})$.
+\begin{enumerate}
+  \item $\mathrm{SNR}=2^\eta-1$.
+  \item From \cref{eq:snr-ebn0}, $\Eb/\No=\mathrm{SNR}/\eta$:
+  \begin{equation}
+    \left(\frac{\Eb}{\No}\right)_{\min}=\frac{2^\eta-1}{\eta}.
+    \label{eq:cap-ebn0}
+  \end{equation}
+  \item As $\eta\to0$, $2^\eta-1\approx\eta\ln2$, so $(\Eb/\No)_{\min}\to\ln2=0.693$, i.e.\ $-1.592$ dB.
+\end{enumerate}
+Below $-1.59$ dB no reliable communication is possible at any rate, however much bandwidth is used.
+
+\paragraph{Numbers.} From \cref{eq:cap-ebn0}: $\eta=1$: $0$ dB; $\eta=2$: $1.76$ dB; $\eta=4$: $5.74$ dB. For rates per real sample $R=0.9,0.5,0.2,0.1,0.02$ the smallest $\Eb/\No$ for a Gaussian input is $1.396$, $0.000$, $-0.976$, $-1.287$, $-1.531$ dB.
+
+\section{A Binary Input}
+\label{sec:cap-bpsk}
+
+\paragraph{The problem.} The Gaussian input of \cref{eq:cap-c1} is not what a BPSK transmitter sends. How much is lost if the input is restricted to $\pm\sqrt P$?
+
+\paragraph{Derivation.} With equally likely $\pm1$ and noise variance $\sigma^2$, $I=h(Y)-h(N)$ reduces to
+\begin{equation}
+  I_{\mathrm{BPSK}}=1-\mathbb E\!\left[\log_2\!\bigl(1+e^{-2Y/\sigma^2}\bigr)\right],\qquad Y\sim\mathcal N(1,\sigma^2),
+  \label{eq:cap-bpsk}
+\end{equation}
+(for $X=+1$ sent; the case $-1$ is symmetric). The expectation is computed by numerical integration in the lab and checked by simulation.
+
+\paragraph{Numbers.} Bit per real use, SNR $=1/\sigma^2$:
+\begin{center}\small
+\begin{tabular}{rccc}
+\toprule
+SNR (dB) & $C_1$ (Gaussian) & $I_{\mathrm{BPSK}}$ & ratio\\
+\midrule
+$-10$ & $0.06875$ & $0.06874$ & $0.9999$\\
+$-5$ & $0.19820$ & $0.19773$ & $0.9976$\\
+$0$ & $0.50000$ & $0.48594$ & $0.9719$\\
+$5$ & $1.02869$ & $0.85919$ & $0.8352$\\
+$10$ & $1.72972$ & $0.99676$ & $0.5763$\\
+$15$ & $2.51390$ & $1.00000$ & $0.3978$\\
+\bottomrule
+\end{tabular}
+\end{center}
+A Monte Carlo estimate of \cref{eq:cap-bpsk} at $0$ dB with $400000$ samples is $0.48526\pm0.00129$ against the integral $0.48594$ ($z=-0.53$): \emph{statistical} agreement. The binary input saturates at $1$ bit; at low SNR it loses almost nothing ($0.01\%$ at $-10$ dB). The smallest $\Eb/\No$ for rates $R=0.9,0.5,0.2,0.1,0.02$ with a binary input is $3.198$, $0.187$, $-0.964$, $-1.286$, $-1.531$ dB, against $1.396$, $0.000$, $-0.976$, $-1.287$, $-1.531$ dB for the Gaussian input: a loss of $1.8$ dB at $R=0.9$, $0.19$ dB at $R=0.5$, and almost none below $R=0.2$. The limit is $-1.592$ dB for both as $R\to0$.
+
+\paragraph{Sanity checks.} (i) $I_{\mathrm{BPSK}}\le C_1$ in every row, as it must since the Gaussian input maximises $I$: \emph{agreed}. (ii) $I_{\mathrm{BPSK}}\to1$ at high SNR: \emph{agreed} ($1.00000$ at $15$ dB). (iii) The two minimum $\Eb/\No$ values coincide at small $R$ and the limit is $-1.59$ dB: \emph{agreed}.
+
+\paragraph{What it means for the schemes of this volume.} The uncoded points of \cref{ch:bandwidth-efficiency-and-power-efficiency} are $7$ to $13$ dB to the right of this limit at $P_b=10^{-5}$. Closing that gap is the job of error-correcting codes; later volumes go further.
+
+\begin{commonmistake}
+(a) Reading $C$ as a rate that \emph{can be achieved in practice} by any given modulation: it is an upper bound. (b) Using the formula with $\mathrm{SNR}$ in dB. (c) Forgetting that $C$ is for a given bandwidth \emph{and} power: doubling $B$ does not double $C$. (d) Saying that $-1.59$ dB is reachable at a finite rate: it is the limit $\eta\to0$.
+\end{commonmistake}
+
+\begin{chemlens}
+Capacity is like the thermodynamic limit on a process, such as the Carnot efficiency: it is set by the properties of the medium (bandwidth and noise) and not by any equipment, it can be approached but never exceeded, and it says nothing about how to build a machine that gets there. \emph{Where the analogy fails:} thermodynamic limits can be approached by better equipment of fixed size, whereas Shannon's limit is approached only as the \emph{block length} of the code grows without bound, with the delay and complexity that implies. Also, a thermodynamic limit stems from energy conservation, while this one stems from the statistics of noise.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} Modern error-correcting codes are designed and judged by how close they come to this limit; the proof of the theorem and the codes themselves are beyond this volume, and later volumes go further. This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:cap-lab}
+
+\lstinputlisting[caption={Gaussian and binary-input capacity of the AWGN channel (\texttt{ch42\_capacity.py}).},label={lst:cap-lab}]{code/ch42_capacity.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+1. Gaussian input against BPSK input (bit per real channel use)
+SNR dB   C (Gaussian)   I (BPSK)    BPSK / Gaussian
+ -10     0.06875        0.06874     0.9999
+  -5     0.19820        0.19773     0.9976
+   0     0.50000        0.48594     0.9719
+   5     1.02869        0.85919     0.8352
+  10     1.72972        0.99676     0.5763
+  15     2.51390        1.00000     0.3978
+
+2. Monte Carlo of I(BPSK) at 0 dB, 400000 samples: 0.48526 +- 0.00129; integral 0.48594; z = -0.53
+
+3. Smallest Eb/N0 (dB) for rate R (bit per real use)
+R       Gaussian: (2^(2R)-1)/(2R)   BPSK input
+0.90      1.3956                      3.1977
+0.50      0.0000                      0.1871
+0.20     -0.9758                     -0.9635
+0.10     -1.2872                     -1.2856
+0.02     -1.5314                     -1.5314
+limit R -> 0: 10 log10(ln 2) = -1.5917 dB
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $C=B\log_2(1+S/\No B)$; reliable communication is possible for $R<C$ and not for $R>C$ (quoted without proof).
+    \item $(\Eb/\No)_{\min}=(2^\eta-1)/\eta$, with limit $\ln2=-1.59$ dB.
+    \item A binary input loses little at low SNR ($0.19$ dB at rate $0.5$) and saturates at $1$ bit per use.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] State the capacity formula.
+
+\exercise[Warm-up] What does the theorem say about rates above $C$?
+
+\exercise[Calculation] $B=1$ MHz, SNR $=20$ dB: find $C$.
+
+\exercise[Calculation] The minimum $\Eb/\No$ at $\eta=2$.
+
+\exercise[Calculation] The SNR needed for $\eta=10$ bit/s/Hz.
+
+\exercise[Calculation] $\ln2$ in dB.
+
+\exercise[Concept] Why does the limit $-1.59$ dB not depend on the bandwidth?
+
+\exercise[Concept] Why does a binary input lose more at high SNR?
+
+\exercise[Concept] Why is the Gaussian input optimal but not used?
+
+\exercise[Lab] How much below the Gaussian capacity is $I_{\mathrm{BPSK}}$ at $0$ dB, in per cent?
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{42.3:} $\mathrm{SNR}=100$: $C=10^6\log_2101=6.66$ Mbit/s.
+
+\textbf{42.4:} $(2^2-1)/2=1.5$, i.e.\ $1.76$ dB.
+
+\textbf{42.5:} $2^{10}-1=1023$, i.e.\ $30.1$ dB.
+
+\textbf{42.6:} $10\log_{10}0.6931=-1.59$ dB.
+
+\textbf{42.10:} $1-0.48594/0.5=2.8\%$ (lab values).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+\citet{shannon1948} is the original statement; \citet{cover2006} gives the proof of the coding theorem and the Gaussian-channel derivation. The next chapter reads the trade-off between bandwidth and power from \cref{eq:cap-c}.

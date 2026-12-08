@@ -1,0 +1,161 @@
+\chapter{Energy per Bit and Energy per Symbol}
+\label{ch:energy-per-bit-and-energy-per-symbol}
+
+\begin{prerequisites}
+Energy of a signal and Parseval's relation (Volume~3, Chapter~\ref{ch:energy-spectral-density-and-power-spectral-density}), \cref{ch:carrier-modulation-and-demodulation} (complex envelope), \cref{ch:quadrature-amplitude-modulation} and \cref{ch:m-ary-qam-and-constellation-design} (average and peak energy of a constellation), \cref{ch:signal-to-noise-ratio} (the ratio in which these energies appear).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Compute the energy per symbol $\Es$ of a modulated waveform from the constellation and the pulse, and the energy per bit $\Eb=\Es/k$.
+    \item Explain the factor $\tfrac12$ between complex-envelope and passband energy.
+    \item Say what changes $\Es$ and $\Eb$ and what does not.
+\end{enumerate}
+\end{learningobjectives}
+
+The error probabilities of \cref{ch:error-probability-of-bpsk-qpsk-and-qam} were written in $\Eb/\No$ and $\Es/\No$. This chapter says where $\Eb$ and $\Es$ come from, in terms of the waveform actually transmitted.
+
+\section{Definitions and the Factor One Half}
+\label{sec:epb-def}
+
+\paragraph{Terms.} The \emph{energy per symbol} $\Es$ is the average energy of the transmitted waveform of one symbol, averaged over the symbols. With $k=\log_2M$ bits per symbol, the \emph{energy per bit} is $\Eb=\Es/k$ for an uncoded system. For a code of rate $r$ (information bits per coded bit) the energy per \emph{information} bit is $\Eb=\Es/(kr)$; coding is treated in later volumes.
+
+\paragraph{The problem.} The modulator uses a complex envelope $x_l(t)=\sum_na_ng(t-nT)$ and sends $x(t)=\mathrm{Re}\{x_l(t)e^{j2\pi f_ct}\}$ (\cref{sec:cmd-mod}). What is the energy of $x(t)$ in terms of $a_n$ and $g$?
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item $x^2(t)=\tfrac12|x_l|^2+\tfrac12\mathrm{Re}\{x_l^2e^{j4\pi f_ct}\}$, from $(\mathrm{Re}\,z)^2=\tfrac12|z|^2+\tfrac12\mathrm{Re}\,z^2$.
+  \item The second term oscillates at $2f_c$. Over any interval containing many carrier cycles it integrates to almost zero when $f_c\gg1/T$.
+  \item So the energy of one symbol with value $a$ and pulse $g$ is
+  \begin{equation}
+    E=\tfrac12|a|^2E_g,\qquad E_g=\int g^2(t)\dd t.
+    \label{eq:epb-e}
+  \end{equation}
+  \item Averaging over equally likely symbols, if the pulses of different symbols do not overlap or are orthogonal (\cref{ch:matched-filtering}),
+  \begin{equation}
+    \Es=\tfrac12\,\mathbb E|a|^2\,E_g,\qquad\Eb=\frac{\Es}{k}.
+    \label{eq:epb-es}
+  \end{equation}
+\end{enumerate}
+The $\tfrac12$ is a convention: some texts define the complex envelope with an extra $\sqrt2$ so that no factor appears. The convention of this volume is $x=\mathrm{Re}\{x_le^{j2\pi f_ct}\}$, with $\Es=\tfrac12\mathbb E|a|^2E_g$.
+
+\paragraph{Pulse energies.} For a pulse of unit height on $[0,T]$: rectangular $E_g=T$; half-sine $\sin(\pi t/T)$: $E_g=T/2$; Hann $\tfrac12(1-\cos2\pi t/T)$: $E_g=3T/8$ (the integral of $\tfrac14(1-2\cos u+\cos^2u)$ over a period gives $\tfrac14(1+\tfrac12)$). At the same amplitude a smoother pulse has less energy: the Hann pulse has $10\log_{10}0.375=-4.26$ dB relative to the rectangular one.
+
+\begin{keyresult}
+$\Es=\tfrac12\,\mathbb E|a|^2\,E_g$ and $\Eb=\Es/k$. Energy depends on the amplitude of the symbols and the pulse energy; $\Es/\Eb=k$ whatever the pulse.
+\end{keyresult}
+
+\section{Numbers from the Waveform}
+\label{sec:epb-num}
+
+\paragraph{Lab.} $4000$ random symbols with $T=1$, a carrier at $f_c=10/T$ and $80$ samples per symbol; the energy of each real passband symbol waveform is summed from the samples. The pulse energies from the samples equal $1$, $0.5$ and $0.375$ (the exact values). For the three schemes and three pulses:
+\begin{center}\small
+\begin{tabular}{llcccc}
+\toprule
+scheme & pulse & $\mathbb E|a|^2$ & $\Es$ formula & $\Es$ measured & ratio\\
+\midrule
+BPSK & rectangular & $1$ & $0.5$ & $0.5$ & $1.0000$\\
+BPSK & half-sine & $1$ & $0.25$ & $0.25$ & $1.0000$\\
+QPSK & rectangular & $2$ & $1.0$ & $1.0$ & $1.0000$\\
+QPSK & Hann & $2$ & $0.375$ & $0.375$ & $1.0000$\\
+16-QAM & rectangular & $10$ & $5.0$ & $4.960$ & $0.9920$\\
+16-QAM & half-sine & $10$ & $2.5$ & $2.507$ & $1.0026$\\
+16-QAM & Hann & $10$ & $1.875$ & $1.866$ & $0.9954$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The full lab prints all nine combinations. For BPSK and QPSK every symbol has the same energy, so the measured and formula values agree to the digits shown. For 16-QAM the energy varies from symbol to symbol ($|a|^2=2,10,18$), so the average over $4000$ random symbols has a relative standard deviation of about $0.9\%$; the three deviations ($-0.8\%$, $+0.3\%$, $-0.5\%$) are within one such deviation: the agreement is \emph{statistical}. The measured $\Eb=\Es/k$ takes the values $0.5$ (BPSK and QPSK, rectangular) and $1.25$ (16-QAM, rectangular), and $\Es/\Eb$ is $1,2,4$, i.e.\ $0$, $3.01$, $6.02$ dB.
+
+\paragraph{Sanity checks.} (i) Halving the amplitude divides $\Es$ by $4$ ($-6.02$ dB): \emph{agreed} with \cref{eq:epb-es}. (ii) The factor $\tfrac12$ appears in every row: the passband energy is half of $\mathbb E|a|^2E_g$: \emph{agreed}. (iii) Pulses with overlap, such as the root raised cosine of \cref{ch:raised-cosine-and-root-raised-cosine-filtering}, give the same formula when the shifted pulses are orthogonal; this is quoted from that chapter and not simulated here.
+
+\paragraph{Peak against average.} $\Es$ is an \emph{average} over the constellation. A power amplifier is limited by the \emph{peak}: 16-QAM has a peak-to-average energy ratio of $1.8$ (\cref{ch:m-ary-qam-and-constellation-design}), so at a given average $\Es$ it needs $2.55$ dB more peak capability than the constant-envelope PSK.
+
+\begin{commonmistake}
+(a) Forgetting the factor $\tfrac12$ for a passband signal. (b) Using the energy of the \emph{peak} symbol for $\Es$. (c) Defining $\Eb$ as $\Es/M$ rather than $\Es/\log_2M$. (d) Forgetting the code rate when the system is coded.
+\end{commonmistake}
+
+\begin{chemlens}
+$\Eb$ is like the energy consumed per kilogram of product: what matters for cost and comparison is the energy \emph{per unit of delivered quantity}, not the total energy of the plant. $\Es$ is the energy per batch, and a batch of larger size ($k$ larger) carries more product for more energy. \emph{Where the analogy fails:} in a plant energy per kilogram falls with scale, and the product mass is fixed by the process. Here a \emph{larger} batch (more bits per symbol) needs \emph{more} energy per bit at the same error rate (\cref{ch:error-probability-of-bpsk-qpsk-and-qam}), because the points of the constellation must stay separated.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} Link budgets (\cref{ch:digital-communication-link-budget}) start from the transmitted power and bit rate to give $\Eb=P/R_b$. The factor-of-two conventions differ between textbooks and between simulation tools, so every simulation must state its own convention. This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:epb-lab}
+
+\lstinputlisting[caption={Energy per symbol and per bit measured from passband waveforms (\texttt{ch39\_energy.py}).},label={lst:epb-lab}]{code/ch39_energy.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+4000 symbols, T = 1, fc = 10/T, 80 samples per symbol
+pulse         Eg exact    Eg from samples
+rectangular   1.000000    1.000000
+half-sine     0.500000    0.500000
+Hann          0.375000    0.375000
+
+modulation  pulse        E|a|^2   Es (formula)  Es (measured)  Eb=Es/k   Eb measured   ratio meas/formula
+BPSK        rectangular  1.00     0.50000       0.50000        0.50000   0.50000      1.00000
+BPSK        half-sine    1.00     0.25000       0.25000        0.25000   0.25000      1.00000
+BPSK        Hann         1.00     0.18750       0.18750        0.18750   0.18750      1.00000
+QPSK        rectangular  2.00     1.00000       1.00000        0.50000   0.50000      1.00000
+QPSK        half-sine    2.00     0.50000       0.50000        0.25000   0.25000      1.00000
+QPSK        Hann         2.00     0.37500       0.37500        0.18750   0.18750      1.00000
+16-QAM      rectangular  10.00     5.00000       4.96000        1.25000   1.24000      0.99200
+16-QAM      half-sine    10.00     2.50000       2.50650        0.62500   0.62662      1.00260
+16-QAM      Hann         10.00     1.87500       1.86638        0.46875   0.46659      0.99540
+
+Es/Eb for the three schemes (formula): BPSK 1 (0.00 dB), QPSK 2 (3.01 dB), 16-QAM 4 (6.02 dB)
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $\Es=\tfrac12\,\mathbb E|a|^2\,E_g$ for passband signals; $\Eb=\Es/k$ (uncoded) or $\Es/(kr)$ (rate $r$).
+    \item $E_g=T,\ T/2,\ 3T/8$ for unit-height rectangular, half-sine and Hann pulses.
+    \item $\Es/\Eb=1,2,4$ for BPSK, QPSK, 16-QAM.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Write $\Es$ in terms of $\mathbb E|a|^2$ and $E_g$.
+
+\exercise[Warm-up] Why does a factor $\tfrac12$ appear?
+
+\exercise[Calculation] Find $E_g$ for a rectangular pulse of height $A$ and length $T$.
+
+\exercise[Calculation] 16-QAM with levels $\pm a,\pm3a$ and a rectangular unit pulse: find $\Es$ and $\Eb$.
+
+\exercise[Calculation] What $a$ gives $\Eb=1$ in exercise 39.4?
+
+\exercise[Calculation] A rate-$\tfrac12$ code is used with QPSK: express $\Eb$ in terms of $\Es$.
+
+\exercise[Calculation] The Hann pulse has $E_g=0.375$ for unit height. Compare with the rectangular pulse in dB.
+
+\exercise[Concept] Why does the energy of two overlapping pulses need them to be orthogonal in \cref{eq:epb-es}?
+
+\exercise[Concept] Why must a simulation state its convention for $\Es$?
+
+\exercise[Lab] Change the lab's constellation to 64-QAM and predict $\Es/\Eb$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{39.3:} $A^2T$.
+
+\textbf{39.4:} $\mathbb E|a|^2=10a^2$, so $\Es=\tfrac12\cdot10a^2\cdot1=5a^2$ and $\Eb=1.25a^2$ (the lab, $a=1$: $5$ and $1.25$).
+
+\textbf{39.5:} $1.25a^2=1$ gives $a=\sqrt{0.8}=0.894$.
+
+\textbf{39.6:} $k=2$, $r=\tfrac12$: $\Eb=\Es/(kr)=\Es$.
+
+\textbf{39.7:} $10\log_{10}0.375=-4.26$ dB.
+
+\textbf{39.10:} $k=6$, so $\Es/\Eb=6$, i.e.\ $7.78$ dB. (Not run.)
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The energy of modulated signals and the complex-envelope convention are treated in \citet{proakis2007} and \citet{haykin2001}. The next chapter forms the ratios of these energies to the noise density.

@@ -1,0 +1,231 @@
+\chapter{Digital Communication Link Budget}
+\label{ch:digital-communication-link-budget}
+
+\begin{prerequisites}
+Antennas and gain (Volume~2, Chapter~\ref{ch:antennas}), RF engineering and noise (Volume~2, Chapter~\ref{ch:rf-engineering}), frequency and wavelength (Volume~2, Chapter~\ref{ch:frequency-wavelength}), \cref{ch:eb-n0-and-es-n0}, \cref{ch:error-probability-of-bpsk-qpsk-and-qam} (required $\Eb/\No$), and \cref{ch:shannons-channel-capacity}.
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Compute the received power of a free-space link from transmit power, antenna gains and path loss.
+    \item Convert received power, noise temperature and bit rate into $\Eb/\No$.
+    \item Compute the link margin against the $\Eb/\No$ required for a target error rate, and read the effect of extra loss on the error rate.
+\end{enumerate}
+\end{learningobjectives}
+
+This chapter joins the volume to the physical world. All the performance curves are in $\Eb/\No$; a link budget finds the $\Eb/\No$ that a real transmitter, antennas and receiver deliver, and compares it with what the modulation needs. The examples are made-up systems with assumed numbers, not descriptions of real equipment.
+
+\section{From Transmit Power to Received Power}
+\label{sec:lb-power}
+
+\paragraph{Terms.} The \emph{EIRP} is $P_tG_t$, the transmit power times the transmit antenna gain relative to an isotropic radiator. $G_r$ is the receive antenna gain. \emph{Free-space path loss} is the ratio of transmitted to received power between two isotropic antennas.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item An isotropic transmitter spreads $P_t$ over a sphere of area $4\pi d^2$: the power density at distance $d$ is $P_tG_t/(4\pi d^2)$ in the direction of the antenna's gain.
+  \item A receive antenna of gain $G_r$ has an effective area $A_e=G_r\lambda^2/(4\pi)$ (Volume~2, antennas). The received power is the density times $A_e$:
+  \begin{equation}
+    P_r=P_tG_tG_r\left(\frac{\lambda}{4\pi d}\right)^2.
+    \label{eq:lb-friis}
+  \end{equation}
+  \item In dB, $P_r=P_t+G_t+G_r-L_p-L_o$ with the free-space loss
+  \begin{equation}
+    L_p=20\log_{10}\frac{4\pi d}{\lambda}=20\log_{10}\frac{4\pi df}{c}
+    \label{eq:lb-fspl}
+  \end{equation}
+  and $L_o$ collecting all other losses (cables, polarisation, atmosphere, walls) as assumed numbers.
+\end{enumerate}
+The loss grows by $6.02$ dB per doubling of distance \emph{or} of frequency. Equation \eqref{eq:lb-friis} holds for a clear line of sight; it is not valid for a link obstructed by buildings or by the Earth's curvature.
+
+\paragraph{Check of an engineering formula.} The common form $L_p=32.44+20\log_{10}d_{\mathrm{km}}+20\log_{10}f_{\mathrm{MHz}}$ agrees with \cref{eq:lb-fspl} to $0.008$ dB:
+\begin{center}\small
+\begin{tabular}{rrcc}
+\toprule
+$d$ & $f$ & \cref{eq:lb-fspl} (dB) & shortcut (dB)\\
+\midrule
+$50$ m & $2.4$ GHz & $74.031$ & $74.024$\\
+$30$ km & $6$ GHz & $137.553$ & $137.545$\\
+$35786$ km & $12$ GHz & $205.106$ & $205.098$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(The constant $32.44$ is rounded.) $\;$
+
+\section{Noise and \texorpdfstring{$\Eb/\No$}{Eb/N0}}
+\label{sec:lb-noise}
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The noise density is $\No=kT_{\mathrm{sys}}$ with Boltzmann's constant $k=1.380649\times10^{-23}$ J/K, i.e.\ $-228.60$ dBW/K/Hz, and $T_{\mathrm{sys}}$ the \emph{system noise temperature}, which collects the antenna and the receiver noise (the temperature of a matched resistor that would give the same noise density).
+  \item The energy per bit at the receiver is $\Eb=P_r/R_b$.
+  \item Therefore
+  \begin{equation}
+    \frac{\Eb}{\No}=\frac{P_r}{R_b\,kT_{\mathrm{sys}}},\qquad\left(\frac{\Eb}{\No}\right)_{\mathrm{dB}}=P_r-10\log_{10}R_b+228.60-10\log_{10}T_{\mathrm{sys}}.
+    \label{eq:lb-ebn0}
+  \end{equation}
+  \item The \emph{margin} is $M_{\mathrm{dB}}=(\Eb/\No)-(\Eb/\No)_{\mathrm{req}}$, with the required value from \cref{ch:error-probability-of-bpsk-qpsk-and-qam} for the modulation and target BER.
+\end{enumerate}
+
+\begin{keyresult}
+$P_r=P_t+G_t+G_r-L_p-L_o$ (dB), $\Eb/\No=P_r-10\log_{10}R_b-10\log_{10}(kT_{\mathrm{sys}})$, margin $=\Eb/\No-(\Eb/\No)_{\mathrm{req}}$.
+\end{keyresult}
+
+\section{Three Example Links}
+\label{sec:lb-ex}
+
+\paragraph{Assumed numbers.} The required $\Eb/\No$ is for $P_b=10^{-5}$ without coding (Chapter~37 formulas: $9.59$ dB for QPSK, $13.43$ dB for 16-QAM).
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+ & indoor wireless & microwave & geostationary downlink\\
+\midrule
+frequency & $2.4$ GHz & $6$ GHz & $12$ GHz\\
+distance & $50$ m & $50$ km & $35786$ km\\
+transmit power & $-10$ dBW & $-10$ dBW & $13$ dBW\\
+$G_t$, $G_r$ (dB) & $2$, $2$ & $30$, $30$ & $30$, $40$\\
+other losses $L_o$ & $30$ dB & $3$ dB & $2$ dB\\
+$T_{\mathrm{sys}}$ & $1154$ K & $728$ K & $150$ K\\
+$R_b$ & $24$ Mbit/s & $20$ Mbit/s & $10$ Mbit/s\\
+modulation & 16-QAM & QPSK & QPSK\\
+\midrule
+$L_p$ (dB) & $74.03$ & $141.99$ & $205.11$\\
+$P_r$ (dBW) & $-110.03$ & $-94.99$ & $-124.10$\\
+$10\log_{10}kT_{\mathrm{sys}}$ (dBW/Hz) & $-197.98$ & $-199.98$ & $-206.84$\\
+$10\log_{10}R_b$ (dB) & $73.80$ & $73.01$ & $70.00$\\
+$\Eb/\No$ (dB) & $14.14$ & $31.98$ & $12.74$\\
+required (dB) & $13.43$ & $9.59$ & $9.59$\\
+margin (dB) & $0.71$ & $22.39$ & $3.16$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For each link the lab repeats the calculation in linear units and obtains the same $\Eb/\No$ to $0.01$ dB ($14.14$, $31.98$, $12.74$). Three readings follow.
+\begin{itemize}
+  \item The indoor link has almost no margin, because the assumed $30$ dB of other losses and the high-order modulation leave only $0.71$ dB.
+  \item The microwave link has a large margin ($22.4$ dB): it is meant to be reserved for conditions not in this budget, such as fading, which is not treated here.
+  \item The satellite link needs $205$ dB of path loss to be offset by high-gain antennas and a cold receiver ($150$ K).
+\end{itemize}
+If only the free-space loss changes, the distance at which the margin reaches zero is $d\cdot10^{M/20}$: $54.3$ m, $658$ km and $51.5\times10^3$ km. The second number lies far beyond the horizon of a ground link, so it is only arithmetic: it shows why the real limit of the microwave link is not the free-space loss.
+
+\paragraph{Extra loss and the error rate.} For the geostationary link, extra loss $x$ (for example rain) lowers $\Eb/\No$ by $x$ dB. The lab computes the QPSK bit error rate from $Q(\sqrt{2\Eb/\No})$ and simulates it where it exceeds $10^{-4}$ ($400000$ bits):
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+extra loss (dB) & $\Eb/\No$ (dB) & margin (dB) & $P_b$ formula & $P_b$ simulated\\
+\midrule
+$0$ & $12.74$ & $3.16$ & $4.3\times10^{-10}$ & --\\
+$2$ & $10.74$ & $1.16$ & $5.5\times10^{-7}$ & --\\
+$4$ & $8.74$ & $-0.84$ & $5.5\times10^{-5}$ & --\\
+$6$ & $6.74$ & $-2.84$ & $1.06\times10^{-3}$ & $9.68\times10^{-4}$ ($z=-1.75$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Six dB of extra loss move the bit error rate by seven orders of magnitude, from $4\times10^{-10}$ to $10^{-3}$. This is the reason for a margin: the performance curves are steep, so the margin must absorb every effect not in the budget. The simulation agrees with the formula \emph{statistically}.
+
+\paragraph{Sanity checks.} (i) The dB sum and the linear computation agree to $0.01$ dB: \emph{agreed}. (ii) The free-space loss rises $6.02$ dB per doubling of $d$ or $f$: \emph{agreed} with \cref{eq:lb-fspl}. (iii) For the geostationary link, $\Eb/\No$ falls by exactly $x$ dB for $x$ dB of extra loss: \emph{agreed}.
+
+\paragraph{What the budget leaves out.} The budget treats the channel as free space plus assumed losses. It does not include fading, interference, implementation losses in the real receiver, or the gain of an error-correcting code that would reduce the required $\Eb/\No$ (Chapter~42 gives the room for it). Later volumes go further.
+
+\begin{commonmistake}
+(a) Mixing dB and linear units, in particular adding dBm to dBW (they differ by $30$ dB). (b) Using $R_s$ for $R_b$ in \cref{eq:lb-ebn0}. (c) Using the free-space formula for a link without clear line of sight. (d) Forgetting that $G_t$ and $G_r$ enter the loss formula as a function of frequency: for fixed physical antenna sizes the gain \emph{rises} with $f$. (e) Reading a large margin as a guarantee.
+\end{commonmistake}
+
+\begin{chemlens}
+A link budget is a mass balance written in decibels: the transmitted power enters, each element multiplies by a gain or loss factor, and the result is compared with what the process needs, as in a plant where each unit has a yield. \emph{Where the analogy fails:} in a plant the balances close with measured flows, and a shortfall can usually be corrected by adding feed. In a link the dominant ``losses'' are fixed by geometry and by random channel conditions (fading) that vary with time and cannot be measured in advance, so the budget gives an average and the margin must cover the rest. Also, adding transmit power to a link is limited by regulation and by interference to others, which has no analogue in a single plant.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} Every radio and optical link is designed with a budget of this form; the numbers in the three examples are assumed values for illustration and are not taken from a particular system. Later volumes go further, including fading and cellular coverage (Volume~8). This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:lb-lab}
+
+\lstinputlisting[caption={Link budgets of three example links and the effect of extra loss (\texttt{ch44\_linkbudget.py}).},label={lst:lb-lab}]{code/ch44_linkbudget.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+1. Free-space loss: 20 log10(4 pi d f / c) against 32.44 + 20 log10(d_km) + 20 log10(f_MHz)
+d          f           exact (dB)   shortcut (dB)
+50         2.40e+09      74.031       74.024
+30000      6.00e+09     137.553      137.545
+35786000   1.20e+10     205.106      205.098
+k = 1.380649e-23 J/K = -228.60 dBW/K/Hz
+
+2. Link budgets
+Indoor wireless: f = 2.40e+09 Hz, d = 50 m, 16-QAM, Rb = 2.4e+07 bit/s
+  Pt -10.0 dBW + Gt 2.0 + Gr 2.0 - FSPL 74.03 - other 30.0 = Pr -110.03 dBW
+  N0 = k T = -197.98 dBW/Hz (T = 1154 K); Rb = 73.80 dB(bit/s)
+  Eb/N0 = 14.14 dB (linear check 14.14 dB); required 13.43 dB; margin 0.71 dB
+Terrestrial microwave: f = 6.00e+09 Hz, d = 50000 m, 4-QAM, Rb = 2e+07 bit/s
+  Pt -10.0 dBW + Gt 30.0 + Gr 30.0 - FSPL 141.99 - other 3.0 = Pr -94.99 dBW
+  N0 = k T = -199.98 dBW/Hz (T = 728 K); Rb = 73.01 dB(bit/s)
+  Eb/N0 = 31.98 dB (linear check 31.98 dB); required 9.59 dB; margin 22.39 dB
+Geostationary downlink: f = 1.20e+10 Hz, d = 35786000 m, 4-QAM, Rb = 1e+07 bit/s
+  Pt 13.0 dBW + Gt 30.0 + Gr 40.0 - FSPL 205.11 - other 2.0 = Pr -124.10 dBW
+  N0 = k T = -206.84 dBW/Hz (T = 150 K); Rb = 70.00 dB(bit/s)
+  Eb/N0 = 12.74 dB (linear check 12.74 dB); required 9.59 dB; margin 3.16 dB
+
+3. Range at zero margin (all else fixed): distance grows by 10^(margin/20)
+Indoor wireless          50 m -> 54.25 m (check: margin at that range 0.000 dB)
+Terrestrial microwave    5e+04 m -> 6.584e+05 m (check: margin at that range 0.000 dB)
+Geostationary downlink   3.579e+07 m -> 5.146e+07 m (check: margin at that range 0.000 dB)
+
+4. Geostationary downlink with extra loss (for example rain):
+   Eb/N0, margin and QPSK bit error rate (formula and simulation)
+extra dB  Eb/N0 dB  margin dB  Pb formula   Pb simulated  z
+0.0         12.74      3.16    4.3171e-10   (not simulated)
+2.0         10.74      1.16    5.5388e-07   (not simulated)
+4.0          8.74     -0.84    5.4521e-05   (not simulated)
+6.0          6.74     -2.84    1.0572e-03   9.6750e-04    -1.75
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $P_r=P_t+G_t+G_r-L_p-L_o$ with $L_p=20\log_{10}(4\pi d/\lambda)$: $6.02$ dB per doubling of $d$ or $f$.
+    \item $\Eb/\No=P_r-10\log_{10}R_b-10\log_{10}(kT_{\mathrm{sys}})$; $-228.60$ dBW/K/Hz for $k$.
+    \item The margin is $\Eb/\No$ minus the required value; the error-rate curves are so steep that $6$ dB of extra loss changes the BER by seven decades.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] What do the three terms $P_t+G_t$ and $G_r$ represent?
+
+\exercise[Warm-up] How much does the free-space loss rise when the distance doubles?
+
+\exercise[Calculation] Free-space loss at $1$ GHz and $10$ km.
+
+\exercise[Calculation] EIRP for $10$ W into an antenna of gain $20$ dBi.
+
+\exercise[Calculation] $10\log_{10}(kT)$ at $T=290$ K.
+
+\exercise[Calculation] A link has $C/\No=80$ dB-Hz and $R_b=1$ Mbit/s: find $\Eb/\No$.
+
+\exercise[Calculation] The $C/\No$ needed for $10$ Mbit/s QPSK with a $3$ dB margin ($P_b=10^{-5}$).
+
+\exercise[Concept] Why is the margin larger than zero in a good design?
+
+\exercise[Concept] Why does the gain of a fixed-size dish rise with frequency?
+
+\exercise[Lab] Change the geostationary link to $R_b=20$ Mbit/s and predict the new margin.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{44.3:} $32.44+20\log_{10}10+20\log_{10}1000=32.44+20+60=112.44$ dB.
+
+\textbf{44.4:} $10$ W $=10$ dBW, so EIRP $=30$ dBW.
+
+\textbf{44.5:} $-228.60+24.62=-203.98$ dBW/Hz.
+
+\textbf{44.6:} $80-60=20$ dB.
+
+\textbf{44.7:} $9.59+3+70=82.59$ dB-Hz.
+
+\textbf{44.10:} Doubling $R_b$ costs $3.01$ dB, so the margin falls from $3.16$ to $0.15$ dB. (Not run.)
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Link budgets and noise temperature are treated in \citet{proakis2007}. This is the last chapter of the volume; the end-of-volume project asks the reader to combine the chapters in a simulation.

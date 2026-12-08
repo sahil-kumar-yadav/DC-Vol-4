@@ -1,0 +1,183 @@
+\chapter{Signal-to-Noise Ratio}
+\label{ch:signal-to-noise-ratio}
+
+\begin{prerequisites}
+White noise and its power spectral density (Volume~3, Chapter~\ref{ch:white-noise-and-gaussian-noise} and Chapter~\ref{ch:energy-spectral-density-and-power-spectral-density}), the AWGN channel (Volume~3, Chapter~\ref{ch:additive-white-gaussian-noise-channel}), and \cref{ch:probability-of-error} (error probability as a function of distance over noise).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define the signal-to-noise ratio and say why it is meaningless without a stated bandwidth.
+    \item Derive $\mathrm{SNR}=\dfrac{\Eb}{\No}\dfrac{R_b}{B}$ and use it to convert between the two.
+    \item Compute the SNR of a sampled signal and say how well a finite sample estimates it.
+\end{enumerate}
+\end{learningobjectives}
+
+Every error probability so far depended on a ratio of signal strength to noise strength. This chapter fixes what ``strength'' means and why the ratio must come with a bandwidth. The next three chapters define the energy-based ratios that remove that dependence.
+
+\section{Definition and Bandwidth}
+\label{sec:snr-def}
+
+\paragraph{The problem.} A receiver is judged by how much of the observed power is signal and how much is noise. A single number is wanted, but noise power depends on how much spectrum is let in.
+
+\paragraph{Terms.} The \emph{signal-to-noise ratio} is $\mathrm{SNR}=S/N$, the ratio of average signal power $S$ to average noise power $N$ measured in the same bandwidth $B$. It is usually quoted in dB, $10\log_{10}(S/N)$. White noise with two-sided power spectral density $\No/2$ has power $N=\No B$ in a (positive-frequency) bandwidth $B$ (Volume~3).
+
+\paragraph{Derivation of the link to $\Eb/\No$.}
+\begin{enumerate}
+  \item The signal power is the energy per bit times the number of bits per second: $S=\Eb R_b$.
+  \item The noise power in bandwidth $B$ is $N=\No B$.
+  \item Dividing,
+  \begin{equation}
+    \mathrm{SNR}=\frac{\Eb R_b}{\No B}=\frac{\Eb}{\No}\cdot\frac{R_b}{B}.
+    \label{eq:snr-ebn0}
+  \end{equation}
+  \item In dB: $\mathrm{SNR}_{\mathrm{dB}}=(\Eb/\No)_{\mathrm{dB}}+10\log_{10}(R_b/B)$. The same steps with symbols give $\mathrm{SNR}=(\Es/\No)(R_s/B)$.
+\end{enumerate}
+The ratio $R_b/B$ is the bandwidth efficiency of \cref{ch:bandwidth-efficiency-and-power-efficiency}. So the same link has a different SNR for every bandwidth in which it is measured, while $\Eb/\No$ does not change.
+
+\begin{keyresult}
+$\mathrm{SNR}=\dfrac{\Eb}{\No}\dfrac{R_b}{B}=\dfrac{\Es}{\No}\dfrac{R_s}{B}$. An SNR is meaningful only with its bandwidth.
+\end{keyresult}
+
+\section{Numbers: the Same Link at Different Bandwidths}
+\label{sec:snr-num}
+
+\paragraph{Sampled signal.} The lab sends rectangular-pulse BPSK with amplitude $1$ ($\Eb=1$ for $T_s=1$) at $\Eb/\No=6$ dB, so $\No=0.25119$. The signal is sampled $L$ times per symbol, $f_s=L/T_s$, and the noise has variance $\sigma^2=\No f_s/2$ per sample (density $\No/2$ over the band $\pm f_s/2$). The power of the unit-amplitude signal is $1$:
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$L$ & $\sigma^2$ & measured SNR & $A^2/\sigma^2$ & $2\Eb/(\No L)$\\
+\midrule
+$4$ & $0.50238$ & $1.9888$ ($2.99$ dB) & $1.9905$ & $1.9905$\\
+$8$ & $1.00475$ & $0.9940$ ($-0.03$ dB) & $0.9953$ & $0.9953$\\
+$16$ & $2.00951$ & $0.5004$ ($-3.01$ dB) & $0.4976$ & $0.4976$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last two columns are the same number: the band is $B=f_s/2=L/2T_s$ and \cref{eq:snr-ebn0} gives $2\Eb/(\No L)$. The measured SNR agrees with it to $0.1$--$0.6\%$, which is the size of the sampling error with $80000$ samples (statistical). Each doubling of $L$ halves the SNR: $3.01$ dB less, with unchanged $\Eb/\No$.
+
+\paragraph{Narrower bands.} If the signal is filtered to a bandwidth $B$ that still passes it, the noise power falls to $\No B$:
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$B/R_s$ & $\mathrm{SNR}_B$ & dB & $\mathrm{SNR}_B+10\log_{10}(BT_s)$ (dB)\\
+\midrule
+$0.5$ & $7.962$ & $9.01$ & $6.00$\\
+$1$ & $3.981$ & $6.00$ & $6.00$\\
+$2$ & $1.991$ & $2.99$ & $6.00$\\
+$4$ & $0.995$ & $-0.02$ & $6.00$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last column returns the $\Eb/\No=6$ dB in every row. This is an arithmetic check of \cref{eq:snr-ebn0}, not a simulation of a filter: a bandwidth below the signal's own would remove part of the signal as well, and the formula would no longer apply.
+
+\paragraph{Sanity checks.} (i) $B=R_b$ gives $\mathrm{SNR}=\Eb/\No$: \emph{agreed} (the second row). (ii) The SNR in dB changes by $3.01$ dB per octave of bandwidth: \emph{agreed}. (iii) For a high SNR the error probability can be read off $\Eb/\No$ only if the bandwidth is known: the same $2.99$ dB SNR at $L=4$ and $-0.03$ dB at $L=8$ describe the same link.
+
+\section{Estimating the SNR from Samples}
+\label{sec:snr-est}
+
+\paragraph{The problem.} A measurement uses $M$ samples $x_i=1+n_i$ with noise variance $v$. A natural estimate is $\widehat{\mathrm{SNR}}=\bar x^2/s^2$ with $\bar x$ the sample mean and $s^2$ the sample variance. How good is it?
+
+\paragraph{Numbers.} $v=0.25$ (true SNR $4.00$, $6.02$ dB), $2000$ repetitions per row, results in dB:
+\begin{center}\small
+\begin{tabular}{rcc}
+\toprule
+$M$ & mean & standard deviation\\
+\midrule
+$10$ & $6.379$ & $2.642$\\
+$100$ & $6.019$ & $0.766$\\
+$1000$ & $6.026$ & $0.240$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The scatter falls like $1/\sqrt M$ ($2.64\to0.77\to0.24$; the ratios $3.4$ and $3.2$ against $\sqrt{10}=3.16$). For $M=10$ the mean is $0.36$ dB too high; its standard error is $2.642/\sqrt{2000}=0.06$ dB, so this is a real bias of the estimator. A rough estimate gives its size: the logarithm of $s^2$ (a chi-square variable with $9$ degrees of freedom divided by $9$) has mean $-0.50$ dB, which raises the estimate, and the squared mean contributes about $-0.11$ dB: net $+0.39$ dB, in agreement. This estimate is an approximation, not a derivation, and was not simulated separately.
+
+\begin{commonmistake}
+(a) Quoting an SNR without its bandwidth. (b) Treating SNR and $\Eb/\No$ as the same number when $R_b\ne B$. (c) Averaging SNR in linear units and then reading the result in dB as if it were an average of dB values (or the other way round). (d) Trusting an SNR estimated from a few samples: with $M=10$ it has a spread of $2.6$ dB.
+\end{commonmistake}
+
+\begin{chemlens}
+SNR resembles the concentration of a product in a stream: it depends on how much \emph{solvent} (bandwidth) the product is diluted in, so a concentration is meaningless without stating the volume it refers to. $\Eb/\No$ is like the \emph{amount} of product per unit amount of impurity entering the process, which does not change if the stream is diluted. \emph{Where the analogy fails:} diluting a stream also dilutes the impurity in the same proportion, so the concentration ratio stays fixed; in a receiver widening the band lets in more noise but not more signal, and the ratio falls. The reason is that noise has a constant density per hertz while the signal occupies a fixed band, a property with no counterpart in a chemical stream.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} SNR is the quantity read from instruments (spectrum analysers, receiver status displays), and $\Eb/\No$ the quantity used in design; the two are converted with \cref{eq:snr-ebn0}. Later volumes go further, where SNR of several users and interference is combined. This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:snr-lab}
+
+\lstinputlisting[caption={SNR of a sampled BPSK signal, SNR against bandwidth and SNR estimation (\texttt{ch38\_snr.py}).},label={lst:snr-lab}]{code/ch38_snr.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+BPSK, rectangular pulses, Eb = 1.0, Eb/N0 = 6.0 dB (N0 = 0.25119)
+L    fs      sigma^2   measured SNR     SNR in band fs/2   2Eb/(N0 L)   check
+4    4.0     0.50238   1.9888 (2.99 dB)    1.9905            1.9905       equal
+8    8.0     1.00475   0.9940 (-0.03 dB)    0.9953            0.9953       equal
+16   16.0    2.00951   0.5004 (-3.01 dB)    0.4976            0.4976       equal
+
+Filtering to a bandwidth B keeps the signal and reduces the noise to N0 B
+signal power A^2 = 1; noise power N0 B; SNR_B = 1/(N0 B)
+B/Rs   SNR_B    SNR_B (dB)   Eb/N0 (dB) = SNR_B + 10log10(B Ts)
+0.5    7.9621     9.01       6.00
+1.0    3.9811     6.00       6.00
+2.0    1.9905     2.99       6.00
+4.0    0.9953    -0.02       6.00
+
+Estimating the SNR from M samples (unit signal, noise variance v)
+true SNR = 4.00 (6.02 dB); 2000 repetitions
+M      mean dB    std dB
+10     6.379      2.642
+100    6.019      0.766
+1000   6.026      0.240
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $\mathrm{SNR}=S/N$ in a stated bandwidth, with $N=\No B$ for white noise.
+    \item $\mathrm{SNR}=(\Eb/\No)(R_b/B)$; $\Eb/\No$ does not depend on the bandwidth, SNR does.
+    \item An SNR estimated from $M$ samples has a spread that falls as $1/\sqrt M$ and a small positive bias for small $M$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] What does the SNR need in order to be meaningful?
+
+\exercise[Warm-up] Why does $\Eb/\No$ not depend on the bandwidth?
+
+\exercise[Calculation] $\Eb/\No=10$ dB, $R_b=1$ Mbit/s, $B=2$ MHz: find the SNR in dB.
+
+\exercise[Calculation] The same link with $B=0.5$ MHz.
+
+\exercise[Calculation] White noise with $\No=4.0\times10^{-21}$ W/Hz: find the noise power in $1$ MHz, in dBW.
+
+\exercise[Calculation] $L=32$ samples per symbol at $\Eb/\No=6$ dB: find $A^2/\sigma^2$ for the lab's setting.
+
+\exercise[Concept] Why does the SNR in a band narrower than the signal not follow \cref{eq:snr-ebn0}?
+
+\exercise[Concept] A manufacturer quotes ``SNR $=20$ dB'' for a receiver. What else must be stated?
+
+\exercise[Concept] Why is the SNR estimate biased for small $M$?
+
+\exercise[Lab] Change the lab to $\Eb/\No=10$ dB and predict the SNR for $L=8$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{38.3:} $R_b/B=0.5$, $-3.01$ dB: $\mathrm{SNR}=6.99$ dB.
+
+\textbf{38.4:} $R_b/B=2$, $+3.01$ dB: $13.01$ dB.
+
+\textbf{38.5:} $N=4.0\times10^{-21}\times10^6=4.0\times10^{-15}$ W $=-143.98$ dBW.
+
+\textbf{38.6:} $2\Eb/(\No L)=2\cdot3.981/32=0.2488$, i.e.\ $-6.04$ dB.
+
+\textbf{38.10:} $2\cdot10/8=2.5$, i.e.\ $3.98$ dB. (Not run.)
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Noise power and the relation between SNR and $\Eb/\No$ are treated in \citet{proakis2007} and \citet{haykin2001}. The next chapter fixes the energies that appear in them.

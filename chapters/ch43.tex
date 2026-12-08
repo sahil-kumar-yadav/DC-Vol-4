@@ -1,0 +1,229 @@
+\chapter{The Bandwidth--Power Trade-off}
+\label{ch:the-bandwidth-power-trade-off}
+
+\begin{prerequisites}
+\Cref{ch:shannons-channel-capacity} (capacity and the minimum $\Eb/\No$), \cref{ch:bandwidth-efficiency-and-power-efficiency} (the efficiency plane), \cref{ch:orthogonal-signals} (FSK as a power-saving scheme), \cref{ch:signal-to-noise-ratio} (SNR and $\Eb/\No$).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Derive the power needed for a given rate as a function of bandwidth, and its limit for infinite bandwidth.
+    \item Identify the bandwidth-limited and the power-limited regimes and the slope of each.
+    \item Choose between bandwidth and power as the resource to spend.
+\end{enumerate}
+\end{learningobjectives}
+
+Capacity involves three quantities: rate, bandwidth and power. Fixing any one leaves a trade-off between the other two. This chapter reads that trade-off from $C=B\log_2(1+S/\No B)$.
+
+\section{Fixed Power: Rate Against Bandwidth}
+\label{sec:tpo-fixp}
+
+\paragraph{The problem.} With a received power-to-noise-density ratio $S/\No$ fixed, how much does extra bandwidth buy?
+
+\paragraph{Derivation.} $C(B)=B\log_2(1+S/\No B)$. For large $B$, $\log_2(1+x)\approx x\log_2e$ with $x=S/\No B$, so $C\to(S/\No)\log_2e$: the capacity saturates. The lab evaluates $C(B)$ with $S/\No=10^6$ Hz:
+\begin{center}\small
+\begin{tabular}{rcccc}
+\toprule
+$B$ (MHz) & $C$ (Mbit/s) & $\eta=C/B$ & SNR (dB)\\
+\midrule
+$0.1$ & $0.3459$ & $3.459$ & $10.00$\\
+$0.5$ & $0.7925$ & $1.585$ & $3.01$\\
+$1$ & $1.0000$ & $1.000$ & $0.00$\\
+$2$ & $1.1699$ & $0.585$ & $-3.01$\\
+$5$ & $1.3152$ & $0.263$ & $-6.99$\\
+$20$ & $1.4078$ & $0.070$ & $-13.01$\\
+$100$ & $1.4355$ & $0.014$ & $-20.00$\\
+$1000$ & $1.4420$ & $0.0014$ & $-30.00$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The limit is $(S/\No)\log_2e=1.4427$ Mbit/s. Beyond about $B=2S/\No$ extra bandwidth is nearly wasted: going from $100$ MHz to $1$ GHz adds $0.45\%$, from $1$ to $2$ MHz adds $17\%$. At low SNR (negative dB) the system is \emph{power-limited}: capacity is nearly proportional to power and almost independent of bandwidth.
+
+\section{Fixed Rate: Power Against Bandwidth}
+\label{sec:tpo-fixr}
+
+\paragraph{Derivation.} To send at rate $R$ in bandwidth $B$ one needs, setting $C=R$ in \cref{eq:cap-c},
+\begin{equation}
+  \frac S{\No}=B\bigl(2^{R/B}-1\bigr)\quad\Longleftrightarrow\quad\frac{S}{\No R}=\frac{2^\eta-1}{\eta},\ \ \eta=\frac RB.
+  \label{eq:tpo-power}
+\end{equation}
+\begin{enumerate}
+  \item The function $(2^\eta-1)/\eta$ is increasing in $\eta$ (it tends to $\ln2$ at $\eta\to0$ and grows exponentially for large $\eta$).
+  \item Since $\eta=R/B$ falls as $B$ grows, the required power \emph{decreases} as the bandwidth increases.
+  \item The limit is $S/\No\to R\ln2$ at $B\to\infty$, i.e.\ $\Eb/\No=S/(\No R)=\ln2=-1.59$ dB.
+\end{enumerate}
+
+\paragraph{Numbers.} $R=1$ Mbit/s:
+\begin{center}\small
+\begin{tabular}{rccc}
+\toprule
+$B$ (MHz) & $S/\No$ needed (MHz) & above the minimum (dB) & $\Eb/\No$ (dB)\\
+\midrule
+$0.25$ & $3.7500$ & $7.33$ & $5.74$\\
+$0.5$ & $1.5000$ & $3.35$ & $1.76$\\
+$1$ & $1.0000$ & $1.59$ & $0.00$\\
+$2$ & $0.8284$ & $0.77$ & $-0.82$\\
+$4$ & $0.7568$ & $0.38$ & $-1.21$\\
+$10$ & $0.7177$ & $0.15$ & $-1.44$\\
+$100$ & $0.6956$ & $0.015$ & $-1.58$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The minimum is $R\ln2=0.6931$ MHz. Squeezing the same $1$ Mbit/s from $1$ MHz into $0.25$ MHz costs $5.7$ dB more power ($3.75/1.0$); spreading it over $4$ MHz saves $1.2$ dB, and nothing more than $1.59$ dB can be saved at any bandwidth. The row $B=1$ MHz agrees with \cref{sec:tpo-fixp}, where $S/\No=10^6$ Hz supports exactly $1$ Mbit/s.
+
+\begin{keyresult}
+For rate $R$ in bandwidth $B$: $S/\No=B(2^{R/B}-1)$, decreasing in $B$ toward $R\ln2$. Extra bandwidth lowers the power needed, with at most $1.59$ dB to gain beyond $B=R$ and rapidly diminishing returns.
+\end{keyresult}
+
+\section{Two Regimes}
+\label{sec:tpo-reg}
+
+\paragraph{Bandwidth-limited ($\eta\gg1$).} $\Eb/\No=(2^\eta-1)/\eta\approx2^\eta/\eta$, so each additional bit/s/Hz costs about $3.01$ dB less $4.34/\eta$ dB. The lab gives the change per $+1$ bit/s/Hz:
+\begin{center}\small
+\begin{tabular}{rcc}
+\toprule
+$\eta$ & $\Eb/\No$ (dB) & change per bit/s/Hz\\
+\midrule
+$1$ & $0.000$ & $1.593$\\
+$2$ & $1.761$ & $1.761$\\
+$4$ & $5.740$ & $2.061$\\
+$6$ & $10.212$ & $2.288$\\
+$8$ & $15.035$ & $2.411$\\
+$10$ & $20.099$ & $2.532$\\
+$12$ & $25.331$ & $2.616$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(Changes are measured from the previous row of the lab's table, which includes $\eta=3,5$ not shown here.) The slope approaches $3.01$ slowly; at $\eta=12$ the estimate $3.01-4.34/\eta$ at the mid-point $\eta=11$ is $2.62$ dB, the measured $2.616$: \emph{agreed}. This is the regime of 64-QAM and 256-QAM in \cref{ch:bandwidth-efficiency-and-power-efficiency}, where each two further bits cost about $4$--$5$ dB.
+
+\paragraph{Power-limited ($\eta\ll1$).} $\Eb/\No\to\ln2$: more bandwidth buys almost no power. This is the regime of orthogonal FSK with large $M$ (\cref{ch:orthogonal-signals}), which spends bandwidth ($\eta=2k/M\to0$) to approach $-1.59$ dB, though only slowly: at $M=4096$ the uncoded $10^{-5}$ requirement is still $4.30$ dB.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth,height=7cm,xlabel={$\eta=R/B$ (bit/s/Hz)},ylabel={$\Eb/\No$ (dB)},xmode=log,xmin=0.05,xmax=10,ymin=-3,ymax=24,grid=major,legend pos=north west,legend style={font=\scriptsize}]
+\addplot[thick,black] table[x=eta,y=ebn0] {figures/eff_cap.dat};
+\addplot[dashed,red!70!black,domain=0.05:10] {-1.592};
+\addplot[only marks,mark=*,blue,mark size=2.5pt] table[x=eta,y=ebn0] {figures/eff_linear.dat};
+\addplot[only marks,mark=square*,red!70!black,mark size=2.5pt] table[x=eta,y=ebn0] {figures/eff_fsk.dat};
+\node[font=\scriptsize,anchor=west] at (axis cs:0.06,2.0) {power-limited};
+\node[font=\scriptsize,anchor=west] at (axis cs:1.2,21) {bandwidth-limited};
+\legend{minimum $\Eb/\No$,$-1.59$ dB,PSK and QAM at $10^{-5}$,FSK at $10^{-5}$}
+\end{axis}
+\end{tikzpicture}
+\caption{Minimum $\Eb/\No$ against $\eta$ (black), with the practical points of \cref{ch:bandwidth-efficiency-and-power-efficiency}. On the left the curve flattens at $-1.59$ dB; on the right it rises about $3$ dB per additional bit/s/Hz. The dots are the uncoded schemes at $P_b=10^{-5}$, all to the right of the curve.}
+\label{fig:tpo-curve}
+\end{figure}
+
+\paragraph{Which resource to spend.} If spectrum is cheap and power scarce (deep space, small battery devices), the design goes to the left of the figure, with low-$\eta$ schemes and strong coding. If spectrum is expensive (licensed bands) it goes to the right, with high-order modulation and a high SNR; then each bit/s/Hz costs about $3$ dB of power.
+
+\paragraph{Sanity checks.} (i) At $B=R$ ($\eta=1$) the required $\Eb/\No$ is $0$ dB: \emph{agreed} in two tables. (ii) The required power decreases monotonically with $B$ in the table: \emph{agreed}. (iii) The practical points all lie right of the black curve: \emph{agreed}.
+
+\begin{commonmistake}
+(a) Believing that unlimited bandwidth gives unlimited rate at fixed power: it saturates at $(S/\No)\log_2e$. (b) Believing that doubling the bandwidth halves the required power: it saves at most $1.59$ dB in total. (c) Quoting $6$ dB per extra bit/s/Hz: capacity needs about $3$ dB per bit/s/Hz (the $6$ dB figure belongs to two further bits per symbol of QAM). (d) Mixing $S/\No$ (a rate-like quantity in Hz) with $\Eb/\No$.
+\end{commonmistake}
+
+\begin{chemlens}
+Bandwidth and power act like two reagents for a given conversion: the more of one, the less needed of the other, with a floor set by stoichiometry. Here the floor is $\ln2$ for $\Eb/\No$. \emph{Where the analogy fails:} in a reactor, adding more of a cheap reagent can push a conversion arbitrarily close to completion, whereas extra bandwidth buys less and less and saturates at a finite power requirement; the final $1.59$ dB can only be approached with coding of unbounded block length and no amount of spectrum removes it.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} Wide-band and spread-spectrum systems sit near the power-limited end, and high-order modulation in narrow licensed bands near the bandwidth-limited end; later volumes go further. This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:tpo-lab}
+
+\lstinputlisting[caption={Capacity against bandwidth, power against bandwidth and the slope of the trade-off (\texttt{ch43\_tradeoff.py}).},label={lst:tpo-lab}]{code/ch43_tradeoff.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+1. Fixed power: P/N0 = 1e6 Hz; capacity against bandwidth
+B (MHz)    C (Mbit/s)   eta = C/B    SNR = P/(N0 B) (dB)
+0.1        0.3459       3.4594        10.00
+0.5        0.7925       1.5850         3.01
+1.0        1.0000       1.0000         0.00
+2.0        1.1699       0.5850        -3.01
+5.0        1.3152       0.2630        -6.99
+20.0       1.4078       0.0704       -13.01
+100.0      1.4355       0.0144       -20.00
+1000.0     1.4420       0.0014       -30.00
+limit B -> infinity: (P/N0) log2 e = 1.4427 Mbit/s
+
+2. Smallest Eb/N0 against eta = R/B: (2^eta - 1)/eta
+eta     Eb/N0 (dB)    change per +1 bit/s/Hz since previous row (dB)
+0.01      -1.577      -
+1.00       0.000      1.593
+2.00       1.761      1.761
+3.00       3.680      1.919
+4.00       5.740      2.061
+5.00       7.924      2.184
+6.00      10.212      2.288
+8.00      15.035      2.411
+10.00     20.099      2.532
+12.00     25.331      2.616
+limit eta -> 0: -1.592 dB; slope at large eta: 10 log10 2 = 3.010 dB per bit/s/Hz
+
+3. Fixed rate R = 1 Mbit/s: power needed against bandwidth
+B (MHz)   P/N0 needed (MHz)   relative to B->inf (dB)   Eb/N0 (dB)
+0.25      3.7500                7.332                     5.740
+0.50      1.5000                3.353                     1.761
+1.00      1.0000                1.592                     0.000
+2.00      0.8284                0.774                    -0.817
+4.00      0.7568                0.382                    -1.210
+10.00     0.7177                0.151                    -1.440
+100.00    0.6956                0.015                    -1.577
+minimum P/N0 (B -> infinity) = R ln2 = 0.6931 MHz; Eb/N0 = -1.592 dB
+
+4. Consistency: C(B) from section 1 at B = 1 MHz solved back for B
+C = 1000000.0 bit/s  ->  B = 1000000.000 Hz
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Fixed power: $C\to(S/\No)\log_2e$ as $B\to\infty$ (saturates).
+    \item Fixed rate: $S/\No=B(2^{R/B}-1)$ falls with $B$ toward $R\ln2$; at most $1.59$ dB below the value at $B=R$.
+    \item Bandwidth-limited: about $3$ dB per bit/s/Hz; power-limited: floor $-1.59$ dB.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] What does the capacity tend to at infinite bandwidth and fixed power?
+
+\exercise[Warm-up] Which regime has $\eta\gg1$?
+
+\exercise[Calculation] $S/\No=10^6$ Hz, $B=2$ MHz: find $C$.
+
+\exercise[Calculation] $R=1$ Mbit/s in $B=0.5$ MHz: find $S/\No$ and the excess over the minimum in dB.
+
+\exercise[Calculation] $S/\No=10^6$ Hz: find the limit capacity.
+
+\exercise[Calculation] Estimate the slope (dB per bit/s/Hz) at $\eta=12$.
+
+\exercise[Concept] Why is $(2^\eta-1)/\eta$ increasing?
+
+\exercise[Concept] Why does extra bandwidth help less and less?
+
+\exercise[Concept] Name an application of each regime.
+
+\exercise[Lab] Change the lab to $R=2$ Mbit/s and $B=1$ MHz and predict $S/\No$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{43.3:} $2\cdot10^6\log_2(1.5)=1.170$ Mbit/s.
+
+\textbf{43.4:} $S/\No=0.5\,(2^2-1)=1.5$ MHz; $10\log_{10}(1.5/0.6931)=3.35$ dB.
+
+\textbf{43.5:} $10^6\cdot1.4427=1.4427$ Mbit/s.
+
+\textbf{43.6:} $3.01-4.34/12=2.65$ dB per bit/s/Hz.
+
+\textbf{43.10:} $\eta=2$: $S/\No=R\cdot1.5=3.0$ MHz (not run).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The trade-off is treated in \citet{proakis2007}, \citet{shannon1948} and \citet{cover2006}. The last chapter turns the quantities of this part into a design calculation.

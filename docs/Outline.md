@@ -48,11 +48,11 @@ Writing batches: 1 = Ch 1-6, 2 = Ch 7-12, 3 = Ch 13-18, 4 = Ch 19-24, 5 = Ch 25-
 | 35 | Probability of Error | Draft |
 | 36 | Bit Error Rate and Symbol Error Rate | Draft |
 | 37 | Error Probability of BPSK, QPSK and QAM | Draft |
-| 38 | Signal-to-Noise Ratio | Planned |
-| 39 | Energy per Bit and Energy per Symbol | Planned |
-| 40 | Eb/N0 and Es/N0 | Planned |
-| 41 | Bandwidth Efficiency and Power Efficiency | Planned |
-| 42 | Shannon's Channel Capacity | Planned |
-| 43 | The Bandwidth-Power Trade-off | Planned |
-| 44 | Digital Communication Link Budget | Planned |
+| 38 | Signal-to-Noise Ratio | Draft |
+| 39 | Energy per Bit and Energy per Symbol | Draft |
+| 40 | Eb/N0 and Es/N0 | Draft |
+| 41 | Bandwidth Efficiency and Power Efficiency | Draft |
+| 42 | Shannon's Channel Capacity | Draft |
+| 43 | The Bandwidth-Power Trade-off | Draft |
+| 44 | Digital Communication Link Budget | Draft |
 | P | Project: Design and Simulate a Complete BPSK, QPSK and 16-QAM Communication System | Planned |

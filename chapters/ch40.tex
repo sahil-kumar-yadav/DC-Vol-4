@@ -1,0 +1,173 @@
+\chapter{\texorpdfstring{$\Eb/\No$}{Eb/N0} and \texorpdfstring{$\Es/\No$}{Es/N0}}
+\label{ch:eb-n0-and-es-n0}
+
+\begin{prerequisites}
+\Cref{ch:signal-to-noise-ratio} (SNR and its link to $\Eb/\No$), \cref{ch:energy-per-bit-and-energy-per-symbol} (the two energies), \cref{ch:error-probability-of-bpsk-qpsk-and-qam} (error probabilities in these ratios), and the AWGN channel (Volume~3, Chapter~\ref{ch:additive-white-gaussian-noise-channel}).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define $\Eb/\No$ and $\Es/\No$ and convert between them, with and without coding.
+    \item Explain why $\Eb/\No$ is the fair basis for comparing schemes.
+    \item Set up the noise of a simulation from a target $\Eb/\No$, and recognise the usual calibration mistake.
+\end{enumerate}
+\end{learningobjectives}
+
+Two dimensionless ratios appear in every performance curve. They differ only by the number of bits per symbol, and confusing them shifts a curve by several dB.
+
+\section{The Two Ratios}
+\label{sec:ebn-def}
+
+\paragraph{Terms.} $\No$ is the one-sided noise power spectral density in W/Hz (the two-sided density is $\No/2$). $\Eb/\No$ and $\Es/\No$ are the energy per bit and per symbol divided by $\No$; both are dimensionless.
+
+\paragraph{Conversion.} From $\Es=k\Eb$ (\cref{eq:epb-es}):
+\begin{equation}
+  \frac{\Es}{\No}=k\,\frac{\Eb}{\No},\qquad\left(\frac{\Es}{\No}\right)_{\mathrm{dB}}=\left(\frac{\Eb}{\No}\right)_{\mathrm{dB}}+10\log_{10}k.
+  \label{eq:ebn-conv}
+\end{equation}
+With a code of rate $r$ the energy per \emph{information} bit satisfies $\Es=kr\,\Eb$, so the shift is $10\log_{10}(kr)$. Combining with \cref{eq:snr-ebn0}, $\mathrm{SNR}=\dfrac{\Eb}{\No}\dfrac{R_b}{B}=\dfrac{\Es}{\No}\dfrac{R_s}{B}$.
+
+\paragraph{Why $\Eb/\No$.} It is the ratio that stays fixed when the scheme changes. Two systems with the same $\Eb/\No$ spend the same energy for each delivered bit against the same noise; comparing them at equal $\Es/\No$ would give 16-QAM a head start of $6.02$ dB in energy per bit. $\Es/\No$ is the natural variable for analysing a constellation (distances are measured in $\Es$), and $\Eb/\No$ is the one for comparing systems.
+
+\begin{keyresult}
+$\Es/\No=k\,\Eb/\No$ (uncoded); $10\log_{10}k=0,\,3.01,\,6.02,\,7.78$ dB for $k=1,2,4,6$. With rate-$r$ coding use $kr$.
+\end{keyresult}
+
+\section{Setting Up the Noise in a Simulation}
+\label{sec:ebn-sim}
+
+\paragraph{The problem.} A simulation must produce a chosen $\Eb/\No$. Where does the noise variance come from?
+
+\paragraph{Derivation (symbol-rate model).}
+\begin{enumerate}
+  \item Scale the constellation so that $\Eb=1$, i.e.\ $\Es=k$. In the lab with a unit-energy matched filter, the decision variable is $a+n$ where $a$ is the point and $n$ is noise with variance $\No/2$ in each component (\cref{sec:ssr-noise}).
+  \item For a target $\Eb/\No=\gamma$: $\No=1/\gamma$ and the standard deviation per component is $\sqrt{\No/2}=1/\sqrt{2\gamma}$.
+  \item Check: the average squared magnitude of the points divided by the noise variance per \emph{pair} of components gives $\Es/\No=k\gamma$.
+\end{enumerate}
+
+\paragraph{Numbers: calibration.} $300000$ symbols per row, $\Eb=1$:
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+scheme & $\Eb/\No$ & $\No/2$ & measured var. & $\Es/\No$ measured (dB) & expected & BER\\
+\midrule
+BPSK & $4$ dB & $0.19905$ & $0.19896$ & $4.000$ & $4.000$ & $1.220\times10^{-2}$\\
+BPSK & $8$ dB & $0.07924$ & $0.07926$ & $8.000$ & $8.000$ & $2.10\times10^{-4}$\\
+QPSK & $4$ dB & $0.19905$ & $0.19926$ & $7.010$ & $7.010$ & $1.265\times10^{-2}$\\
+QPSK & $8$ dB & $0.07924$ & $0.07937$ & $11.010$ & $11.010$ & $1.667\times10^{-4}$\\
+16-QAM & $4$ dB & $0.19905$ & $0.19932$ & $10.024$ & $10.021$ & $5.86\times10^{-2}$\\
+16-QAM & $8$ dB & $0.07924$ & $0.07920$ & $14.022$ & $14.021$ & $9.27\times10^{-3}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The measured noise variance agrees with $\No/2$ to $0.1\%$ or better, and $\Es/\No$ with \cref{eq:ebn-conv} (the $0.003$ dB differences in the 16-QAM rows come from the sample average of $|a|^2$). The bit error rates compare with theory as follows: BPSK and QPSK share the formula $Q(\sqrt{2\Eb/\No})=1.250\times10^{-2}$ at $4$ dB and $1.909\times10^{-4}$ at $8$ dB. The measured values lie within $1.5$ standard errors of it ($-1.5\sigma$, $+0.8\sigma$ for BPSK; $+1.1\sigma$, $-1.4\sigma$ for QPSK): the agreement is \emph{statistical}. For 16-QAM, $P_s/k$ from \cref{eq:epq-qam} is $5.52\times10^{-2}$ and $9.16\times10^{-3}$; the measured $5.86\times10^{-2}$ is $6\%$ above it at $4$ dB and $1.2\%$ above it at $8$ dB, as expected since $P_b\ge P_s/k$ (\cref{ch:bit-error-rate-and-symbol-error-rate}).
+
+\paragraph{The calibration mistake.} A frequent error is to set the noise from a target $\Es/\No$ while the plot is labelled $\Eb/\No$. The lab applies a target of $6$ dB twice: once as $\Eb/\No$ (correct), once as $\Es/\No$ with the \emph{same number} used as if it were $\Eb/\No$:
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+scheme & BER correct & BER mistaken & theory (mistaken)\\
+\midrule
+BPSK ($k=1$) & $2.430\times10^{-3}$ & $2.383\times10^{-3}$ & $2.388\times10^{-3}$\\
+QPSK ($k=2$) & $2.387\times10^{-3}$ & $2.319\times10^{-2}$ & $2.301\times10^{-2}$\\
+16-QAM ($k=4$) & $2.822\times10^{-2}$ & $1.415\times10^{-1}$ & --\\
+\bottomrule
+\end{tabular}
+\end{center}
+For BPSK there is no difference ($k=1$): the two BER values differ only by sampling. For QPSK the mistaken noise is $3.01$ dB too large, and its BER equals the BPSK value at $3$ dB, $Q(\sqrt{2\cdot10^{0.3}})=2.301\times10^{-2}$; the measured $2.319\times10^{-2}$ is $+0.9\sigma$ from it. For 16-QAM the noise is $6.02$ dB too large and the BER is five times too big; no closed form is given because the nearest-neighbour approximation is poor at that low $\Eb/\No$.
+
+\paragraph{Sanity checks.} (i) $\Es/\No$ measured matches \cref{eq:ebn-conv} in all rows: \emph{agreed}. (ii) At equal $\Eb/\No$ BPSK and QPSK have equal BER: \emph{agreed} within $1.5\sigma$. (iii) A mistaken calibration moves a curve by exactly $10\log_{10}k$ dB: \emph{agreed} for QPSK.
+
+\begin{commonmistake}
+(a) Plotting against $\Es/\No$ and comparing schemes with different $k$. (b) Setting the noise from $\Es/\No$ in a simulation labelled $\Eb/\No$. (c) Forgetting the factor $2$ between $\No$ and the noise variance per component. (d) Using the code rate wrongly: $\Eb$ is per \emph{information} bit, not per coded bit.
+\end{commonmistake}
+
+\begin{chemlens}
+$\Eb/\No$ is the ``yield per unit input'' that allows two processes of different scale to be compared on the same footing, as an efficiency is, while $\Es/\No$ corresponds to the raw feed rate of a particular unit. \emph{Where the analogy fails:} an efficiency compares what comes out with what goes in and is bounded by $1$; $\Eb/\No$ has no upper bound, and what it measures against is a \emph{required minimum} (Chapter~42), not a theoretical maximum yield.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} Receivers and standards state their performance as BER or block error rate against $\Eb/\No$ or $\Es/\No$; the conversion of \cref{eq:ebn-conv} is used in both directions. This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:ebn-lab}
+
+\lstinputlisting[caption={Noise calibration from a target Eb/N0 and the calibration mistake (\texttt{ch40\_ebn0.py}).},label={lst:ebn-lab}]{code/ch40_ebn0.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+1. calibration: Eb = 1, N0 = 1/(Eb/N0), 300000 symbols per row
+scheme   Eb/N0   N0/2      measured var   Es/N0 dB measured  expected   BER
+BPSK     4 dB   0.19905   0.19896        4.000              4.000      1.2197e-02
+BPSK     8 dB   0.07924   0.07926        8.000              8.000      2.1000e-04
+QPSK     4 dB   0.19905   0.19926        7.010              7.010      1.2653e-02
+QPSK     8 dB   0.07924   0.07937        11.010              11.010      1.6667e-04
+16-QAM   4 dB   0.19905   0.19932        10.024              10.021      5.8627e-02
+16-QAM   8 dB   0.07924   0.07920        14.022              14.021      9.2717e-03
+
+2. calibration mistake: noise set from Es/N0 = 6 dB instead of Eb/N0 = 6 dB
+scheme   BER correct   BER wrong     theory wrong (BPSK/QPSK)
+BPSK     2.4300e-03   2.3833e-03   2.3883e-03
+QPSK     2.3867e-03   2.3192e-02   2.3007e-02
+16-QAM   2.8222e-02   1.4151e-01   -
+
+3. Es/N0 = Eb/N0 + 10 log10(k r), r = code rate (r = 1: uncoded)
+k   r      10log10(k r)
+1   1.00     0.00 dB
+2   1.00     3.01 dB
+4   1.00     6.02 dB
+6   1.00     7.78 dB
+2   0.50     0.00 dB
+4   0.50     3.01 dB
+6   0.75     6.53 dB
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $\Es/\No=k\Eb/\No$ ($kr$ with a code of rate $r$); $\Eb/\No$ is the basis for comparing schemes.
+    \item Simulation: $\Eb=1$, $\No=1/\gamma$, noise standard deviation $1/\sqrt{2\gamma}$ per component.
+    \item Using $\Es/\No$ as $\Eb/\No$ shifts a curve by $10\log_{10}k$ dB.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Write $\Es/\No$ in terms of $\Eb/\No$.
+
+\exercise[Warm-up] Why is $\Eb/\No$ used to compare systems?
+
+\exercise[Calculation] $\Eb/\No=7$ dB for 64-QAM: find $\Es/\No$ in dB.
+
+\exercise[Calculation] QPSK with a rate-$\tfrac12$ code at $\Eb/\No=3$ dB: find $\Es/\No$ in dB.
+
+\exercise[Calculation] Target $\Eb/\No=9$ dB, $\Eb=1$: find the noise standard deviation per component.
+
+\exercise[Calculation] A QPSK simulation was run with the noise set for $\Es/\No=9.59$ dB but labelled $\Eb/\No$. Which $\Eb/\No$ did it really have?
+
+\exercise[Concept] Why does BPSK show no difference under the calibration mistake?
+
+\exercise[Concept] Why do 16-QAM and QPSK differ at equal $\Es/\No$ but BPSK and QPSK do not at equal $\Eb/\No$?
+
+\exercise[Concept] What changes when a code is added at a fixed bit rate?
+
+\exercise[Lab] Change the mistaken target to $8$ dB and predict the QPSK BER.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{40.3:} $k=6$: $7+7.78=14.78$ dB.
+
+\textbf{40.4:} $kr=1$: $\Es/\No=3$ dB.
+
+\textbf{40.5:} $\gamma=7.943$, $\sigma=1/\sqrt{15.89}=0.2509$.
+
+\textbf{40.6:} $k=2$: $\Eb/\No=9.59-3.01=6.58$ dB.
+
+\textbf{40.10:} The real $\Eb/\No$ is $5$ dB, so the BER is $Q(\sqrt{2\cdot3.162})=Q(2.515)=5.95\times10^{-3}$ (not run).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Normalised SNR measures are discussed in \citet{proakis2007} and \citet{haykin2001}. The next chapter uses them to compare schemes by power and by bandwidth.
