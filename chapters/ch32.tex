@@ -1,0 +1,210 @@
+\chapter{Decision Regions and Decision Boundaries}
+\label{ch:decision-regions-and-decision-boundaries}
+
+\begin{prerequisites}
+\Cref{ch:maximum-likelihood-detection} and \cref{ch:maximum-a-posteriori-detection} (ML and MAP rules), \cref{ch:phase-shift-keying} and \cref{ch:quadrature-amplitude-modulation} (the constellations).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Describe a detector as a partition of the plane into decision regions.
+    \item Derive the boundary between two points, with and without unequal priors.
+    \item Find the region shapes of PSK and square QAM and use them to compute error probabilities.
+\end{enumerate}
+\end{learningobjectives}
+
+The rules of the last two chapters are formulas. A receiver can also be drawn: the observation plane is cut into regions, and the point $\mathbf r$ is mapped to the region it lies in. This chapter shows what the cuts look like and why their shape decides the error probability.
+
+\section{Regions and Boundaries}
+\label{sec:drb-def}
+
+\paragraph{Terms.} The \emph{decision region} $D_m$ is the set of observations $\mathbf r$ for which the receiver decides $m$. The \emph{decision boundary} is the set where two regions meet, i.e.\ where two messages are equally good.
+
+\paragraph{Derivation of the boundary between two points.} The MAP metric of \cref{eq:mld-metric} with priors is $\mathbf r\cdot\mathbf s_m-\tfrac12E_m+\tfrac{\No}2\ln P_m$.
+\begin{enumerate}
+  \item Boundary between $i$ and $j$: the two metrics are equal.
+  \item Collect the terms: 
+  \begin{equation}
+    \mathbf r\cdot(\mathbf s_j-\mathbf s_i)=\tfrac12(E_j-E_i)+\tfrac{\No}2\ln\frac{P_i}{P_j}.
+    \label{eq:drb-line}
+  \end{equation}
+  \item This is the equation of a \emph{straight line} (a hyperplane in more dimensions) perpendicular to $\mathbf s_j-\mathbf s_i$.
+  \item For equal priors and equal energies the right side is $0$: the line passes through the origin if $E_i=E_j$ and in general through the midpoint $\tfrac12(\mathbf s_i+\mathbf s_j)$, because $\|\mathbf s_j\|^2-\|\mathbf s_i\|^2=(\mathbf s_j-\mathbf s_i)\cdot(\mathbf s_j+\mathbf s_i)$.
+  \item Unequal priors shift the line, along $\mathbf s_j-\mathbf s_i$, by $\dfrac{\No}{2\|\mathbf s_j-\mathbf s_i\|^2}\ln\dfrac{P_i}{P_j}\,(\mathbf s_j-\mathbf s_i)$, toward the \emph{less} probable point.
+\end{enumerate}
+In one dimension ($s_i<s_j$) the boundary is at $r=\tfrac{s_i+s_j}2+\dfrac{\No}{2(s_j-s_i)}\ln\dfrac{P_i}{P_j}$, which for $\pm\sqrt{\Eb}$ is \cref{eq:map-thr}.
+
+\begin{keyresult}
+With equal priors, the region of a point is the set of points nearer to it than to any other (a Voronoi cell), bounded by perpendicular bisectors. Unequal priors shift each bisector by $\frac{\No}{2d^2}\ln(P_i/P_j)$ times the vector between the points, toward the less probable point.
+\end{keyresult}
+
+\paragraph{Numbers: boundary of three points.} Points $-1,0,3$ with priors $0.2,0.5,0.3$ and $\No=1.5$. The lab scans $r$ in steps of $10^{-5}$ for the argmax of $P_m\,p(r\mid m)$:
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+boundary & scan & \cref{eq:drb-line} & midpoint\\
+\midrule
+between $-1$ and $0$ & $-1.1872$ & $-1.1872$ & $-0.5$\\
+between $0$ and $3$ & $1.6277$ & $1.6277$ & $1.5$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The first boundary has moved \emph{toward} the point $-1$ (prior $0.2$ against $0.5$), which makes the region of the likelier point larger, as the derivation says. The agreement is exact to the printed digits (it checks the algebra, so no statistics are involved).
+
+\section{PSK and Square QAM}
+\label{sec:drb-shapes}
+
+\paragraph{8-PSK.} All points have equal energy, so every boundary passes through the origin: the regions are eight wedges of angle $45^\circ$. The lab finds the angles where the nearest point changes on a circle of radius $0.9$, in steps of $0.001^\circ$: $22.500$, $67.501$, $112.500$, $157.501$, $202.501$, $247.500$, $292.500$, $337.500$ degrees, the values $22.5+45k$ to the step size.
+
+\paragraph{16-QAM.} The boundaries are the lines $x=0,\pm2$ and $y=0,\pm2$. The regions are:
+\begin{itemize}
+  \item four \emph{inner} squares of side $2$,
+  \item eight \emph{edge} regions bounded on three sides, open on one,
+  \item four \emph{corner} quadrants bounded on two sides.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.8]
+% 8-PSK wedges
+\begin{scope}
+  \foreach \k in {0,...,7}{
+    \draw[gray!70] (0,0) -- ({22.5+45*\k}:2.6);
+    \fill[blue!70!black] ({45*\k}:1.6) circle (2pt);
+  }
+  \foreach \k in {0,...,7}{
+    \node[font=\scriptsize] at ({45*\k}:1.95) {\k};
+  }
+  \draw[->] (-2.7,0) -- (2.7,0) node[right,font=\scriptsize] {$x$};
+  \draw[->] (0,-2.7) -- (0,2.7) node[above,font=\scriptsize] {$y$};
+  \node[font=\small] at (0,-3.2) {8-PSK: eight wedges};
+\end{scope}
+% 16-QAM
+\begin{scope}[xshift=7.5cm]
+  \foreach \i in {-1,0,1}{
+    \draw[gray!70] ({2*\i*0.55},-2.6) -- ({2*\i*0.55},2.6);
+    \draw[gray!70] (-2.6,{2*\i*0.55}) -- (2.6,{2*\i*0.55});
+  }
+  \foreach \x in {-3,-1,1,3}{
+    \foreach \y in {-3,-1,1,3}{
+      \fill[blue!70!black] ({0.55*\x},{0.55*\y}) circle (2pt);
+    }
+  }
+  \fill[red!15,opacity=0.6] (1.1,1.1) rectangle (2.6,2.6);
+  \fill[green!25,opacity=0.6] (0,0) rectangle (1.1,1.1);
+  \node[font=\scriptsize,red!60!black] at (1.85,2.0) {corner};
+  \node[font=\scriptsize,green!40!black] at (0.55,0.22) {inner};
+  \draw[->] (-2.7,0) -- (2.7,0) node[right,font=\scriptsize] {$x$};
+  \draw[->] (0,-2.7) -- (0,2.7) node[above,font=\scriptsize] {$y$};
+  \node[font=\small] at (0,-3.2) {16-QAM: a grid};
+\end{scope}
+\end{tikzpicture}
+\caption{Decision regions with equal priors. The boundaries of 8-PSK pass through the origin, those of 16-QAM are the grid lines half way between the points. Shaded: a corner region (open to the outside on two sides) and an inner region (a closed square).}
+\label{fig:drb-regions}
+\end{figure}
+
+\paragraph{Why shape matters: error probability from regions.} In 16-QAM the noise on the two axes is independent, so the probability of staying inside a rectangular region is the product of the probabilities along the two axes. With $q=Q\bigl(d/\sqrt{2\No}\bigr)$ (half distance $d/2$ to a boundary, noise standard deviation $\sqrt{\No/2}$), the error probabilities are
+\begin{align}
+  P_{\text{corner}}&=1-(1-q)^2,\nonumber\\
+  P_{\text{edge}}&=1-(1-2q)(1-q),\label{eq:drb-types}\\
+  P_{\text{inner}}&=1-(1-2q)^2.\nonumber
+\end{align}
+The inner point has boundaries on both sides on both axes, and so errs the most.
+
+\paragraph{Numbers.} $d=2$, $\No=2$, so $q=Q(1)=0.15866$; $300000$ trials for each type:
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+type & simulated & \cref{eq:drb-types} & $z$\\
+\midrule
+corner & $0.2920$ & $0.2921$ & $-0.16$\\
+edge & $0.4245$ & $0.4256$ & $-1.22$\\
+inner & $0.5336$ & $0.5339$ & $-0.40$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Agreement is \emph{statistical}. Averaging over the $4$ corner, $8$ edge and $4$ inner points gives $0.4193$; this equals the closed form of \cref{eq:qam-ser} with $\Es/\No=5$.
+
+\paragraph{Sanity checks.} (i) As $\No\to0$ the shift in \cref{eq:drb-line} vanishes and the regions tend to the equal-prior ones: \emph{agreed} with the formula. (ii) The ordering corner $<$ edge $<$ inner follows from the number of boundaries ($2,3,4$): \emph{agreed}. (iii) The equal-prior wedge boundaries of 8-PSK reproduce $22.5+45k$ degrees: \emph{agreed}.
+
+\begin{commonmistake}
+(a) Drawing the boundary through the origin when the points have unequal energy. (b) Forgetting that the outer regions of QAM are unbounded. (c) Shifting the boundary toward the likelier point under unequal priors. (d) Using the product formula (\ref{eq:drb-types}) for regions that are not rectangles, such as the wedges of PSK.
+\end{commonmistake}
+
+\begin{chemlens}
+Decision regions are like the phase regions of a phase diagram: each substance (symbol) owns an area and the boundary is where two are equally favoured. Shifting the boundary under unequal priors resembles a shift of a phase boundary when conditions change. \emph{Where the analogy fails:} a physical phase boundary is a sharp physical fact, where a decision boundary is chosen by the designer and a point just across it is not a different state but a different \emph{decision}, with a probability of being wrong that varies smoothly. Also, the noise makes the observation scatter across the boundary, which has no counterpart in an equilibrium phase diagram.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} Regions of this kind (a grid for QAM, wedges for PSK) are what a hardware demodulator implements with comparators or slicers; the shift for unequal priors or for non-white noise changes the line and not the idea. Later volumes go further, when the regions are drawn in many dimensions. This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:drb-lab}
+
+\lstinputlisting[caption={Boundaries of 8-PSK, boundaries with unequal priors and 16-QAM region errors (\texttt{ch32\_regions.py}).},label={lst:drb-lab}]{code/ch32_regions.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+8-PSK: angles (degrees) where the nearest point changes, radius 0.9, step 0.001 deg
+22.500 67.501 112.500 157.501 202.501 247.500 292.500 337.500
+expected 22.5 + 45k: 22.500 67.500 112.500 157.500 202.500 247.500 292.500 337.500
+
+points [-1.0, 0.0, 3.0], priors [0.2, 0.5, 0.3], N0=1.5
+boundary between 0 and 1: scan -1.1872   formula -1.1872   midpoint -0.5000
+boundary between 1 and 2: scan 1.6277   formula 1.6277   midpoint 1.5000
+
+16-QAM, d=2, N0=2.0, q = Q(sqrt(d^2/2N0)) = 0.15866, 300000 trials per type
+type    sim            formula        z
+corner  2.92010e-01   2.92139e-01   -0.16
+edge    4.24523e-01   4.25623e-01   -1.22
+inner   5.33570e-01   5.33935e-01   -0.40
+average over the 16 points (formula) = 4.19330e-01
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item A detector is a partition of the observation space; boundaries between two points are straight lines perpendicular to the line joining them.
+    \item Equal priors: perpendicular bisectors. Unequal priors: shifted toward the less likely point by $\frac{\No}{2d^2}\ln\frac{P_i}{P_j}$ of the vector.
+    \item PSK: wedges. Square QAM: a grid, with corner, edge and inner types and a product formula for the error probability of each.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] What shape is the boundary between two points in the plane?
+
+\exercise[Warm-up] Where does the boundary pass for equal priors?
+
+\exercise[Calculation] Points $0$ and $2$, $\No=1$, priors $0.8$ and $0.2$: find the boundary.
+
+\exercise[Calculation] For 16-QAM with $q=0.3085$, find the three error probabilities of \cref{eq:drb-types}.
+
+\exercise[Calculation] The minimum distance of 8-PSK with unit radius is $2\sin(\pi/8)$. Find it.
+
+\exercise[Concept] Why does the region of a QAM corner point have no outer boundary?
+
+\exercise[Concept] Why does an inner point err more than a corner point?
+
+\exercise[Concept] The boundary shift is proportional to $\No$. What does this say about high SNR?
+
+\exercise[Concept] Why is (\ref{eq:drb-types}) not valid for PSK regions?
+
+\exercise[Lab] Change the priors of the lab to $0.1,0.5,0.4$ and compute the new boundaries from \cref{eq:drb-line}.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{32.3:} $1+\tfrac{1}{4}\ln4=1.3466$ (the midpoint $1$ moves toward the less likely point $2$).
+
+\textbf{32.4:} corner $1-(1-q)^2=0.5219$; edge $1-(1-2q)(1-q)=0.7352$; inner $1-(1-2q)^2=0.8534$ ($q=0.3085=Q(0.5)$).
+
+\textbf{32.5:} $2\sin(22.5^\circ)=0.7654$.
+
+\textbf{32.10:} between $-1$ and $0$: $-0.5+\tfrac{1.5}{2\cdot1}\ln(0.1/0.5)=-0.5-1.2071=-1.7071$; between $0$ and $3$: $1.5+\tfrac{1.5}{2\cdot3}\ln(0.5/0.4)=1.5+0.0558=1.5558$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+\citet{proakis2007} and \citet{haykin2001} draw the regions for the common constellations. The next chapter gives the geometry that makes such drawings possible for arbitrary waveforms.

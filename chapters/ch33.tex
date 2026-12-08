@@ -1,0 +1,228 @@
+\chapter{Signal Space Representation}
+\label{ch:signal-space-representation}
+
+\begin{prerequisites}
+Inner products and orthogonality of signals (Volume~3, Chapter~\ref{ch:correlation-and-autocorrelation} and Chapter~\ref{ch:fourier-series}), \cref{ch:matched-filtering} (correlator receiver), \cref{ch:maximum-likelihood-detection} (the ML rule), and white Gaussian noise (Volume~3, Chapter~\ref{ch:white-noise-and-gaussian-noise}).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Use the Gram--Schmidt procedure to find an orthonormal basis for a set of waveforms and say what dimension they span.
+    \item Show that inner products, energies and distances are the same in waveform and coordinate form.
+    \item Show that white noise gives independent coordinates of variance $\No/2$, and that the part of the noise outside the signal space is irrelevant.
+\end{enumerate}
+\end{learningobjectives}
+
+Up to now every constellation was a set of points in a plane. This chapter explains why a set of \emph{waveforms} can always be treated as a set of points, in as many dimensions as the waveforms need.
+
+\section{Waveforms as Vectors}
+\label{sec:ssr-vec}
+
+\paragraph{The problem.} A signal $s_m(t)$ on $[0,T]$ has infinitely many sample values. Detection needs only a few numbers. How can the waveform be reduced without loss?
+
+\paragraph{Terms.} The \emph{inner product} of two real signals is $\langle x,y\rangle=\int_0^Tx(t)y(t)\dd t$. The \emph{energy} is $E_x=\langle x,x\rangle$. Signals are \emph{orthogonal} if $\langle x,y\rangle=0$. A set $\{\phi_k\}$ is \emph{orthonormal} if $\langle\phi_j,\phi_k\rangle=\delta_{jk}$. The \emph{coordinates} of $s_m$ are $s_{mk}=\langle s_m,\phi_k\rangle$.
+
+\paragraph{Gram--Schmidt.} Given $s_1,s_2,\dots,s_M$, build the basis one signal at a time:
+\begin{enumerate}
+  \item Set $\phi_1=s_1/\sqrt{E_1}$.
+  \item For $s_k$, subtract its projections on the functions already found: $v_k=s_k-\sum_{j<k}\langle s_k,\phi_j\rangle\phi_j$. The remainder $v_k$ is orthogonal to every earlier $\phi_j$ by construction.
+  \item If $E(v_k)=\langle v_k,v_k\rangle>0$, a new basis function is $\phi=v_k/\sqrt{E(v_k)}$. If $E(v_k)=0$, then $s_k$ is a combination of the earlier signals, and no new function is needed.
+\end{enumerate}
+The number $K$ of functions found is the \emph{dimension} of the signal space; $K\le M$.
+
+\paragraph{Numbers.} On $[0,1]$ take $s_a=1$, $s_b=+1$ on $[0,\tfrac12)$ and $-1$ on $[\tfrac12,1]$, $s_c=s_a+0.5s_b$, $s_d=\sin2\pi t$. The lab uses $400$ samples and a Riemann sum for each integral:
+\begin{center}\small
+\begin{tabular}{lcl}
+\toprule
+signal & remaining energy & result\\
+\midrule
+$s_a$ & $1.000000$ & basis function $1$\\
+$s_b$ & $1.000000$ & basis function $2$\\
+$s_c$ & $0$ & none (a combination of $s_a,s_b$)\\
+$s_d$ & $0.094707$ & basis function $3$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Four signals span a three-dimensional space. The coordinates are $s_a=(1,0,0)$, $s_b=(0,1,0)$, $s_c=(1,0.5,0)$, $s_d=(0,0.63663,0.30774)$ ($0.63663=2/\pi$ to five digits is the projection of the sine on $s_b$; the last number is $\sqrt{0.094707}$).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=A,width=0.46\linewidth,height=4.6cm,xlabel={$t$},title={signals},xmin=0,xmax=1,ymin=-1.5,ymax=1.5,grid=major,legend pos=south west,legend style={font=\tiny},samples=200]
+\addplot[thick,blue,domain=0:1] {1};
+\addplot[thick,red!70!black,domain=0.0013:0.4999] {1};
+\addplot[thick,red!70!black,domain=0.5001:0.9999] {-1};
+\addplot[thick,green!40!black,domain=0:1] {sin(deg(2*pi*x))};
+\legend{$s_a$,$s_b$,,$s_d$}
+\end{axis}
+\begin{axis}[at={(A.east)},xshift=1.4cm,anchor=west,width=0.46\linewidth,height=4.6cm,xlabel={$t$},title={orthonormal basis},xmin=0,xmax=1,ymin=-4,ymax=4,grid=major,samples=200]
+\addplot[thick,blue,domain=0:1] {1};
+\addplot[thick,red!70!black,domain=0.0013:0.4999] {1};
+\addplot[thick,red!70!black,domain=0.5001:0.9999] {-1};
+\addplot[thick,green!40!black,domain=0.0013:0.4999] {(sin(deg(2*pi*x))-0.63662)/0.30774};
+\addplot[thick,green!40!black,domain=0.5001:0.9999] {(sin(deg(2*pi*x))+0.63662)/0.30774};
+\end{axis}
+\end{tikzpicture}
+\caption{Left: three of the four waveforms of the lab ($s_c$ is the sum $s_a+0.5s_b$ and adds no dimension). Right: the basis functions found by Gram--Schmidt: $\phi_1=s_a$, $\phi_2=s_b$, and $\phi_3$, which is $s_d$ with its projection on $\phi_2$ removed, rescaled to unit energy.}
+\label{fig:ssr-basis}
+\end{figure}
+
+\begin{keyresult}
+Gram--Schmidt turns $M$ waveforms into $K\le M$ orthonormal functions. Each waveform is a point $(s_{m1},\dots,s_{mK})$ with $s_{mk}=\langle s_m,\phi_k\rangle$, and $s_m(t)=\sum_ks_{mk}\phi_k(t)$.
+\end{keyresult}
+
+\section{What Is Preserved}
+\label{sec:ssr-pres}
+
+\paragraph{Derivation.} Write $s_i=\sum_ks_{ik}\phi_k$ and $s_j=\sum_ls_{jl}\phi_l$.
+\begin{enumerate}
+  \item $\langle s_i,s_j\rangle=\sum_k\sum_ls_{ik}s_{jl}\langle\phi_k,\phi_l\rangle$.
+  \item Orthonormality gives $\langle\phi_k,\phi_l\rangle=\delta_{kl}$, so
+  \begin{equation}
+    \langle s_i,s_j\rangle=\sum_ks_{ik}s_{jk}=\mathbf s_i\cdot\mathbf s_j.
+    \label{eq:ssr-ip}
+  \end{equation}
+  \item With $i=j$: energy $E_i=\|\mathbf s_i\|^2$. With the difference signal: $\|s_i-s_j\|^2=\|\mathbf s_i-\mathbf s_j\|^2$.
+\end{enumerate}
+So the geometry of the waveforms, the inner products, the energies and the distances, is exactly the geometry of the points. The distance that matters for the error probability (\cref{ch:phase-shift-keying}) can be taken in either form.
+
+\paragraph{Numbers.} All ten inner products of the four signals agree between the waveforms and the coordinates, the largest difference being $1.1\times10^{-16}$. The signals rebuilt from the coordinates differ from the originals by at most $4.4\times10^{-16}$, and $\|s_a-s_d\|^2$ is $1.500000$ in both forms (it is $E_a+E_d-2\langle s_a,s_d\rangle=1+0.5-0$). The agreement is up to rounding in floating point; it checks the algebra and not the statistics of anything.
+
+\section{Noise in the Signal Space}
+\label{sec:ssr-noise}
+
+\paragraph{The problem.} The received waveform is $r(t)=s_m(t)+n(t)$ with white noise $n$ of power spectral density $\No/2$. What does the noise look like in the signal space, and how much of it matters?
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The coordinates of the received signal are $r_k=\langle r,\phi_k\rangle=s_{mk}+n_k$ with $n_k=\langle n,\phi_k\rangle$.
+  \item $n_k$ is Gaussian with zero mean (it is a linear function of a Gaussian process).
+  \item $\mathbb E[n_jn_k]=\iint\phi_j(t)\phi_k(u)\tfrac{\No}2\delta(t-u)\dd t\dd u=\tfrac{\No}2\langle\phi_j,\phi_k\rangle=\tfrac{\No}2\delta_{jk}$.
+  \item So the $K$ noise coordinates are independent, each with variance $\No/2$, \emph{whatever} the basis functions are, provided they are orthonormal.
+  \item Write $r(t)=\sum_kr_k\phi_k(t)+r_\perp(t)$. The leftover $r_\perp(t)=n(t)-\sum_kn_k\phi_k(t)$ is the noise outside the signal space. It is uncorrelated with all $n_k$ and, being Gaussian, independent of them, and it does not contain the signal. Its likelihood is the same for every message, so it drops out of the ML and MAP rules.
+\end{enumerate}
+This is why the finite-dimensional picture is complete: the receiver may discard everything except $(r_1,\dots,r_K)$.
+
+\paragraph{Numbers.} $\No=0.5$, $20000$ trials, signals drawn at random from the four, noise as independent samples of variance $\No/(2\,\Delta t)$:
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+coordinate & mean & variance & expected $\No/2$\\
+\midrule
+$1$ & $-0.00378$ & $0.24650$ & $0.25000$\\
+$2$ & $+0.00455$ & $0.25134$ & $0.25000$\\
+$3$ & $+0.00172$ & $0.24790$ & $0.25000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The standard error of a mean is $0.0035$ and of a variance about $0.0025$; all six numbers are within $1.4$ of these units from the expected values, so the agreement is \emph{statistical}. For the decisions among $s_a,s_b,s_d$, using all $400$ samples or only the three coordinates, the two receivers differ in $0$ of $20000$ trials: they must, since the discarded part is the same for every candidate.
+
+\paragraph{Sanity checks.} (i) Dimension $K=1$ with $\phi_1=s_1/\sqrt{E_1}$ reproduces the correlator of \cref{ch:matched-filtering}: \emph{agreed}. (ii) The signal space dimension cannot exceed the number of signals: here $3\le4$, \emph{agreed}. (iii) Dimension of bandlimited signals: a signal of bandwidth $W$ and duration $T$ has roughly $2WT$ degrees of freedom. This is quoted without proof from the sampling theorem (Volume~3, Chapter~\ref{ch:sampling-theorem}) and is not checked in the lab.
+
+\begin{keyresult}
+Orthonormal coordinates preserve $\langle s_i,s_j\rangle$, $E_i$ and distances. White noise has independent coordinates of variance $\No/2$, and noise outside the span of the signals is irrelevant for detection.
+\end{keyresult}
+
+\begin{commonmistake}
+(a) Using a basis that is not orthonormal and then taking the noise variance as $\No/2$. (b) Forgetting to normalise $\phi_k$. (c) Believing that $M$ signals always need $M$ dimensions. (d) Thinking that noise outside the signal space can be added to $\No$: it does not enter the decision at all.
+\end{commonmistake}
+
+\begin{chemlens}
+A set of waveforms in a signal space is like a set of mixtures described by the composition vector of a small number of pure components: any mixture is a point in composition space, and distances between mixtures are the quantities that matter. Gram--Schmidt is the choice of a set of independent ``pure components'' from a collection of mixtures. \emph{Where the analogy fails:} compositions are non-negative and sum to one, whereas coordinates here are signed and a point can lie anywhere in the space. Also, composition space has no noise that is white in every direction, and in the signal space this property is what makes the picture simple.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} This geometric view is the standard way to analyse digital modulation; the next chapters use it for orthogonal signals and for error probabilities. Later volumes go further, with many antennas and many carriers in one space. This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:ssr-lab}
+
+\lstinputlisting[caption={Gram--Schmidt on four waveforms, preserved inner products and white noise coordinates (\texttt{ch33\_signalspace.py}).},label={lst:ssr-lab}]{code/ch33_signalspace.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+Gram-Schmidt (tolerance 1e-9 on the remaining energy)
+signal a: remaining energy 1.000000 -> new basis function 1
+signal b: remaining energy 1.000000 -> new basis function 2
+signal c: remaining energy 0.00e+00 -> no new function
+signal d: remaining energy 0.094707 -> new basis function 3
+dimension K = 3 for 4 signals
+
+coordinates
+s_a    1.00000    0.00000   -0.00000
+s_b    0.00000    1.00000   -0.00000
+s_c    1.00000    0.50000   -0.00000
+s_d   -0.00000    0.63663    0.30774
+
+pair  <si,sj> waveform   <si,sj> coordinates   difference
+ aa         1.00000000         1.00000000    0.00e+00
+ ab         0.00000000         0.00000000   -2.63e-33
+ ac         1.00000000         1.00000000    0.00e+00
+ ad        -0.00000000        -0.00000000    3.93e-18
+ bb         1.00000000         1.00000000    0.00e+00
+ bc         0.50000000         0.50000000    0.00e+00
+ bd         0.63662632         0.63662632    1.11e-16
+ cc         1.25000000         1.25000000    0.00e+00
+ cd         0.31831316         0.31831316    0.00e+00
+ dd         0.50000000         0.50000000    0.00e+00
+largest difference 1.11e-16
+largest sample error when rebuilding the signals from coordinates: 4.44e-16
+distance^2 between s_a and s_d: coordinates 1.500000, waveforms 1.500000
+
+white noise, N0 = 0.50, 20000 trials
+coordinate  mean        variance    expected N0/2
+1          -0.00378    0.24650     0.25000
+2          +0.00455    0.25134     0.25000
+3          +0.00172    0.24790     0.25000
+decisions (a, b or d) that differ between the full waveform and the 3 coordinates: 0 of 20000
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Gram--Schmidt gives an orthonormal basis; $M$ signals span $K\le M$ dimensions.
+    \item Inner products, energies and distances are the same for the waveforms and their coordinates.
+    \item White noise: independent coordinates of variance $\No/2$; the noise outside the signal space is irrelevant.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] State orthonormality in one line.
+
+\exercise[Warm-up] What does it mean if $E(v_k)=0$ in Gram--Schmidt?
+
+\exercise[Calculation] In the lab, find the energy of $s_c=s_a+0.5s_b$ from its coordinates.
+
+\exercise[Calculation] Find $\|s_a-s_d\|^2$ from the coordinates of the lab output.
+
+\exercise[Calculation] $s_1=2$ on $[0,1]$ and $s_2=2$ on $[0,\tfrac12]$, $0$ after. Find the basis and the coordinates of both.
+
+\exercise[Calculation] Find $\|s_1-s_2\|^2$ for exercise 33.5 in both forms.
+
+\exercise[Concept] Why do independent noise coordinates need an \emph{orthonormal} basis?
+
+\exercise[Concept] Why can the noise outside the signal space be thrown away?
+
+\exercise[Concept] Why does a set of $M$ orthogonal signals need exactly $M$ dimensions?
+
+\exercise[Lab] Add a fifth signal $s_e=\cos2\pi t$ to the lab. Predict the dimension.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{33.3:} $1^2+0.5^2=1.25$ (the lab gives $\langle s_c,s_c\rangle=1.25$).
+
+\textbf{33.4:} $1+0.63663^2+0.30774^2=1+0.40528+0.09470=1.5$, since $0.63663^2=0.40528$.
+
+\textbf{33.5:} $E_1=4$, $\phi_1=1$ on $[0,1]$, coordinate of $s_1$ is $2$. $\langle s_2,\phi_1\rangle=1$; the remainder $s_2-\phi_1$ is $+1$ on $[0,\tfrac12]$ and $-1$ on $[\tfrac12,1]$, energy $1$, so $\phi_2$ is that function; $s_2=(1,1)$.
+
+\textbf{33.6:} Coordinates: $(2-1)^2+(0-1)^2=2$. Waveforms: $E_1+E_2-2\langle s_1,s_2\rangle=4+2-4=2$.
+
+\textbf{33.10:} $\cos2\pi t$ is orthogonal to $s_a$, $s_b$ and $\sin2\pi t$ on $[0,1]$ and is not in their span, so $K=4$. (Orthogonality to $s_b$: $\int_0^{1/2}\cos-\int_{1/2}^1\cos=0$; this exercise has not been run.)
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The geometric representation is developed in \citet{proakis2007} and \citet{haykin2001}. The next chapter applies it to the set of signals that need the most dimensions: orthogonal ones.

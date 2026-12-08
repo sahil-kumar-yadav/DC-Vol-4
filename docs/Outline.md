@@ -41,13 +41,13 @@ Writing batches: 1 = Ch 1-6, 2 = Ch 7-12, 3 = Ch 13-18, 4 = Ch 19-24, 5 = Ch 25-
 | 28 | Minimum Shift Keying | Draft |
 | 29 | Coherent and Non-Coherent Detection | Draft |
 | 30 | Maximum Likelihood Detection | Draft |
-| 31 | Maximum a Posteriori Detection | Planned |
-| 32 | Decision Regions and Decision Boundaries | Planned |
-| 33 | Signal Space Representation | Planned |
-| 34 | Orthogonal Signals | Planned |
-| 35 | Probability of Error | Planned |
-| 36 | Bit Error Rate and Symbol Error Rate | Planned |
-| 37 | Error Probability of BPSK, QPSK and QAM | Planned |
+| 31 | Maximum a Posteriori Detection | Draft |
+| 32 | Decision Regions and Decision Boundaries | Draft |
+| 33 | Signal Space Representation | Draft |
+| 34 | Orthogonal Signals | Draft |
+| 35 | Probability of Error | Draft |
+| 36 | Bit Error Rate and Symbol Error Rate | Draft |
+| 37 | Error Probability of BPSK, QPSK and QAM | Draft |
 | 38 | Signal-to-Noise Ratio | Planned |
 | 39 | Energy per Bit and Energy per Symbol | Planned |
 | 40 | Eb/N0 and Es/N0 | Planned |

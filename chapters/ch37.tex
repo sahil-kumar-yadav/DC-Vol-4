@@ -1,0 +1,196 @@
+\chapter{Error Probability of BPSK, QPSK and QAM}
+\label{ch:error-probability-of-bpsk-qpsk-and-qam}
+
+\begin{prerequisites}
+\Cref{ch:binary-phase-shift-keying}, \cref{ch:quadrature-phase-shift-keying}, \cref{ch:quadrature-amplitude-modulation} (the three schemes), \cref{ch:probability-of-error} (pairwise error and bounds), \cref{ch:bit-error-rate-and-symbol-error-rate} (BER and SER).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Write the exact error probabilities of BPSK, QPSK and square $M$-QAM and derive the QAM one from PAM.
+    \item Convert them to bit error probability for a Gray labelling.
+    \item Read from them the $\Eb/\No$ needed for a target BER and the cost of each extra bit per symbol.
+\end{enumerate}
+\end{learningobjectives}
+
+Earlier chapters derived these results one at a time, each with its own notation. This chapter derives the general square-QAM formula, from which BPSK and QPSK follow, and sets all three side by side.
+
+\section{BPSK and QPSK}
+\label{sec:epq-bq}
+
+\paragraph{BPSK.} Two points $\pm\sqrt{\Eb}$ at distance $d=2\sqrt{\Eb}$. By \cref{eq:pe-pair},
+\begin{equation}
+  P_b=Q\!\left(\frac{2\sqrt{\Eb}}{\sqrt{2\No}}\right)=Q\!\left(\sqrt{\frac{2\Eb}{\No}}\right).
+  \label{eq:epq-bpsk}
+\end{equation}
+
+\paragraph{QPSK.} Two independent BPSK signals on the quadrature carriers, each of energy $\Eb$ per bit ($\Es=2\Eb$). Each bit errs with the probability of \cref{eq:epq-bpsk}, so $P_b$ is the same as for BPSK. A symbol is correct only if both bits are correct:
+\begin{equation}
+  P_s=1-(1-q)^2,\qquad q=Q\!\left(\sqrt{2\Eb/\No}\right).
+  \label{eq:epq-qpsk}
+\end{equation}
+So QPSK sends twice the bits of BPSK in the same bandwidth (\cref{ch:quadrature-phase-shift-keying}) at the same $\Eb/\No$.
+
+\section{Square M-QAM}
+\label{sec:epq-qam}
+
+\paragraph{The problem.} The $M$ points $\{\pm1,\pm3,\dots,\pm(\sqrt M-1)\}^2$ have a rectangular grid; what is the exact error probability?
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The two axes carry independent $\sqrt M$-ary PAM signals, with noise variance $\No/2$ on each.
+  \item Along one axis the spacing is $d=2$. A level at the end has one neighbour, an inner level two. The probability of crossing one boundary is $q=Q\bigl(d/\sqrt{2\No}\bigr)=Q\bigl(\sqrt{2/\No}\bigr)$.
+  \item The average over the $\sqrt M$ levels of the number of boundaries is $\bigl(2(\sqrt M-2)+2\bigr)/\sqrt M=2(1-1/\sqrt M)$. For an inner level the two events ``noise beyond $+1$'' and ``noise beyond $-1$'' cannot both happen, so it errs with probability exactly $2q$ (an end level: $q$). The axis error probability is therefore $p=2(1-1/\sqrt M)\,q$.
+  \item The average energy of the grid is $\Es=2(M-1)/3$ (\cref{eq:qam-es}). Hence $2/\No=\dfrac{3\Es/\No}{M-1}$ and
+  \begin{equation}
+    q=Q\!\left(\sqrt{\frac{3\Es}{(M-1)\No}}\right).
+    \label{eq:epq-q}
+  \end{equation}
+  \item A symbol is right if both axes are right:
+  \begin{equation}
+    P_s=1-\Bigl(1-2\bigl(1-\tfrac1{\sqrt M}\bigr)q\Bigr)^2.
+    \label{eq:epq-qam}
+  \end{equation}
+  \item For a Gray labelling per axis, $P_b\approx P_s/k$ with $k=\log_2M$ and $\Es=k\Eb$ (\cref{ch:bit-error-rate-and-symbol-error-rate}).
+\end{enumerate}
+For $M=4$, \cref{eq:epq-qam} with $q=Q(\sqrt{\Es/\No})=Q(\sqrt{2\Eb/\No})$ is \cref{eq:epq-qpsk}.
+
+\paragraph{Numbers: formula against simulation.} The lab simulates square QAM with per-axis Gray labels ($400000$ symbols per row):
+\begin{center}\small
+\begin{tabular}{ccccccc}
+\toprule
+$M$ & $\Eb/\No$ & $P_s$ \eqref{eq:epq-qam} & $P_s$ sim.\ ($z$) & $P_b$ sim.\ & $P_s/k$ \eqref{eq:epq-qam} & $P_b/(P_s^{\text{sim}}/k)$\\
+\midrule
+$4$ & $6$ dB & $4.771\times10^{-3}$ & $4.715\times10^{-3}$ ($-0.5$) & $2.364\times10^{-3}$ & $2.385\times10^{-3}$ & $1.003$\\
+$16$ & $8$ dB & $3.665\times10^{-2}$ & $3.627\times10^{-2}$ ($-1.3$) & $9.14\times10^{-3}$ & $9.16\times10^{-3}$ & $1.008$\\
+$16$ & $10$ dB & $7.004\times10^{-3}$ & $7.233\times10^{-3}$ ($+1.7$) & $1.811\times10^{-3}$ & $1.751\times10^{-3}$ & $1.002$\\
+$64$ & $11$ dB & $9.874\times10^{-2}$ & $9.861\times10^{-2}$ ($-0.3$) & $1.687\times10^{-2}$ & $1.646\times10^{-2}$ & $1.026$\\
+$64$ & $13$ dB & $2.946\times10^{-2}$ & $2.911\times10^{-2}$ ($-1.3$) & $4.895\times10^{-3}$ & $4.909\times10^{-3}$ & $1.009$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The symbol error rates agree with \cref{eq:epq-qam} \emph{statistically}; all $z$ values are within $\pm1.7$. The bit error rate is never below $P_s/k$ (last column $\ge1$), as \cref{eq:ber-bounds} requires; it is closest to it at high SNR and $2.6\%$ above it for $64$-QAM at $11$ dB, where errors to second neighbours become noticeable. That explanation is not separately tested.
+
+\paragraph{Sanity checks.} (i) $M=4$ gives the QPSK formula: \emph{agreed} (first row). (ii) At very high SNR $P_s\to4(1-1/\sqrt M)q$, i.e.\ the nearest-neighbour count of \cref{eq:pe-nn} with $\bar N=4(1-1/\sqrt M)=3$ for $M=16$: \emph{agreed} with \cref{ch:probability-of-error}. (iii) The argument of $q$ falls like $1/(M-1)$ in energy: each extra bit at fixed $\Es/\No$ costs about $6$ dB in $\Es$ per two bits (a factor $4$ in $M-1$): \emph{agreed} with the table below.
+
+\begin{keyresult}
+BPSK: $P_b=Q(\sqrt{2\Eb/\No})$. QPSK: same $P_b$, $P_s=1-(1-q)^2$. Square $M$-QAM: $P_s=1-\bigl(1-2(1-1/\sqrt M)q\bigr)^2$ with $q=Q\bigl(\sqrt{3\Es/((M-1)\No)}\bigr)$, and $P_b\approx P_s/\log_2M$ for Gray labels.
+\end{keyresult}
+
+\section{What the Formulas Say}
+\label{sec:epq-cost}
+
+\paragraph{The price of bits.} The lab solves $P_b=10^{-5}$ ($P_b=P_s/k$) by bisection:
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+scheme & BPSK & QPSK & $16$-QAM & $64$-QAM & $256$-QAM\\
+\midrule
+$\Eb/\No$ (dB) & $9.588$ & $9.588$ & $13.435$ & $17.787$ & $22.503$\\
+gap to BPSK (dB) & $0$ & $0$ & $3.847$ & $8.199$ & $12.915$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Going from $4$ to $16$ to $64$ to $256$ points (each step two more bits per symbol) costs $3.85$, $4.35$ and $4.72$ dB: the cost rises toward $10\log_{10}4=6.02$ dB per step at large $M$. This is the power price of the higher rate, studied further in Chapter~41; QPSK costs nothing over BPSK.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth,height=6.5cm,xlabel={$\Eb/\No$ (dB)},ylabel={bit error rate},ymode=log,xmin=0,xmax=16,ymin=1e-7,ymax=1,grid=major,legend pos=south west,legend style={font=\scriptsize}]
+\addplot[thick,blue] table[x=db,y=bpsk] {figures/pe_curves.dat};
+\addplot[thick,red!70!black] table[x=db,y=qam16] {figures/pe_curves.dat};
+\addplot[thick,green!40!black] table[x=db,y=qam64] {figures/pe_curves.dat};
+\addplot[dashed,black,domain=0:16] {1e-5};
+\legend{BPSK and QPSK,16-QAM,64-QAM,$10^{-5}$}
+\end{axis}
+\end{tikzpicture}
+\caption{Bit error rate against $\Eb/\No$ from the formulas of this chapter ($P_b=P_s/k$ for QAM). Larger constellations need more $\Eb/\No$ for the same BER; the dashed line marks $10^{-5}$.}
+\label{fig:epq-curves}
+\end{figure}
+
+\begin{commonmistake}
+(a) Using $\Eb/\No$ in place of $\Es/\No$ inside \cref{eq:epq-q}. (b) Treating $P_s$ of QPSK as $2q$: the product form $1-(1-q)^2=2q-q^2$ differs at low SNR. (c) Quoting BPSK and QPSK as having different $\Eb/\No$ requirements. (d) Applying \cref{eq:epq-qam} to a cross constellation or a non-square grid.
+\end{commonmistake}
+
+\begin{chemlens}
+Moving from BPSK to 64-QAM is like fitting more distinct product grades into one pipeline: each extra grade needs a finer, more precise instrument, i.e.\ more energy per unit of information, and the penalty grows as the grades crowd together. \emph{Where the analogy fails:} in a plant the cost of finer discrimination is typically a fixed instrument cost, while here it is a continuing cost paid in transmit power on every symbol; and the BPSK$\to$QPSK step is \emph{free} in power, which has no everyday process analogue (it comes from using the second, orthogonal dimension).
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} BPSK and QPSK are used where robustness matters most, and QAM of increasing order where the channel allows it; later volumes go further (Volume~8 covers the modulation orders of cellular systems). These statements are from general knowledge and have not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:epq-lab}
+
+\lstinputlisting[caption={Exact square-QAM error probability against simulation and the required Eb/N0 (\texttt{ch37\_pe\_psk\_qam.py}).},label={lst:epq-lab}]{code/ch37_pe_psk_qam.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+square QAM, Gray labels, 400000 symbols per row
+M    Eb/N0   Ps exact    Ps sim      z      Pb sim      Ps/k
+4     6.0    4.7709e-03  4.7150e-03  -0.51   2.3637e-03  2.3854e-03
+16    8.0    3.6647e-02  3.6265e-02  -1.29   9.1400e-03  9.1617e-03
+16   10.0    7.0043e-03  7.2325e-03  +1.73   1.8112e-03  1.7511e-03
+64   11.0    9.8736e-02  9.8608e-02  -0.27   1.6869e-02  1.6456e-02
+64   13.0    2.9456e-02  2.9105e-02  -1.31   4.8950e-03  4.9093e-03
+
+Eb/N0 (dB) needed for Pb = 1e-5 (Pb = Ps/k)
+scheme    Eb/N0 dB   gap to BPSK
+BPSK        9.588     0.000
+QPSK        9.588     0.000
+16-QAM     13.435     3.847
+64-QAM     17.787     8.199
+256-QAM    22.503    12.915
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item BPSK and QPSK: $P_b=Q(\sqrt{2\Eb/\No})$; QPSK has $P_s=1-(1-q)^2$.
+    \item Square $M$-QAM: $P_s=1-\bigl(1-2(1-1/\sqrt M)q\bigr)^2$, $q=Q(\sqrt{3\Es/((M-1)\No)})$; $P_b\approx P_s/k$.
+    \item At $P_b=10^{-5}$: BPSK/QPSK $9.59$ dB, $16$-QAM $13.44$, $64$-QAM $17.79$, $256$-QAM $22.50$ dB.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Why do BPSK and QPSK need the same $\Eb/\No$?
+
+\exercise[Warm-up] What is the average energy of the $M$-QAM grid with spacing $2$?
+
+\exercise[Calculation] Find $q$ and $P_b$ of BPSK at $\Eb/\No=6$ dB.
+
+\exercise[Calculation] $16$-QAM at $\Eb/\No=10$ dB: find $q$, the axis error $p$ and $P_s$.
+
+\exercise[Calculation] Compare $64$-QAM and $16$-QAM at $P_b=10^{-5}$.
+
+\exercise[Calculation] Find $\bar N$ for $64$-QAM from $4(1-1/\sqrt M)$.
+
+\exercise[Concept] Why is the axis error $2(1-1/\sqrt M)q$ and not $2q$?
+
+\exercise[Concept] Why does the gap in dB rise towards $6$ dB per two extra bits?
+
+\exercise[Concept] Why is $P_b=P_s/k$ only approximate?
+
+\exercise[Lab] Change the lab to $M=256$ at $\Eb/\No=16$ dB and predict $P_s$ from \cref{eq:epq-qam}.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{37.1:} Same distance per unit bit energy: QPSK is two independent BPSK signals, each with energy $\Eb$ per bit.
+
+\textbf{37.2:} $2(M-1)/3$.
+
+\textbf{37.3:} $\Eb/\No=3.981$, $q=Q(\sqrt{7.962})=Q(2.822)=2.388\times10^{-3}$, $P_b=q$.
+
+\textbf{37.4:} $\Es/\No=40$, argument $\sqrt{120/15}=2.828$, $q=2.339\times10^{-3}$; $p=1.5q=3.508\times10^{-3}$; $P_s=1-(1-p)^2=7.004\times10^{-3}$ (the lab's formula value, $7.0043\times10^{-3}$).
+
+\textbf{37.5:} $17.787-13.435=4.35$ dB.
+
+\textbf{37.6:} $4(1-1/8)=3.5$ (the value $3.500$ listed for the square $64$-point set in \cref{ch:m-ary-qam-and-constellation-design}).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The exact formulas are given in \citet{proakis2007}. The next chapters define the quantities, signal-to-noise ratio and energy per bit, that this chapter has used freely.

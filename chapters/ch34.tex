@@ -1,0 +1,213 @@
+\chapter{Orthogonal Signals}
+\label{ch:orthogonal-signals}
+
+\begin{prerequisites}
+\Cref{ch:signal-space-representation} (signal space, orthogonality), \cref{ch:frequency-shift-keying} (orthogonal FSK, the case $M=2$), \cref{ch:maximum-likelihood-detection} (ML rule), and the Gaussian tail function $Q$ of Volume~2 (Chapter~\ref{ch:gaussian-distributions}).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Describe $M$ orthogonal signals as the corners of a simplex and state the ML detector.
+    \item Derive the exact symbol error probability as an integral, and the union bound.
+    \item Convert the symbol error probability to a bit error probability.
+    \item Explain why a larger $M$ lowers the required $\Eb/\No$, and what it costs.
+\end{enumerate}
+\end{learningobjectives}
+
+Orthogonal signalling is the opposite of QAM. QAM packs many points into two dimensions and pays with a smaller distance; orthogonal signalling gives every signal a dimension of its own and pays with bandwidth. The result is the first place in this volume where more bandwidth buys less power.
+
+\section{The Signal Set and the Detector}
+\label{sec:orth-set}
+
+\paragraph{The problem.} Choose $M=2^k$ signals so that every pair is as far apart as possible for a given energy, with no restriction on dimension. What do they look like, and how does the receiver decide?
+
+\paragraph{Terms.} $M$ signals $s_m(t)$ are \emph{orthogonal} with equal energy $\Es$ if $\langle s_i,s_j\rangle=\Es\delta_{ij}$. The energy per bit is $\Eb=\Es/k$. Examples are $M$ tones spaced by $1/2T$ or more (\cref{ch:frequency-shift-keying}), or $M$ Walsh codes.
+
+\paragraph{Geometry.} In the signal space of \cref{ch:signal-space-representation}, $M$ orthogonal signals need $K=M$ dimensions: $\mathbf s_m=\sqrt{\Es}\,\mathbf e_m$, where $\mathbf e_m$ is the unit vector of axis $m$. The squared distance between any two is $\|\mathbf s_i-\mathbf s_j\|^2=2\Es$, the same for every pair. The points are the corners of a regular simplex.
+
+\paragraph{Detector.} ML in white Gaussian noise (\cref{eq:mld-metric}) with equal energies is to pick the largest correlator output $r_m=\langle r,\phi_m\rangle$: for each message there is one correlator, and no further arithmetic.
+
+\section{Symbol Error Probability}
+\label{sec:orth-ps}
+
+\paragraph{Derivation.} Suppose $m=1$ was sent. Then $r_1=\sqrt{\Es}+n_1$ and $r_m=n_m$ for $m>1$, with independent noise of variance $\No/2$. Normalise by $\sqrt{\No/2}$ so that all variances are $1$. Then $x=r_1/\sqrt{\No/2}$ has mean $a=\sqrt{2\Es/\No}$ and the others have mean $0$.
+\begin{enumerate}
+  \item The decision is correct if every $r_m$ ($m>1$) is below $x$. Given $x$, each does so with probability $1-Q(x)$, independently.
+  \item So $P(\text{correct}\mid x)=[1-Q(x)]^{M-1}$.
+  \item Averaging over $x$:
+  \begin{equation}
+    P_s=1-\int_{-\infty}^{\infty}\frac{1}{\sqrt{2\pi}}e^{-(x-\sqrt{2\Es/\No})^2/2}\,\bigl[1-Q(x)\bigr]^{M-1}\dd x.
+    \label{eq:orth-ps}
+  \end{equation}
+  \item The union bound: an error needs at least one pairwise error, each with probability $Q\bigl(\sqrt{2\Es}/\sqrt{2\No}\bigr)=Q(\sqrt{\Es/\No})$ (distance $\sqrt{2\Es}$, \cref{ch:maximum-likelihood-detection}). Hence
+  \begin{equation}
+    P_s\le(M-1)\,Q\!\left(\sqrt{\Es/\No}\right).
+    \label{eq:orth-ub}
+  \end{equation}
+\end{enumerate}
+For $M=2$, \cref{eq:orth-ps} is the coherent orthogonal FSK result $Q(\sqrt{\Es/\No})$ of \cref{ch:frequency-shift-keying}. The integral has no closed form and is computed numerically.
+
+\paragraph{Numbers.} The lab evaluates \cref{eq:orth-ps} by Simpson's rule ($4000$ intervals on $a\pm9$) and compares it with $200000$ simulated symbols:
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$M$ & $\Es/\No$ & exact & simulated ($z$) & union bound\\
+\midrule
+$4$ & $6$ dB & $5.807\times10^{-2}$ & $5.815\times10^{-2}$ ($+0.14$) & $6.90\times10^{-2}$\\
+$8$ & $6$ dB & $1.0707\times10^{-1}$ & $1.0705\times10^{-1}$ ($-0.03$) & $1.611\times10^{-1}$\\
+$16$ & $6$ dB & $1.699\times10^{-1}$ & $1.693\times10^{-1}$ ($-0.75$) & $3.45\times10^{-1}$\\
+$16$ & $3$ dB & $4.059\times10^{-1}$ & $4.060\times10^{-1}$ ($+0.04$) & $1$ (useless)\\
+\bottomrule
+\end{tabular}
+\end{center}
+The simulations agree with the integral \emph{statistically}. For $M=2$ and $\Es/\No=4$ the integral and $Q(2)$ both give $2.275013\times10^{-2}$. The union bound is loose when $\Es/\No$ is small or $M$ is large, and exceeds $1$ at $3$ dB for $M=16$.
+
+\paragraph{Sanity checks.} (i) $M=2$: agreed with the closed form. (ii) $\Es/\No\to0$: all outputs have the same distribution, so $P_s\to(M-1)/M$ (the integral does this because $Q$ is then the distribution function of the common density): \emph{agreed} in principle; not run in the lab. (iii) $P_s$ grows with $M$ at fixed $\Es/\No$: $0.058,\,0.107,\,0.170$: \emph{agreed}.
+
+\section{Bit Error Probability}
+\label{sec:orth-pb}
+
+\paragraph{Derivation.} Given an error, the received symbol is one of the $M-1$ wrong ones, each with equal probability $P_s/(M-1)$ by symmetry. Number the bits of the symbol $1,\dots,k$.
+\begin{enumerate}
+  \item For any fixed bit position, exactly $M/2$ of the $M-1$ wrong labels differ from the sent label in that bit (half of all $M$ labels differ, and the sent label is not one of them).
+  \item So the probability that a given bit is wrong is
+  \begin{equation}
+    P_b=\frac{M/2}{M-1}\,P_s.
+    \label{eq:orth-pb}
+  \end{equation}
+  \item This holds for \emph{any} bit labelling; no Gray code is needed or possible.
+\end{enumerate}
+For large $M$, $P_b\to\tfrac12P_s$. Simulating $400000$ symbols with $M=8$ at $\Es/\No=4$ dB the lab measures $P_b/P_s=0.5729$ against $(M/2)/(M-1)=4/7=0.5714$: \emph{agreed} (statistical; $0.3\%$ difference).
+
+\begin{keyresult}
+$M$ orthogonal signals: $P_s=1-\int\frac1{\sqrt{2\pi}}e^{-(x-\sqrt{2\Es/\No})^2/2}[1-Q(x)]^{M-1}\dd x\le(M-1)Q(\sqrt{\Es/\No})$, and $P_b=\frac{M/2}{M-1}P_s$.
+\end{keyresult}
+
+\section{More Signals, Less Power}
+\label{sec:orth-trade}
+
+\paragraph{The numbers.} With $\Es=k\Eb$, the lab finds by bisection the $\Eb/\No$ at which $P_b=10^{-5}$:
+\begin{center}\small
+\begin{tabular}{rrrrrrr}
+\toprule
+$M$ & $2$ & $4$ & $8$ & $16$ & $64$ & $1024$\\
+$\Eb/\No$ (dB) & $12.60$ & $9.89$ & $8.41$ & $7.43$ & $6.15$ & $4.75$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The requirement falls with $M$: each doubling gains less ($2.7,1.5,1.0,0.7$ dB for the first four doublings). At $M=4096$ it is $4.30$ dB.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.85\linewidth,height=6cm,xlabel={$k=\log_2M$},ylabel={$\Eb/\No$ for $P_b=10^{-5}$ (dB)},xmin=1,xmax=12,ymin=-3,ymax=14,grid=major,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,blue,mark=*] table[x=k,y=ebn0] {figures/orth_ebn0.dat};
+\addplot[dashed,red!70!black,domain=1:12] {-1.592};
+\addplot[dotted,black,domain=1:12] {1.4186};
+\legend{orthogonal signals (lab),limit $\ln2$ ($-1.59$ dB),union-bound limit $2\ln2$ ($1.42$ dB)}
+\end{axis}
+\end{tikzpicture}
+\caption{Required $\Eb/\No$ for $P_b=10^{-5}$ against $k$. The curve keeps falling but slowly; it is above the limit shown in red at every $k$ plotted.}
+\label{fig:orth-limit}
+\end{figure}
+
+\paragraph{A limit from the union bound.} Using $Q(x)\le\tfrac12e^{-x^2/2}$ in \cref{eq:orth-ub} with $\Es=k\Eb$ and $M=2^k$:
+\[
+P_s\le\tfrac M2\,e^{-k\Eb/2\No}=\tfrac12\exp\!\Bigl[k\bigl(\ln2-\tfrac{\Eb}{2\No}\bigr)\Bigr].
+\]
+If $\Eb/\No>2\ln2$ the bracket is negative and $P_s\to0$ as $k\to\infty$. So, with enough signals, the error probability can be made as small as desired for $\Eb/\No>2\ln2$, i.e.\ above $1.42$ dB. The tighter statement is that the limit is $\ln2$, or $-1.59$ dB; this is quoted without proof here and is the Shannon limit derived in Chapter~42. The lab's table lies above both limits, in line with these statements, but at $k=12$ the value is still $4.30$ dB, so the approach is slow.
+
+\paragraph{The cost.} $M$ orthogonal signals need $M$ dimensions in a symbol time $T_s=kT_b$. The bandwidth is at least $M/2T_s$ (about $2WT$ dimensions, \cref{sec:ssr-noise}). The bit rate per unit bandwidth is therefore at most $2k/M$ bit/s/Hz, which falls from $1$ at $M=4$ to $0.0625$ at $M=256$ (computed from $2k/M$, a bound). Power is bought with bandwidth: this is the trade-off of Chapter~43.
+
+\begin{commonmistake}
+(a) Using the union bound at low $\Es/\No$ or large $M$: it can exceed $1$. (b) Applying Gray coding to orthogonal signals: all wrong symbols are equally likely, so no labelling helps and \cref{eq:orth-pb} holds. (c) Comparing $\Es/\No$ for different $M$ instead of $\Eb/\No$. (d) Believing that the limit $-1.59$ dB is reached at any finite $M$.
+\end{commonmistake}
+
+\begin{chemlens}
+Orthogonal signalling resembles using $M$ separate, non-interfering reaction channels to encode a message: each channel is either ``on'' or ``off'' and the detector looks for the channel that responds most strongly. The selectivity improves as channels are added, because a wrong channel must beat the right one by chance. \emph{Where the analogy fails:} channels in a plant cost capital in proportion to their number, while here the extra ``channels'' are free in hardware terms (a few more correlators) and cost \emph{bandwidth}, a resource with a regulatory limit. Also the response of a wrong channel is random noise with no systematic bias, which a plant channel generally has.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} Orthogonal and nearly orthogonal signal sets appear in low-rate, power-limited links (the case where bandwidth is cheap), for instance spread-spectrum and some deep-space or low-power wireless systems; the statement is from general knowledge and has not been checked against a reference here. Later volumes go further, where the Walsh codes become spreading codes in cellular systems.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:orth-lab}
+
+\lstinputlisting[caption={Exact, simulated and bounded error probability of M-ary orthogonal signals, and the required Eb/N0 (\texttt{ch34\_orthogonal.py}).},label={lst:orth-lab}]{code/ch34_orthogonal.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+M-ary orthogonal, coherent, 200000 symbols per row
+M    Es/N0 dB   Ps exact     Ps simulated   z      union bound
+4      6.0      5.80710e-02  5.81450e-02   +0.14   6.9021e-02
+8      6.0      1.07066e-01  1.07045e-01   -0.03   1.6105e-01
+16     6.0      1.69944e-01  1.69310e-01   -0.75   3.4511e-01
+16     3.0      4.05948e-01  4.05990e-01   +0.04   1.0000e+00
+M = 2 check: exact 2.275013e-02, Q(sqrt(Es/N0)) 2.275013e-02
+
+Eb/N0 (dB) needed for Pb = 1e-5, Pb = Ps (M/2)/(M-1)
+M       k    Eb/N0 dB
+2       1     12.598
+4       2      9.889
+8       3      8.410
+16      4      7.425
+32      5      6.705
+64      6      6.147
+128     7      5.699
+256     8      5.328
+512     9      5.014
+1024    10     4.745
+2048    11     4.510
+4096    12     4.302
+Shannon limit 10 log10(ln 2) = -1.592 dB
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $M$ orthogonal signals sit at the corners of a simplex, all pairs at squared distance $2\Es$; the detector picks the largest correlator.
+    \item $P_s$ is an integral (\cref{eq:orth-ps}) with union bound $(M-1)Q(\sqrt{\Es/\No})$; $P_b=\frac{M/2}{M-1}P_s$.
+    \item The required $\Eb/\No$ for $P_b=10^{-5}$ falls from $12.6$ dB ($M=2$) to $4.3$ dB ($M=4096$), at the price of bandwidth.
+    \item The limit is $-1.59$ dB (quoted without proof); the union bound proves $1.42$ dB.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] How many dimensions do $M$ orthogonal signals need?
+
+\exercise[Warm-up] What is the squared distance between two orthogonal signals of energy $\Es$?
+
+\exercise[Calculation] Evaluate the union bound for $M=8$ at $\Es/\No=6$ dB, and compare with the exact value $0.1071$.
+
+\exercise[Calculation] Find $P_b/P_s$ for $M=16$ and for $M=256$.
+
+\exercise[Calculation] $M=8$ and $\Es/\No=6$ dB. Find $\Eb/\No$ in dB.
+
+\exercise[Calculation] Find $2\ln2$ in dB.
+
+\exercise[Concept] Why is Gray coding useless for orthogonal signals?
+
+\exercise[Concept] Why does each doubling of $M$ gain less?
+
+\exercise[Concept] What resource is spent when $M$ grows?
+
+\exercise[Lab] Change the lab to $M=32$ at $\Es/\No=8$ dB and predict whether the union bound is useful.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{34.3:} $7\,Q(\sqrt{3.981})=7\cdot0.02301=0.1611$, which is $1.50$ times the exact $0.1071$.
+
+\textbf{34.4:} $M=16$: $8/15=0.533$. $M=256$: $128/255=0.502$.
+
+\textbf{34.5:} $\Eb=\Es/3$, so $6-10\log_{10}3=6-4.77=1.23$ dB.
+
+\textbf{34.6:} $10\log_{10}1.3863=1.42$ dB.
+
+\textbf{34.10:} $\Es/\No=6.31$; the union bound is $31\,Q(\sqrt{6.31})=0.186$. The exact value from \cref{eq:orth-ps} is $0.0907$ (evaluated with the lab's integral, not simulated), so the bound is $2.05$ times too large: not tight at this point.
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Orthogonal signalling and its limit are treated in \citet{proakis2007} and \citet{shannon1948}. \citet{cover2006} gives the information-theoretic view.

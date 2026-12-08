@@ -1,0 +1,203 @@
+\chapter{Probability of Error}
+\label{ch:probability-of-error}
+
+\begin{prerequisites}
+\Cref{ch:signal-space-representation} (distance in signal space), \cref{ch:decision-regions-and-decision-boundaries} (decision regions), \cref{ch:maximum-likelihood-detection}, and the Gaussian tail function $Q$ of Volume~2 (Chapter~\ref{ch:gaussian-distributions}).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Compute the pairwise error probability $Q(d/\sqrt{2\No})$ for two points at distance $d$.
+    \item Write and use the union bound and the nearest-neighbour approximation for the symbol error probability of any constellation.
+    \item Say when these are accurate and when not, and read the error exponent from them.
+\end{enumerate}
+\end{learningobjectives}
+
+Part V turns from detection rules to performance. Every error probability in the earlier chapters was found one constellation at a time. This chapter gives the general method, which later chapters use to name and compare the results.
+
+\section{The Q Function and Its Bounds}
+\label{sec:pe-q}
+
+\paragraph{Terms.} $Q(x)=\dfrac1{\sqrt{2\pi}}\int_x^\infty e^{-u^2/2}\dd u$ is the probability that a standard Gaussian exceeds $x$.
+
+\paragraph{The problem.} $Q$ has no closed form. For design one needs a simple expression that is also good.
+
+\paragraph{Derivation of two bounds (for $x>0$).}
+\begin{enumerate}
+  \item \emph{Exponential bound.} Substituting $u=x+v$, $e^{-u^2/2}=e^{-x^2/2}e^{-xv}e^{-v^2/2}\le e^{-x^2/2}e^{-v^2/2}$, so $Q(x)\le e^{-x^2/2}\cdot\frac1{\sqrt{2\pi}}\int_0^\infty e^{-v^2/2}\dd v=\tfrac12e^{-x^2/2}$.
+  \item \emph{Tail form.} Since $u/x\ge1$ for $u\ge x$, $Q(x)\le\frac1{x\sqrt{2\pi}}\int_x^\infty ue^{-u^2/2}\dd u=\dfrac{e^{-x^2/2}}{x\sqrt{2\pi}}$.
+\end{enumerate}
+Both are upper bounds. The lab shows how tight they are:
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+$x$ & $Q(x)$ & $\tfrac12e^{-x^2/2}$ & ratio & $\frac{e^{-x^2/2}}{x\sqrt{2\pi}}$ & ratio\\
+\midrule
+$1$ & $1.587\times10^{-1}$ & $3.033\times10^{-1}$ & $1.91$ & $2.420\times10^{-1}$ & $1.53$\\
+$2$ & $2.275\times10^{-2}$ & $6.767\times10^{-2}$ & $2.97$ & $2.700\times10^{-2}$ & $1.19$\\
+$3$ & $1.350\times10^{-3}$ & $5.555\times10^{-3}$ & $4.12$ & $1.477\times10^{-3}$ & $1.09$\\
+$4$ & $3.167\times10^{-5}$ & $1.677\times10^{-4}$ & $5.30$ & $3.346\times10^{-5}$ & $1.06$\\
+$5$ & $2.867\times10^{-7}$ & $1.863\times10^{-6}$ & $6.50$ & $2.973\times10^{-7}$ & $1.04$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The exponential bound has the right \emph{exponent} but its ratio to $Q$ grows like $x$ (it is $\sqrt{2\pi}\,x/2$ asymptotically, from the tail form); the tail form is within $6\%$ for $x\ge4$. For design, the values worth remembering are $Q(x)=10^{-3},10^{-5},10^{-6}$ at $x=3.09,\,4.265,\,4.753$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.85\linewidth,height=6cm,xlabel={$x$},ylabel={value},ymode=log,xmin=0.5,xmax=6,ymin=1e-9,ymax=1,grid=major,legend pos=south west,legend style={font=\scriptsize}]
+\addplot[thick,blue,unbounded coords=jump] table[x=x,y=q] {figures/qbounds.dat};
+\addplot[thick,red!70!black,dashed] table[x=x,y=chernoff] {figures/qbounds.dat};
+\addplot[thick,green!40!black,dotted] table[x=x,y=tail] {figures/qbounds.dat};
+\legend{$Q(x)$,$\tfrac12e^{-x^2/2}$,tail form}
+\end{axis}
+\end{tikzpicture}
+\caption{$Q(x)$ and its two upper bounds on a logarithmic axis. The curves are parallel to within a slowly growing factor: the exponent $e^{-x^2/2}$ is what matters.}
+\label{fig:pe-q}
+\end{figure}
+
+\section{The Pairwise Error Probability}
+\label{sec:pe-pair}
+
+\paragraph{Derivation.} Suppose $\mathbf s_i$ was sent and the receiver compares it only with $\mathbf s_j$ at distance $d=\|\mathbf s_i-\mathbf s_j\|$.
+\begin{enumerate}
+  \item The boundary is the perpendicular bisector (\cref{sec:drb-def}). The error occurs if the noise component along $\mathbf s_j-\mathbf s_i$ exceeds $d/2$.
+  \item That component is Gaussian with variance $\No/2$ (\cref{sec:ssr-noise}).
+  \item Hence
+  \begin{equation}
+    P(i\to j)=Q\!\left(\frac{d/2}{\sqrt{\No/2}}\right)=Q\!\left(\frac{d}{\sqrt{2\No}}\right).
+    \label{eq:pe-pair}
+  \end{equation}
+\end{enumerate}
+Only the distance matters: neither the dimension nor the direction.
+
+\section{Union Bound and Nearest-Neighbour Approximation}
+\label{sec:pe-union}
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item An error after sending $\mathbf s_i$ means that the observation falls in at least one region $D_j$, $j\ne i$. Because $\Prob(A\cup B)\le\Prob(A)+\Prob(B)$, the error probability is at most the sum of the pairwise probabilities, where each pairwise event ``$\mathbf r$ is closer to $\mathbf s_j$ than to $\mathbf s_i$'' contains the event ``$\mathbf r\in D_j$''.
+  \item Average over equally likely messages:
+  \begin{equation}
+    P_s\le\frac1M\sum_i\sum_{j\ne i}Q\!\left(\frac{d_{ij}}{\sqrt{2\No}}\right).
+    \label{eq:pe-union}
+  \end{equation}
+  \item The terms fall off like $e^{-d_{ij}^2/4\No}$, so at high SNR those with the smallest distance $d_{\min}$ dominate. If an average point has $\bar N$ nearest neighbours at distance $d_{\min}$,
+  \begin{equation}
+    P_s\approx\bar N\,Q\!\left(\frac{d_{\min}}{\sqrt{2\No}}\right).
+    \label{eq:pe-nn}
+  \end{equation}
+\end{enumerate}
+\Cref{eq:pe-union} is a true upper bound. \Cref{eq:pe-nn} is only an approximation: it leaves out the farther pairs and can therefore fall below the true value.
+
+\paragraph{Numbers.} The lab compares both with $300000$ simulated symbols. $\Es=1$ for 8-PSK and $\Es=10$ for 16-QAM (levels $\pm1,\pm3$, $d_{\min}=2$):
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+set & $\Es/\No$ & simulated & union & ratio & nearest & ratio\\
+\midrule
+8-PSK & $8$ dB & $0.1729$ & $0.1872$ & $1.08$ & $0.1740$ & $1.01$\\
+8-PSK & $12$ dB & $0.03094$ & $0.03127$ & $1.01$ & $0.03120$ & $1.01$\\
+8-PSK & $16$ dB & $7.27\times10^{-4}$ & $6.38\times10^{-4}$ & $0.88$ & $6.38\times10^{-4}$ & $0.88$\\
+16-QAM & $10$ dB & $0.2229$ & $0.2942$ & $1.32$ & $0.2360$ & $1.06$\\
+16-QAM & $14$ dB & $0.03760$ & $0.03923$ & $1.04$ & $0.03750$ & $1.00$\\
+16-QAM & $18$ dB & $5.53\times10^{-4}$ & $5.73\times10^{-4}$ & $1.04$ & $5.73\times10^{-4}$ & $1.04$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The union bound is loose at low SNR ($1.32$ for 16-QAM at $10$ dB) and tight at high SNR. At $\Es/\No=12$ dB for 8-PSK, the nearest-neighbour term is $2Q(2.155)=2\cdot0.01560=0.0312$ (two neighbours, $d_{\min}=2\sin22.5^\circ=0.7654$). The row 8-PSK at $16$ dB has the simulation \emph{above} the bound, by $12\%$: that run has $218$ errors against $191.5$ expected from the bound, $+1.9\sigma$, which is consistent with sampling noise (statistical; a bound is true for the exact probability, not for each simulation).
+
+\paragraph{Sanity checks.} (i) The nearest-neighbour term approaches the union bound as $\No\to0$ ($6.38\times10^{-4}$ for both at $16$ dB): \emph{agreed}. (ii) For two points the union bound is exact: $M=2$ gives $Q(d/\sqrt{2\No})$: \emph{agreed}. (iii) For 16-QAM, $\bar N=3$ and $Q(2.241)=0.01250$, so \cref{eq:pe-nn} gives $0.0375$ at $14$ dB, against $0.0376$ simulated: \emph{agreed}.
+
+\paragraph{Reading the exponent.} At high SNR $P_s\approx\bar N\,e^{-d_{\min}^2/4\No}$ up to a slowly varying factor. Doubling $d_{\min}^2$ is worth $3$ dB. The decrease from $P_s=10^{-3}$ to $10^{-5}$ for a given $\bar N$ needs about $2.8$ dB more $d_{\min}^2/\No$ ($x^2$ from $9.55$ to $18.19$).
+
+\begin{keyresult}
+Pairwise: $Q(d/\sqrt{2\No})$. Union bound: $P_s\le\frac1M\sum_i\sum_{j\ne i}Q(d_{ij}/\sqrt{2\No})$. At high SNR: $P_s\approx\bar N\,Q(d_{\min}/\sqrt{2\No})$. Distance sets the exponent, the neighbour count sets the prefactor.
+\end{keyresult}
+
+\begin{commonmistake}
+(a) Using $d$ instead of $d/\sqrt{2\No}$ in the argument. (b) Using \cref{eq:pe-nn} at low SNR (where it is neither bound nor accurate). (c) Forgetting $\bar N$: a hexagonal lattice has $6$ neighbours and a square one $4$ (inner points). (d) Treating the union bound as an approximation that can be violated by a single simulation: it is a bound on the true probability.
+\end{commonmistake}
+
+\begin{chemlens}
+The union bound is like estimating the chance that a plant is shut down by a list of independent hazards by adding the hazard probabilities: it overestimates when hazards overlap, and is near exact when they are rare and distinct, as at high SNR. \emph{Where the analogy fails:} the hazards in a plant are independent events with separate causes, whereas the events ``closer to $\mathbf s_j$'' are all caused by the \emph{same} noise vector, so they overlap strongly, exactly in the neighbouring directions; the union bound is then loose at low SNR for a reason that has nothing to do with rare events.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} Union-bound and nearest-neighbour calculations are the standard first estimate for any new constellation or code; later volumes go further, with bounds for coded systems. This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:pe-lab}
+
+\lstinputlisting[caption={Bounds on Q and union bound against simulation for 8-PSK and 16-QAM (\texttt{ch35\_pe.py}).},label={lst:pe-lab}]{code/ch35_pe.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+Q(x) against exp(-x^2/2)/2 (Chernoff) and exp(-x^2/2)/(x sqrt(2 pi)) (tail)
+x      Q(x)        Chernoff    ratio    tail form   ratio
+1.0    1.5866e-01  3.0327e-01  1.911    2.4197e-01  1.525
+2.0    2.2750e-02  6.7668e-02  2.974    2.6995e-02  1.187
+3.0    1.3499e-03  5.5545e-03  4.115    1.4773e-03  1.094
+4.0    3.1671e-05  1.6773e-04  5.296    3.3458e-05  1.056
+5.0    2.8665e-07  1.8633e-06  6.500    2.9734e-07  1.037
+
+symbol error rate, 300000 symbols per row
+set     Es/N0   simulated    union bound  ratio   nearest-nb  ratio
+8-PSK    8.0    1.7290e-01   1.8724e-01   1.083   1.7401e-01   1.006
+8-PSK   12.0    3.0937e-02   3.1267e-02   1.011   3.1198e-02   1.008
+8-PSK   16.0    7.2667e-04   6.3848e-04   0.879   6.3848e-04   0.879
+16-QAM  10.0    2.2290e-01   2.9421e-01   1.320   2.3595e-01   1.059
+16-QAM  14.0    3.7597e-02   3.9227e-02   1.043   3.7502e-02   0.997
+16-QAM  18.0    5.5333e-04   5.7329e-04   1.036   5.7272e-04   1.035
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Two points at distance $d$: $Q(d/\sqrt{2\No})$.
+    \item Union bound: sum over pairs; nearest-neighbour term $\bar NQ(d_{\min}/\sqrt{2\No})$ at high SNR.
+    \item $Q(x)\le\tfrac12e^{-x^2/2}$ and $Q(x)\le e^{-x^2/2}/(x\sqrt{2\pi})$; the exponent is $d_{\min}^2/4\No$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Write the pairwise error probability for two points at distance $d$.
+
+\exercise[Warm-up] Is the union bound an upper or a lower bound?
+
+\exercise[Calculation] Evaluate $\tfrac12e^{-9/2}$ and compare with $Q(3)=1.350\times10^{-3}$.
+
+\exercise[Calculation] Nearest-neighbour estimate for 8-PSK at $\Es/\No=12$ dB.
+
+\exercise[Calculation] Nearest-neighbour estimate for 16-QAM at $\Es/\No=14$ dB.
+
+\exercise[Calculation] What argument $x$ gives $3Q(x)=10^{-5}$?
+
+\exercise[Calculation] By how many dB must $d_{\min}^2/\No$ increase to go from $Q(x)=10^{-3}$ to $10^{-5}$?
+
+\exercise[Concept] Why do far-away points matter little at high SNR?
+
+\exercise[Concept] Why is the nearest-neighbour term not a bound?
+
+\exercise[Lab] Add a 32-cross constellation to the lab and predict whether its union bound at $14$ dB is tight.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{35.3:} $\tfrac12e^{-4.5}=5.555\times10^{-3}$, which is $4.1$ times $Q(3)$.
+
+\textbf{35.4:} $\No=10^{-1.2}$, $d_{\min}=0.7654$: $d/\sqrt{2\No}=2.1545$, $Q=0.01560$, two neighbours: $0.0312$.
+
+\textbf{35.5:} $\No=10/10^{1.4}=0.3981$; $2/\sqrt{0.7962}=2.2414$; $Q=0.01250$; $3Q=0.0375$.
+
+\textbf{35.6:} $Q(x)=3.333\times10^{-6}$ gives $x=4.504$.
+
+\textbf{35.7:} $x=3.090\to4.265$; $x^2$ rises from $9.55$ to $18.19$, a factor $1.905$, i.e.\ $2.80$ dB.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Bounds on the error probability of signal sets are in \citet{proakis2007} and \citet{haykin2001}. The next chapter separates the symbol errors counted here from the bit errors that matter to the user.

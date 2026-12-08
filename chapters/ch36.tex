@@ -1,0 +1,183 @@
+\chapter{Bit Error Rate and Symbol Error Rate}
+\label{ch:bit-error-rate-and-symbol-error-rate}
+
+\begin{prerequisites}
+\Cref{ch:probability-of-error} (symbol error probability), \cref{ch:phase-shift-keying} and \cref{ch:quadrature-amplitude-modulation} (Gray labelling, introduced there), \cref{ch:orthogonal-signals} (orthogonal signals and $P_b=\frac{M/2}{M-1}P_s$).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define the symbol error rate (SER) and the bit error rate (BER) and bound one by the other.
+    \item Explain why a Gray labelling gives $P_b\approx P_s/k$ and compute the ratio for any labelling.
+    \item Choose between the two measures when comparing systems.
+\end{enumerate}
+\end{learningobjectives}
+
+The earlier chapters computed the probability that a \emph{symbol} is wrong. A user of the link cares about \emph{bits}. The two differ by a factor that depends on how bits are assigned to constellation points.
+
+\section{Definitions and Bounds}
+\label{sec:ber-def}
+
+\paragraph{Terms.} A symbol carries $k=\log_2M$ bits. The \emph{symbol error rate} $P_s$ is the probability that the decided symbol differs from the sent one. The \emph{bit error rate} $P_b$ is the probability that a given bit is wrong, averaged over bit positions. A \emph{labelling} assigns a $k$-bit word to each point.
+
+\paragraph{Derivation of the bounds.}
+\begin{enumerate}
+  \item A symbol error changes at least one bit and at most $k$ bits. Let $H$ be the number of wrong bits given a symbol error, $1\le H\le k$.
+  \item The average number of wrong bits per symbol is $\mathbb E[H\mid\text{error}]\,P_s$, and $P_b$ is that divided by $k$.
+  \item Hence
+  \begin{equation}
+    \frac{P_s}k\le P_b\le P_s.
+    \label{eq:ber-bounds}
+  \end{equation}
+\end{enumerate}
+The lower bound is reached if every symbol error flips exactly one bit; the upper bound if every error flips every bit.
+
+\begin{keyresult}
+$P_s/k\le P_b\le P_s$. The ratio $P_b/P_s=\mathbb E[H\mid\text{error}]/k$ depends on the labelling and on the SNR.
+\end{keyresult}
+
+\section{Labellings}
+\label{sec:ber-label}
+
+\paragraph{The nearest-neighbour value.} At high SNR almost all symbol errors go to a nearest neighbour (\cref{eq:pe-nn}). Then $\mathbb E[H\mid\text{error}]$ is the mean Hamming distance (number of differing bits) between a point and its nearest neighbours, and
+\begin{equation}
+  \frac{P_b}{P_s}\to\frac{\bar h}{k},\qquad\bar h=\text{mean Hamming distance over nearest-neighbour pairs}.
+  \label{eq:ber-ratio}
+\end{equation}
+A \emph{Gray labelling} makes $\bar h=1$: neighbours differ in exactly one bit, so $P_b\to P_s/k$, the lower bound. A \emph{natural} labelling (binary counting) does not.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.85]
+\begin{scope}
+  \foreach \a/\l in {0/000,45/001,90/011,135/010,180/110,225/111,270/101,315/100}{
+    \fill[blue!70!black] (\a:1.6) circle (2pt);
+    \node[font=\scriptsize\ttfamily] at (\a:2.25) {\l};
+  }
+  \draw[gray] (0,0) circle (1.6);
+  \node[font=\small] at (0,-3.1) {Gray};
+\end{scope}
+\begin{scope}[xshift=7cm]
+  \foreach \a/\l in {0/000,45/001,90/010,135/011,180/100,225/101,270/110,315/111}{
+    \fill[red!70!black] (\a:1.6) circle (2pt);
+    \node[font=\scriptsize\ttfamily] at (\a:2.25) {\l};
+  }
+  \draw[gray] (0,0) circle (1.6);
+  \node[font=\small] at (0,-3.1) {natural binary};
+\end{scope}
+\end{tikzpicture}
+\caption{Two labellings of 8-PSK. In the Gray labelling every neighbouring pair differs in one bit. In the natural labelling the pairs $001$--$010$ and $101$--$110$ differ in two bits, and the pairs $011$--$100$ and $111$--$000$ (across the wrap-around) in three, so the mean over the eight pairs is $14/8=1.75$ bits.}
+\label{fig:ber-labels}
+\end{figure}
+
+\paragraph{Check of the figure's count.} Going around the natural labelling the eight neighbour pairs have Hamming distances $1,2,1,3,1,2,1,3$ (for the pairs $000$--$001$, $001$--$010$, $010$--$011$, $011$--$100$, $100$--$101$, $101$--$110$, $110$--$111$, $111$--$000$). Their sum is $14$ and $\bar h=1.75$, so $P_b/P_s\to1.75/3=0.583$. For the Gray labelling $\bar h=1$ and the ratio tends to $1/3$.
+
+\paragraph{Square QAM.} With a separate Gray code on each axis ($k/2$ bits each), neighbours along an axis differ in one bit: $\bar h=1$, ratio $\to1/k$. A natural labelling per axis (bits $00,01,10,11$ for levels in order) has distances $1,2,1$ between neighbouring levels: $\bar h=4/3$ and ratio $\to1/3$ for $k=4$.
+
+\paragraph{Orthogonal signals.} All wrong symbols are equally likely, so no labelling helps and $P_b/P_s=\frac{M/2}{M-1}$ (\cref{eq:orth-pb}).
+
+\paragraph{Numbers.} The lab simulates $400000$ symbols per row and counts both symbol and bit errors:
+\begin{center}\small
+\begin{tabular}{llcccc}
+\toprule
+set & labelling & $\Es/\No$ & $P_s$ & $P_b/P_s$ & $\bar h/k$\\
+\midrule
+8-PSK & Gray & $8.2$ dB & $0.1613$ & $0.335$ & $0.333$\\
+8-PSK & natural & $8.2$ dB & $0.1625$ & $0.583$ & $0.583$\\
+8-PSK & Gray & $11.5$ dB & $0.0408$ & $0.333$ & $0.333$\\
+8-PSK & natural & $11.5$ dB & $0.0410$ & $0.584$ & $0.583$\\
+16-QAM & Gray & $13$ dB & $0.0666$ & $0.254$ & $0.250$\\
+16-QAM & natural & $13$ dB & $0.0671$ & $0.339$ & $0.333$\\
+16-QAM & Gray & $17$ dB & $0.00231$ & $0.250$ & $0.250$\\
+16-QAM & natural & $17$ dB & $0.00237$ & $0.332$ & $0.333$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $8$ orthogonal signals at $\Es/\No=4$ dB the measured ratio is $0.5729$ against $4/7=0.5714$. The agreement is \emph{statistical}. Even at $P_s=0.16$ the 8-PSK ratios are within $1\%$ of the nearest-neighbour value; for 16-QAM at $13$ dB the ratios are $1.6\%$ (Gray) and $1.8\%$ (natural) above it, because errors to a second neighbour cost more bits; at $17$ dB the ratios agree with $\bar h/k$ to three digits. The simulation does not test whether the small differences at $13$ dB are exactly of that origin.
+
+\paragraph{Sanity checks.} (i) All measured ratios lie within the bounds $1/k\le P_b/P_s\le1$: \emph{agreed}. (ii) Gray labelling gives the lowest ratio in every pair: \emph{agreed}. (iii) The Gray 8-PSK ratio equals $1/3$ already at $\Es/\No=8.2$ dB: \emph{agreed}.
+
+\paragraph{Which measure to quote.} Comparing different $M$ at the same $\Eb/\No$ requires $P_b$, since $P_s$ counts different numbers of bits. In a coded system the decoder sees bit decisions or soft values, so $P_b$ is the natural measure. $P_s$ is the natural measure for the \emph{analysis} of a constellation because it is what the geometry produces.
+
+\begin{commonmistake}
+(a) Quoting $P_s$ in place of $P_b$ when comparing different $M$. (b) Using $P_b=P_s/k$ for a non-Gray labelling. (c) Using $P_b=P_s/k$ at low SNR for a constellation where errors go beyond the nearest neighbour. (d) Applying Gray coding to orthogonal signals.
+\end{commonmistake}
+
+\begin{chemlens}
+The difference between $P_s$ and $P_b$ is like the difference between the fraction of \emph{batches} that fail inspection and the fraction of \emph{units} found defective: a batch failure may contain one bad unit or many. A Gray labelling is a batching rule which makes the most likely failure contain exactly one bad unit. \emph{Where the analogy fails:} in a plant the units in a batch are usually independent, so the number of defective units follows from the batch size, while here the bits of a symbol are tied by the labelling, and the number of wrong bits depends on \emph{which} wrong symbol is picked, a choice that is set by the geometry of the constellation.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where used.} Gray labelling is the standard for PSK and QAM in practical systems; later volumes go further and treat bit-interleaved coded modulation, where the labelling interacts with the code. This statement is from general knowledge and has not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:ber-lab}
+
+\lstinputlisting[caption={Bit and symbol error rates for Gray and natural labellings (\texttt{ch36\_berser.py}).},label={lst:ber-lab}]{code/ch36_berser.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+Pb/Ps, 400000 symbols per row; nn = nearest-neighbour value
+set      mapping   Es/N0   Ps          Pb          Pb/Ps   nn value   1/k
+8-PSK    Gray       8.2   1.6132e-01  5.3983e-02  0.335   0.333      0.333
+8-PSK    natural    8.2   1.6245e-01  9.4650e-02  0.583   0.583      0.333
+8-PSK    Gray      11.5   4.0758e-02  1.3587e-02  0.333   0.333      0.333
+8-PSK    natural   11.5   4.0980e-02  2.3937e-02  0.584   0.583      0.333
+16-QAM   Gray      13.0   6.6642e-02  1.6949e-02  0.254   0.250      0.250
+16-QAM   natural   13.0   6.7098e-02  2.2732e-02  0.339   0.333      0.250
+16-QAM   Gray      17.0   2.3050e-03  5.7625e-04  0.250   0.250      0.250
+16-QAM   natural   17.0   2.3725e-03  7.8812e-04  0.332   0.333      0.250
+
+8 orthogonal signals, Es/N0 = 4 dB: Ps 2.2340e-01, Pb/Ps 0.5729, theory (M/2)/(M-1) = 0.5714
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $P_s/k\le P_b\le P_s$.
+    \item At high SNR $P_b/P_s=\bar h/k$, with $\bar h$ the mean Hamming distance between nearest neighbours; Gray labelling gives $1/k$.
+    \item Orthogonal signals: $P_b=\frac{M/2}{M-1}P_s$ for any labelling.
+    \item Compare systems with different $M$ by $P_b$ at equal $\Eb/\No$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] State the bounds relating $P_b$ and $P_s$.
+
+\exercise[Warm-up] What does a Gray labelling ensure?
+
+\exercise[Calculation] $k=4$ and $P_s=10^{-3}$: give the limits for $P_b$.
+
+\exercise[Calculation] Find $P_b/P_s$ at high SNR for 8-PSK with natural labelling.
+
+\exercise[Calculation] Gray 16-QAM has $P_s=2.305\times10^{-3}$; estimate $P_b$.
+
+\exercise[Calculation] $M=64$ orthogonal signals: find $P_b/P_s$.
+
+\exercise[Concept] Why can the ratio exceed $\bar h/k$ at low SNR?
+
+\exercise[Concept] Why is Gray coding impossible for orthogonal signals?
+
+\exercise[Concept] Why must $P_b$ be used to compare $M=4$ and $M=64$?
+
+\exercise[Lab] Change the lab to a natural labelling of 4-PSK ($k=2$) and predict the ratio.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{36.3:} $2.5\times10^{-4}\le P_b\le10^{-3}$.
+
+\textbf{36.4:} $\bar h=14/8=1.75$, so $1.75/3=0.583$ (the lab measures $0.583$ and $0.584$).
+
+\textbf{36.5:} $P_b\approx P_s/4=5.76\times10^{-4}$ (the lab measures $5.7625\times10^{-4}$).
+
+\textbf{36.6:} $32/63=0.508$.
+
+\textbf{36.10:} For 4-PSK the natural labelling $00,01,10,11$ around the circle has neighbour distances $1,2,1,2$, so $\bar h=1.5$ and the ratio is $0.75$; with Gray ($00,01,11,10$) the ratio is $0.5$. (Not run.)
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Gray labelling and the relation between bit and symbol errors are treated in \citet{proakis2007} and \citet{haykin2001}. The next chapter collects the exact results for BPSK, QPSK and QAM.
