@@ -29,12 +29,12 @@ Writing batches: 1 = Ch 1-6, 2 = Ch 7-12, 3 = Ch 13-18, 4 = Ch 19-24, 5 = Ch 25-
 | 16 | Introduction to Passband Communication | Draft |
 | 17 | Carrier Modulation and Demodulation | Draft |
 | 18 | Amplitude Shift Keying | Draft |
-| 19 | Frequency Shift Keying | Planned |
-| 20 | Phase Shift Keying | Planned |
-| 21 | Binary Phase Shift Keying | Planned |
-| 22 | Quadrature Phase Shift Keying | Planned |
-| 23 | M-ary PSK | Planned |
-| 24 | Quadrature Amplitude Modulation | Planned |
+| 19 | Frequency Shift Keying | Draft |
+| 20 | Phase Shift Keying | Draft |
+| 21 | Binary Phase Shift Keying | Draft |
+| 22 | Quadrature Phase Shift Keying | Draft |
+| 23 | M-ary PSK | Draft |
+| 24 | Quadrature Amplitude Modulation | Draft |
 | 25 | M-ary QAM and Constellation Design | Planned |
 | 26 | Differential PSK | Planned |
 | 27 | Continuous Phase Modulation | Planned |

@@ -1,0 +1,249 @@
+\chapter{Quadrature Phase Shift Keying}
+\label{ch:quadrature-phase-shift-keying}
+
+\begin{prerequisites}
+\Cref{ch:binary-phase-shift-keying} (BPSK and $\Pe=Q(\sqrt{2\Eb/\No})$), \Cref{ch:phase-shift-keying} (the I/Q modulator, Gray labelling, the envelope), \Cref{ch:carrier-modulation-and-demodulation} (independent I and Q noise, phase error), and \Cref{ch:raised-cosine-and-root-raised-cosine-filtering} (RRC pulses).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Explain QPSK as two BPSK signals on carriers in quadrature, and derive its bit and symbol error rates.
+    \item State why QPSK needs the same $\Eb/\No$ as BPSK but half the bandwidth for the same bit rate.
+    \item Derive the effect of an I/Q phase imbalance on the BER.
+    \item Compare the envelope of QPSK and offset QPSK after RRC filtering.
+\end{enumerate}
+\end{learningobjectives}
+
+BPSK uses one carrier, $\cos$. The carrier $\sin$ is orthogonal to it and costs no extra bandwidth. QPSK puts a second BPSK signal on it. This doubles the bit rate at the same bandwidth, and, as we show, with no loss in $\Eb/\No$.
+
+\section{Two BPSK Signals in Quadrature}
+\label{sec:qpsk-two}
+
+\paragraph{The problem.} Send two bits per symbol on a carrier. What are the error rates, and what do they cost in $\Eb/\No$?
+
+\paragraph{Terms.} \emph{Quadrature phase-shift keying} (QPSK, $4$-PSK) sends $c=a+jb$ with $a,b\in\{\pm\sqrt{\Eb}\}$: the $I$ rail carries one bit and the $Q$ rail another. The four points are at the corners of a square, at radius $\sqrt{\Es}$ with $\Es=a^2+b^2=2\Eb$. This is $M=4$ in \cref{eq:psk-points}, rotated by $45^\circ$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item \emph{Independence.} The two correlators use $2\cos$ and $-2\sin$ over $T$. The signal parts are $a$ and $b$ (\cref{sec:psk-modem}). The noise parts are independent Gaussians of variance $\No/2$ each, because $\cos$ and $\sin$ are orthogonal (\cref{sec:pbi-noise}).
+  \item \emph{Bit error.} Each rail is a BPSK decision on its own: $p=Q(\sqrt{\Eb}/\sqrt{\No/2})$,
+  \begin{equation}
+    \mathrm{BER}=p=Q\!\left(\sqrt{\frac{2\Eb}{\No}}\right)=Q\!\left(\sqrt{\frac{\Es}{\No}}\right).
+    \label{eq:qpsk-ber}
+  \end{equation}
+  \item \emph{Symbol error.} The symbol is right only if both rails are right. The rails are independent, so $\mathrm{SER}=1-(1-p)^2$:
+  \begin{equation}
+    \mathrm{SER}=2p-p^2.
+    \label{eq:qpsk-ser}
+  \end{equation}
+\end{enumerate}
+\emph{Gray labelling.} Let the first bit set the sign of $I$ and the second the sign of $Q$. The nearest neighbours of a point differ in one sign, so in one bit; this is the Gray labelling of \cref{sec:psk-gray}, and a single rail error is a single bit error.
+
+\paragraph{Interpretation.} The BER of QPSK equals that of BPSK at the same $\Eb/\No$: the energy per \emph{bit} is what counts, and the rails do not disturb each other. So at the same bit rate $\Rb$ QPSK has half the symbol rate, hence about half the bandwidth: with the lab's RRC figure of $0.857$ bit/s/Hz per rail (\cref{sec:bpsk-bw}), QPSK reaches $2\times0.857=1.714$ bit/s/Hz at the 99\% bandwidth, with no extra $\Eb/\No$.
+
+\paragraph{Numbers.} The lab sends $400000$ QPSK symbols ($800000$ bits) per row:
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$\Eb/\No$ & BER measured & \cref{eq:qpsk-ber} & SER measured & \cref{eq:qpsk-ser}\\
+\midrule
+$2$ dB & $3.756\times10^{-2}$ & $3.751\times10^{-2}$ & $7.364\times10^{-2}$ & $7.361\times10^{-2}$\\
+$4$ dB & $1.273\times10^{-2}$ & $1.250\times10^{-2}$ & $2.530\times10^{-2}$ & $2.485\times10^{-2}$\\
+$6$ dB & $2.425\times10^{-3}$ & $2.388\times10^{-3}$ & $4.845\times10^{-3}$ & $4.771\times10^{-3}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The BER rows are within $0.3$, $1.8$ and $0.7$ standard deviations of \cref{eq:qpsk-ber}: \emph{statistical agreement}, with the $4$ dB row the largest deviation. The measured SER is above \cref{eq:qpsk-ser} in all three rows, by $0.04\%$, $1.8\%$ and $1.6\%$; the sign is the same in the three rows, and the largest deviation is $1.9$ standard deviations (the $4$ dB row).
+
+\paragraph{Sanity checks.} (i) $\mathrm{SER}\approx2\,\mathrm{BER}$ when $p$ is small (here $2p-p^2$ against $2p$ at $10$ dB: $7.744\times10^{-6}$ against $7.744\times10^{-6}$ to the digits shown): \emph{agreed}. (ii) For $p=\tfrac12$ (pure noise) the formula gives $\tfrac34$: three of four symbols are wrong when guessing, \emph{agreed}. (iii) Neighbouring QPSK points are at $d^2=2\Es$, the same as two orthogonal FSK signals of energy $\Es$, so the rule $Q(d/\sqrt{2\No})$ gives $Q(\sqrt{\Es/\No})$ for both (compare \cref{eq:fsk-mser} with $M=2$): \emph{agreed}.
+
+\begin{keyresult}
+QPSK is two independent BPSK signals: $\mathrm{BER}=Q(\sqrt{2\Eb/\No})$ (the same as BPSK), $\mathrm{SER}=2p-p^2$ with $p=Q(\sqrt{2\Eb/\No})$, $\Es=2\Eb$. For the same bit rate it needs half the bandwidth of BPSK.
+\end{keyresult}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=7cm,xlabel={$\Eb/\No$ (dB)},ylabel={error rate},xmin=0,xmax=12,ymin=1e-6,ymax=1,ymode=log,grid=major,legend pos=south west,legend style={font=\scriptsize}]
+\addplot[thick,blue] table[x=db,y=ber] {figures/qpsk_ser.dat};
+\addplot[thick,red!70!black] table[x=db,y=ser] {figures/qpsk_ser.dat};
+\addplot+[only marks,mark=*,mark size=1.9pt,blue] coordinates {(2,3.756e-2)(4,1.273e-2)(6,2.425e-3)};
+\addplot+[only marks,mark=square*,mark size=1.9pt,red!70!black] coordinates {(2,7.364e-2)(4,2.530e-2)(6,4.845e-3)};
+\legend{BER (= BPSK),SER $2p-p^2$,lab BER,lab SER}
+\end{axis}
+\end{tikzpicture}
+\caption{QPSK bit and symbol error rates against $\Eb/\No$. Curves: \cref{eq:qpsk-ber,eq:qpsk-ser}; points: lab measurements with $400000$ symbols.}
+\label{fig:qpsk-ber}
+\end{figure}
+
+\section{I/Q Phase Imbalance}
+\label{sec:qpsk-imbalance}
+
+\paragraph{The problem.} A real I/Q demodulator never has its two reference carriers exactly $90^\circ$ apart, or its axes aligned with the transmitter's. A rotation of the receiver axes by $\varphi$ mixes the two rails. What is the cost?
+
+\paragraph{Derivation.} Take $\Eb=1$, noise standard deviation $\sigma=\sqrt{\No/2}$ per rail.
+\begin{enumerate}
+  \item Rotating the axes by $\varphi$ gives the decision variables $I'=a\cos\varphi+b\sin\varphi+n_1$ and $Q'=b\cos\varphi-a\sin\varphi+n_2$.
+  \item Take $a=+1$. The I decision is wrong if $n_1<-(\cos\varphi+b\sin\varphi)$. With $b=\pm1$ equally likely, the error probability is $Q\bigl((\cos\varphi+\sin\varphi)/\sigma\bigr)$ or $Q\bigl((\cos\varphi-\sin\varphi)/\sigma\bigr)$.
+  \item Average over $b$; the Q rail gives the same result by symmetry:
+  \begin{equation}
+    \mathrm{BER}=\tfrac12\left[Q\!\left(\frac{\cos\varphi+\sin\varphi}{\sigma}\right)+Q\!\left(\frac{\cos\varphi-\sin\varphi}{\sigma}\right)\right].
+    \label{eq:qpsk-phase}
+  \end{equation}
+\end{enumerate}
+
+\paragraph{Numbers.} At $\Eb/\No=8$ dB, $400000$ symbols per row:
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$\varphi$ & BER measured & \cref{eq:qpsk-phase} & (meas.\ $-$ th.)/std\\
+\midrule
+$0^\circ$ & $1.963\times10^{-4}$ & $1.909\times10^{-4}$ & $0.35$\\
+$5^\circ$ & $3.288\times10^{-4}$ & $3.400\times10^{-4}$ & $-0.55$\\
+$10^\circ$ & $9.825\times10^{-4}$ & $9.991\times10^{-4}$ & $-0.47$\\
+$15^\circ$ & $3.026\times10^{-3}$ & $3.006\times10^{-3}$ & $0.34$\\
+$20^\circ$ & $8.484\times10^{-3}$ & $8.437\times10^{-3}$ & $0.46$\\
+\bottomrule
+\end{tabular}
+\end{center}
+All five rows agree \emph{statistically}. The imbalance raises the BER by a factor of $5.2$ at $10^\circ$ and $44$ at $20^\circ$. Solving \cref{eq:qpsk-phase} for $\mathrm{BER}=10^{-4}$ with $\varphi=10^\circ$ gives $\Eb/\No=9.79$ dB against $8.40$ dB without the error: a loss of $1.39$ dB.
+
+\paragraph{Sanity checks.} (i) $\varphi=0$ gives $Q(1/\sigma)=Q(\sqrt{2\Eb/\No})$: \emph{agreed}. (ii) At $\varphi=45^\circ$ the second term is $Q(0)=\tfrac12$: the BER is $\approx\tfrac14$, a point on the decision boundary; this is the value $0.25$ of \cref{eq:qpsk-phase}. (iii) One margin grows by $\sin\varphi$ and the other shrinks by $\sin\varphi$ (both also scaled by $\cos\varphi$); because $Q$ is convex, the loss on the smaller margin outweighs the gain on the larger, so the mixture is worse than no error.
+
+\begin{keyresult}
+An I/Q axis rotation $\varphi$ gives $\mathrm{BER}=\tfrac12[Q((\cos\varphi+\sin\varphi)/\sigma)+Q((\cos\varphi-\sin\varphi)/\sigma)]$. At $8$ dB, $10^\circ$ raises the BER $5.2$ times.
+\end{keyresult}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth,height=6.2cm,xlabel={axis rotation $\varphi$ (degrees)},ylabel={BER at $\Eb/\No=8$ dB},xmin=0,xmax=30,ymin=1e-4,ymax=1e-1,ymode=log,grid=major,legend pos=north west,legend style={font=\scriptsize}]
+\addplot[thick,blue] table[x=deg,y=ber] {figures/qpsk_phase.dat};
+\addplot+[only marks,mark=*,mark size=2pt,red!70!black] coordinates {(0,1.963e-4)(5,3.288e-4)(10,9.825e-4)(15,3.026e-3)(20,8.484e-3)};
+\legend{\cref{eq:qpsk-phase},lab}
+\end{axis}
+\end{tikzpicture}
+\caption{QPSK BER against the I/Q axis rotation $\varphi$ at $\Eb/\No=8$ dB. The BER grows by a factor of about $1.24$ per degree between $5^\circ$ and $20^\circ$.}
+\label{fig:qpsk-phase}
+\end{figure}
+
+\section{Envelope: QPSK Against Offset QPSK}
+\label{sec:qpsk-oqpsk}
+
+\paragraph{The problem.} In QPSK both bits change at the same instants. When both flip, the phase jumps by $180^\circ$ through the origin: after filtering the envelope dips to nearly zero, and the amplifier has to be linear over a wide range. Can the jumps be made smaller?
+
+\paragraph{Terms.} \emph{Offset QPSK} (OQPSK) delays the $Q$ rail by half a symbol, $T/2$, so that the two rails never change together. Each change is then a move of at most $90^\circ$.
+
+\paragraph{Numbers.} The lab shapes both signals with the RRC filter ($a=0.35$, $L=8$), $3000$ symbols, and examines the interior samples:
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+scheme & mean $|s|^2$ & peak $|s|^2$ & PAPR (dB) & min $|s|$\\
+\midrule
+QPSK & $2.0002$ & $4.7737$ & $3.78$ & $0.0027$\\
+offset QPSK & $2.0000$ & $4.4471$ & $3.47$ & $0.6355$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The average power is the same (the rails have the same energy), the PAPR falls by $0.31$ dB, and the smallest envelope rises from $0.0027$ to $0.6355$ (the rms is $\sqrt2=1.414$). So the dip toward zero disappears. The PAPR for QPSK here ($3.78$ dB) differs from the $3.73$ dB in \cref{sec:psk-env}: the two runs use different random symbols, and the difference of $0.05$ dB is the run-to-run spread of the peak.
+
+\paragraph{Interpretation.} Offset QPSK has the same BER as QPSK ($\mathrm{BER}=Q(\sqrt{2\Eb/\No})$, as each rail is the same BPSK signal; the delay does not change the energy or the noise). What changes is the envelope. The numbers above are for one random sequence and one roll-off; no general guarantee for the minimum envelope is derived here.
+
+\paragraph{Sanity checks.} (i) Equal mean power in both rows: \emph{agreed}, as the delay does not change the energy. (ii) The rise of the minimum envelope from $0.003$ to $0.64$ is the effect that was intended: no $180^\circ$ jumps.
+
+\begin{commonmistake}
+(a) Writing the QPSK BER as $Q(\sqrt{2\Es/\No})$: with $\Es=2\Eb$ it is $Q(\sqrt{\Es/\No})$. (b) Comparing QPSK with BPSK at equal $\Es$ rather than equal $\Eb$: at equal $\Es$ QPSK has the larger BER, since each bit has half the energy. (c) Assuming that the rails need separate bandwidth: they share the carrier's two quadratures.
+\end{commonmistake}
+
+\begin{chemlens}
+Two independent BPSK signals in quadrature resemble two independent measurements on one stream, say temperature and pressure read through two sensors that do not interfere. \emph{Where the analogy fails:} sensors can be physically separated, so there is no cross-talk by construction. The two rails of QPSK share one carrier, and separation relies on the carrier phases being $90^\circ$ apart; the I/Q imbalance of \cref{sec:qpsk-imbalance} is cross-talk with no equivalent in a pair of probes.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where QPSK is used.} QPSK is found in satellite broadcasting and links, in Wi-Fi and cellular systems (as one of several modulation orders), and in many cable and wireless standards. Offset QPSK was developed for constant-envelope operation of satellite amplifiers. These statements come from general knowledge and have not been checked against a reference here. QPSK carrier recovery can use a fourth-power operation, which removes the data and leaves a $90^\circ$ ambiguity; that estimator is mentioned here, not derived.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:qpsk-lab}
+
+\lstinputlisting[caption={QPSK error rates, I/Q imbalance and envelope (\texttt{ch22\_qpsk.py}).},label={lst:qpsk-lab}]{code/ch22_qpsk.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+QPSK, 400000 symbols (two bits each), Gray labelling
+Eb/N0   BER meas      Q(sqrt(2Eb/N0))   SER meas      2Q-Q^2
+2 dB   3.7561e-02   3.7506e-02        7.3637e-02   7.3606e-02   (z = 0.26)
+4 dB   1.2725e-02   1.2501e-02        2.5302e-02   2.4845e-02   (z = 1.80)
+6 dB   2.4250e-03   2.3883e-03        4.8450e-03   4.7709e-03   (z = 0.67)
+
+axes rotated by phi, Eb/N0 = 8 dB, 400000 symbols
+phi    BER meas      formula       (meas-th)/std
+ 0 deg 1.9625e-04   1.9091e-04    0.35
+ 5 deg 3.2875e-04   3.4004e-04   -0.55
+10 deg 9.8250e-04   9.9908e-04   -0.47
+15 deg 3.0262e-03   3.0056e-03    0.34
+20 deg 8.4837e-03   8.4369e-03    0.46
+loss in Eb/N0 at BER 1e-4 caused by 10 deg: see the text (derived from the formula)
+Eb/N0 needed for BER 1e-4 with 10 deg: 9.79 dB (ideal 8.40 dB)
+
+envelope of the shaped signal, RRC a = 0.35, interior samples
+scheme        mean |s|^2   peak |s|^2   PAPR (dB)  min |s|
+QPSK          2.0002      4.7737      3.78       0.0027
+offset QPSK   2.0000      4.4471      3.47       0.6355
+
+wrote figures/qpsk_ser.dat and figures/qpsk_phase.dat
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item QPSK = two BPSK signals in quadrature: $\mathrm{BER}=Q(\sqrt{2\Eb/\No})$, $\mathrm{SER}=2p-p^2$, $\Es=2\Eb$.
+    \item Same BER as BPSK at the same $\Eb/\No$; half the bandwidth for the same bit rate.
+    \item An I/Q axis error $\varphi$ gives $\tfrac12[Q((\cos\varphi+\sin\varphi)/\sigma)+Q((\cos\varphi-\sin\varphi)/\sigma)]$.
+    \item Offset QPSK keeps the average power and lowers the PAPR from $3.78$ to $3.47$ dB; the smallest envelope rises from $0.003$ to $0.64$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Write the four QPSK points for $\Eb=1$.
+
+\exercise[Warm-up] What is $\Es/\Eb$ for QPSK?
+
+\exercise[Calculation] Find the BER and the SER of QPSK at $\Eb/\No=10$ dB.
+
+\exercise[Calculation] A QPSK link has $\Es/\No=9.01$ dB. What is $\Eb/\No$, and what is the BER?
+
+\exercise[Calculation] QPSK with the RRC roll-off $0.35$ must occupy $30$ kHz (99\% power). Find the bit rate.
+
+\exercise[Calculation] Using \cref{eq:qpsk-phase}, find the BER at $\Eb/\No=8$ dB and $\varphi=10^\circ$, and the factor over $\varphi=0$.
+
+\exercise[Concept] Why does QPSK have the same BER as BPSK at the same $\Eb/\No$ although each symbol has twice the energy?
+
+\exercise[Concept] Why is the SER about twice the BER?
+
+\exercise[Concept] Why does offset QPSK have a smaller envelope variation?
+
+\exercise[Lab] In the lab, predict the BER at $\varphi=30^\circ$ and $8$ dB from \cref{eq:qpsk-phase}.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{22.1:} $(\pm1,\pm1)$, i.e.\ $1+j,\,-1+j,\,-1-j,\,1-j$.
+
+\textbf{22.2:} $2$.
+
+\textbf{22.3:} $p=Q(\sqrt{20})=3.87\times10^{-6}$; $\mathrm{SER}=2p-p^2=7.74\times10^{-6}$.
+
+\textbf{22.4:} $\Eb/\No=\Es/(2\No)$: $9.01-3.01=6.00$ dB. $\mathrm{BER}=Q(\sqrt{2\cdot3.981})=Q(2.822)=2.39\times10^{-3}$.
+
+\textbf{22.5:} $\Rb=2\times0.857\times30=51.4$ kbit/s.
+
+\textbf{22.6:} $9.99\times10^{-4}$ against $1.91\times10^{-4}$: a factor of $5.2$.
+
+\textbf{22.10:} $4.84\times10^{-2}$ (the formula at $\varphi=30^\circ$, $\sigma=\sqrt{\No/2}$, $\Eb/\No=8$ dB).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+QPSK, offset QPSK and the effect of I/Q imbalance are treated in \citet{proakis2007} and \citet{haykin2001}. The next chapter generalises the circle to any number of points.

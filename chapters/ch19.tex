@@ -1,0 +1,330 @@
+\chapter{Frequency Shift Keying}
+\label{ch:frequency-shift-keying}
+
+\begin{prerequisites}
+\Cref{ch:carrier-modulation-and-demodulation} (the correlator, phase and frequency errors), \Cref{ch:matched-filtering} (the matched filter, correlation $\rho$), \Cref{ch:amplitude-shift-keying} (OOK, envelope detection, and the distance rule $\Pe=Q(d/\sqrt{2\No})$), and the Fourier series and orthogonality of tones from Volume~3 (Chapter~\ref{ch:fourier-series}).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Write a binary FSK signal and compute the correlation $\rho$ of its two tones.
+    \item Find the tone spacings that make the tones orthogonal for coherent detection ($1/2T$) and for non-coherent detection ($1/T$).
+    \item Derive $\Pe=Q\bigl(\sqrt{\Eb(1-\rho)/\No}\bigr)$ and find the spacing that minimises $\rho$.
+    \item State the non-coherent error rate $\tfrac12e^{-\Eb/2\No}$ (quoted without proof) and measure the cost of dropping the phase.
+    \item Use the union bound for $M$-ary orthogonal FSK, convert symbol errors to bit errors, and explain why bandwidth grows with $M$.
+\end{enumerate}
+\end{learningobjectives}
+
+In ASK the data sit in the amplitude, in PSK (next chapters) in the phase. FSK puts them in the \emph{frequency}. A frequency is easy to keep through a nonlinear amplifier and through fading, which is why FSK appears wherever the radio is cheap and the channel is rough. The price is bandwidth.
+
+\section{The Binary FSK Signal and Its Correlation}
+\label{sec:fsk-rho}
+
+\paragraph{The problem.} Send one bit by choosing between two tones. How does the distance between the two signals, and hence the error rate, depend on how far apart the tones are?
+
+\paragraph{Terms.} \emph{Binary frequency-shift keying} (BFSK) sends, for $0\le t\le T$,
+\begin{equation}
+  s_1(t)=A\cos(2\pi f_1t),\qquad s_2(t)=A\cos(2\pi f_2t),
+  \label{eq:fsk-signal}
+\end{equation}
+with $f_1T$ and $f_2T$ large. The \emph{tone spacing} is $\Delta f=f_2-f_1$. Both signals have the energy $\Eb=A^2T/2$ (one bit per symbol, so $\Eb=\Es$). The \emph{correlation coefficient} is $\rho=\frac1{\Eb}\int_0^Ts_1(t)s_2(t)\dd t$ (\cref{eq:mfl-rho}). Two signals with $\rho=0$ are \emph{orthogonal}.
+
+\paragraph{Derivation of $\rho$.}
+\begin{enumerate}
+  \item Use $\cos a\cos b=\tfrac12\cos(a-b)+\tfrac12\cos(a+b)$:
+  \[
+  \int_0^T s_1s_2\dd t=\tfrac{A^2}2\int_0^T\cos(2\pi\Delta f\,t)\dd t+\tfrac{A^2}2\int_0^T\cos\bigl(2\pi(f_1+f_2)t\bigr)\dd t.
+  \]
+  \item The second integral is at most $1/(2\pi(f_1+f_2))$ in size, which is negligible against $T$ when $(f_1+f_2)T\gg1$. Drop it.
+  \item The first is $\frac{A^2}2\,\frac{\sin(2\pi\Delta fT)}{2\pi\Delta f}$. Divide by $\Eb=A^2T/2$:
+  \begin{equation}
+    \rho=\frac{\sin(2\pi\Delta fT)}{2\pi\Delta fT}=\sinc(2\Delta fT).
+    \label{eq:fsk-rho}
+  \end{equation}
+\end{enumerate}
+\emph{When is $\rho=0$?} When $2\Delta fT$ is a non-zero integer: $\Delta f=\frac1{2T},\frac1T,\frac3{2T},\dots$. The smallest spacing that gives orthogonal tones is $1/(2T)$.
+
+\paragraph{Interpretation and numbers.} The tones are orthogonal for any spacing that fits half a cycle more into the interval, since then the product has as much positive as negative area. The lab computes $\rho$ on $8192$ samples with $f_1T=16$:
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$\Delta fT$ & $\rho$ (numerical) & \cref{eq:fsk-rho} & $\max|\rho|$ over relative phase\\
+\midrule
+$0.25$ & $+0.6416$ & $+0.6366$ & $0.9029$\\
+$0.5$ & $0.0000$ & $0.0000$ & $0.6464$\\
+$0.715$ & $-0.2218$ & $-0.2172$ & $0.3545$\\
+$1.0$ & $0.0000$ & $0.0000$ & $0.0000$\\
+$1.5$ & $0.0000$ & $0.0000$ & $0.2217$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last column is the largest $|\rho|$ when the second tone has an unknown phase, scanned over $24$ phases: this matters in \cref{sec:fsk-nc}. The numerical $\rho$ differs from the formula by up to $0.005$, which is the neglected sum-frequency term of step~2 at $f_1T=16$.
+
+\paragraph{Sanity checks.} (i) $\Delta f=0$ gives $\rho=1$ (the same signal twice): the table row $0.000$ of the lab prints $+1.00000$ for both columns. (ii) At $\Delta fT=0.5$ the numerical value is $-0.0000$, i.e.\ zero to the print precision: \emph{agreed}. (iii) The numerical and formula columns agree to $0.005$ everywhere, the size expected from step~2: \emph{agreed within the stated error}.
+
+\begin{keyresult}
+BFSK with spacing $\Delta f$ has $\rho=\sinc(2\Delta fT)$. The tones are orthogonal for $\Delta f=k/2T$, and $\Delta f=1/2T$ is the smallest such spacing.
+\end{keyresult}
+
+\section{Coherent Detection and the Best Spacing}
+\label{sec:fsk-coh}
+
+\paragraph{The problem.} With the tone phases known, what is the error rate, and which $\Delta f$ is best?
+
+\paragraph{Terms.} \emph{Coherent} detection (the receiver knows each tone's phase) correlates the received signal with both tones and picks the larger output; this is the maximum-likelihood rule for equal-energy signals in white noise, as later chapters of this volume prove. The \emph{signal space} is the plane spanned by two orthonormal waveforms, in which each signal is a point.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item Place $s_1$ at $(\sqrt{\Eb},0)$. A second point at the same distance from the origin with $s_1\cdot s_2=\rho\Eb$ is $s_2=\sqrt{\Eb}(\rho,\sqrt{1-\rho^2})$.
+  \item The squared distance is $d^2=\Eb\bigl[(1-\rho)^2+1-\rho^2\bigr]=2\Eb(1-\rho)$.
+  \item With noise of variance $\No/2$ per dimension, the decision on the straight line between the points fails when the noise component along that line exceeds $d/2$. This is the rule of \cref{sec:ask-ook}:
+  \begin{equation}
+    \Pe=Q\!\left(\frac{d}{\sqrt{2\No}}\right)=Q\!\left(\sqrt{\frac{\Eb(1-\rho)}{\No}}\right).
+    \label{eq:fsk-pe}
+  \end{equation}
+\end{enumerate}
+Three cases follow. $\rho=-1$ is BPSK, $\Pe=Q(\sqrt{2\Eb/\No})$. Orthogonal tones, $\rho=0$, give $\Pe=Q(\sqrt{\Eb/\No})$, the same as coherent OOK (\cref{eq:ask-ook}) and $3$ dB worse than BPSK. The \emph{best} $\sinc$ value is the minimum of \cref{eq:fsk-rho}:
+\begin{enumerate}
+  \item Let $u=2\pi\Delta fT$; minimise $\sin u/u$. The derivative is $(u\cos u-\sin u)/u^2=0$, i.e.\ $\tan u=u$.
+  \item The first positive root is $u=4.4934$, so $\Delta fT=u/2\pi=0.7151$.
+  \item There $\rho=\sin(4.4934)/4.4934=-0.2172$.
+\end{enumerate}
+Then $1-\rho=1.2172$ and the gain over orthogonal tones is $10\log_{10}1.2172=0.85$ dB.
+
+\paragraph{Numbers.} The lab places the two points in signal space, adds Gaussian noise, decides by the nearest point, and uses $400000$ bits per row:
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$\rho$ & $\Eb/\No$ & BER measured & \cref{eq:fsk-pe} & (meas.\ $-$ th.)/std\\
+\midrule
+$0$ & $6$ dB & $2.277\times10^{-2}$ & $2.301\times10^{-2}$ & $-1.01$\\
+$0$ & $8$ dB & $6.298\times10^{-3}$ & $6.004\times10^{-3}$ & $2.40$\\
+$-0.2172$ & $6$ dB & $1.380\times10^{-2}$ & $1.386\times10^{-2}$ & $-0.31$\\
+$-0.2172$ & $8$ dB & $2.880\times10^{-3}$ & $2.792\times10^{-3}$ & $1.06$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Three of the four rows agree with theory \emph{statistically}; the fourth ($\rho=0$, $8$ dB) is $2.4$ standard deviations high. With eight comparisons of this kind in the lab, one at $2.4$ is not alarming but it is not a perfect agreement either, and the run was not repeated to settle it.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=6.2cm,xlabel={$\Delta f\,T$},ylabel={$\rho$},xmin=0,xmax=3,ymin=-0.4,ymax=1.05,grid=major,samples=300,domain=0.0037:3,legend style={font=\scriptsize,at={(0.97,0.95)},anchor=north east}]
+\addplot[thick,blue] {sin(deg(2*pi*x))/(2*pi*x)};
+\addplot+[only marks,mark=*,mark size=2pt,red!70!black] coordinates {(0.5,0)(1,0)(1.5,0)(2,0)(2.5,0)};
+\addplot+[only marks,mark=square*,mark size=2.2pt,green!40!black] coordinates {(0.7151,-0.2172)};
+\legend{$\rho=\sinc(2\Delta fT)$,orthogonal,minimum $-0.2172$}
+\end{axis}
+\end{tikzpicture}
+\caption{The correlation of the two tones against the spacing. The zeros at multiples of $1/2T$ are the orthogonal spacings; the shallow minimum at $0.715/T$ is the best coherent choice.}
+\label{fig:fsk-rho}
+\end{figure}
+
+\begin{keyresult}
+Coherent BFSK: $\Pe=Q\bigl(\sqrt{\Eb(1-\rho)/\No}\bigr)$, $\rho=\sinc(2\Delta fT)$. Orthogonal ($\Delta f=1/2T$): $Q(\sqrt{\Eb/\No})$, $3$ dB worse than BPSK. Best spacing $\Delta f=0.715/T$ with $\rho=-0.2172$: $0.85$ dB better than orthogonal, and still $2.2$ dB worse than BPSK.
+\end{keyresult}
+
+\section{Non-Coherent Detection}
+\label{sec:fsk-nc}
+
+\paragraph{The problem.} Real receivers often do not know the carrier phase. What spacing, and what receiver, then work, and what is the loss?
+
+\paragraph{Terms.} A \emph{non-coherent} receiver correlates with each tone using both cosine and sine references, forms the energy $e_i=Z_{ci}^2+Z_{si}^2$ for each tone, and picks the larger.
+
+\paragraph{Derivation (of the spacing).} If the received tone has an unknown phase, its correlation with the other tone changes with that phase. The last column of the table in \cref{sec:fsk-rho} shows that $\max|\rho|$ over all phases is $0.646$ at $\Delta fT=0.5$: the tones leak into each other, and the receiver cannot rely on the energy in the wrong branch being zero. It is $0.000$ at $\Delta fT=1$. So non-coherent orthogonality needs the \emph{larger} spacing $\Delta f=1/T$, twice that of the coherent case.
+
+\paragraph{Result, quoted without proof.} For orthogonal non-coherent BFSK in white noise,
+\begin{equation}
+  \Pe=\tfrac12\exp\!\left(-\frac{\Eb}{2\No}\right).
+  \label{eq:fsk-nc}
+\end{equation}
+The derivation needs the Rician distribution of the energy and is left to a later volume. Here it is checked by simulation: one branch holds the signal plus noise with a random phase, the other holds noise only, and $400000$ bits per row are used:
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$\Eb/\No$ & BER measured & \cref{eq:fsk-nc} & (meas.\ $-$ th.)/std & coherent $Q(\sqrt{\Eb/\No})$\\
+\midrule
+$4$ dB & $1.419\times10^{-1}$ & $1.424\times10^{-1}$ & $-0.84$ & $5.65\times10^{-2}$\\
+$8$ dB & $2.153\times10^{-2}$ & $2.132\times10^{-2}$ & $0.91$ & $6.00\times10^{-3}$\\
+$12$ dB & $1.55\times10^{-4}$ & $1.81\times10^{-4}$ & $-1.22$ & $3.43\times10^{-5}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The measurements agree with \cref{eq:fsk-nc} \emph{statistically}. Inverting \cref{eq:fsk-nc}, $\Eb/\No=2\ln\frac1{2\Pe}$: $\Pe=10^{-4}$ needs $17.03$, i.e.\ $12.31$ dB, against $11.41$ dB for coherent orthogonal FSK (a penalty of $0.90$ dB); $\Pe=10^{-5}$ needs $13.35$ dB against $12.60$ dB ($0.75$ dB). At $4$ dB the penalty is large because the exponential is far from the $Q$-function there.
+
+\paragraph{Sanity checks.} (i) The non-coherent rate is higher than the coherent one at every row: no phase knowledge cannot help. (ii) The penalty falls with $\Eb/\No$ ($0.90$ dB at $10^{-4}$, $0.75$ dB at $10^{-5}$). (iii) \Cref{eq:fsk-nc} at $\Eb/\No=0$ gives $\tfrac12$, which is guessing: \emph{agreed}.
+
+\begin{keyresult}
+Non-coherent orthogonal BFSK needs $\Delta f=1/T$ and has $\Pe=\tfrac12e^{-\Eb/2\No}$ (quoted without proof, checked by simulation). Against coherent orthogonal FSK it costs only about $0.9$ dB at $\Pe=10^{-4}$, and it needs no carrier recovery.
+\end{keyresult}
+
+\section{\texorpdfstring{$M$}{M}-ary Orthogonal FSK}
+\label{sec:fsk-m}
+
+\paragraph{The problem.} Use $M$ tones and send $k=\log_2M$ bits per symbol. What happens to the error rate and the bandwidth?
+
+\paragraph{Terms.} The \emph{union bound} says that the probability of a union of events is at most the sum of their probabilities. The $M$ tones are orthogonal with equal energy $\Es=k\Eb$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item Send tone $m$. The correlator outputs are $\sqrt{\Es}+n_m$ for tone $m$ and $n_i$ for the others, with all noises independent $N(0,\No/2)$.
+  \item An error means some wrong output exceeds the right one. For one given wrong tone, this is a binary decision between two orthogonal signals: probability $Q(\sqrt{\Es/\No})$.
+  \item There are $M-1$ wrong tones. By the union bound,
+  \begin{equation}
+    \mathrm{SER}\le(M-1)\,Q\!\left(\sqrt{\frac{\Es}{\No}}\right).
+    \label{eq:fsk-mser}
+  \end{equation}
+  \item \emph{Bits.} All wrong symbols are equally likely given an error. Fix one bit position: of the $M-1$ wrong symbols, $M/2$ differ from the sent one in that bit. So
+  \begin{equation}
+    \frac{\mathrm{BER}}{\mathrm{SER}}=\frac{M/2}{M-1}.
+    \label{eq:fsk-ber}
+  \end{equation}
+\end{enumerate}
+\emph{Bandwidth.} Coherent orthogonal tones are $1/2T$ apart, so $M$ tones span about $M/2T$. The bit rate is $k/T$, so the bits per second per hertz are $2k/M$.
+
+\paragraph{Numbers.} The lab simulates $M=4$ with $200000$ symbols per row and natural binary labels:
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$\Es/\No$ & SER measured & \cref{eq:fsk-mser} & BER/SER (\cref{eq:fsk-ber}: $0.6667$)\\
+\midrule
+$4$ dB & $0.1330$ & $0.1695$ & $0.6645$\\
+$6$ dB & $0.0583$ & $0.0690$ & $0.6686$\\
+$8$ dB & $0.0162$ & $0.0180$ & $0.6633$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The measured SER is below the bound everywhere, as it must be, and approaches it as the SNR rises ($0.78$, $0.84$, $0.90$ of the bound). The ratio BER/SER is within $0.4\%$ of $0.6667$ for all three rows. The bound gives the $\Eb/\No$ needed for $\mathrm{SER}=10^{-5}$ (lab), with the bandwidth $M/2T$:
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$M$ & bits & $\Eb/\No$ (dB) & bandwidth & bit/s/Hz\\
+\midrule
+$2$ & $1$ & $12.60$ & $1.0/T$ & $1.000$\\
+$4$ & $2$ & $10.06$ & $2.0/T$ & $1.000$\\
+$8$ & $3$ & $8.64$ & $4.0/T$ & $0.750$\\
+$16$ & $4$ & $7.67$ & $8.0/T$ & $0.500$\\
+$32$ & $5$ & $6.95$ & $16.0/T$ & $0.312$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Interpretation.} More tones lower the required $\Eb/\No$ (from $12.60$ to $6.95$ dB) but cost bandwidth, the opposite trade to the QAM chapters. This is the first example in this volume of exchanging bandwidth for power; the limit of the exchange is the subject of the chapters on Shannon's capacity and on the bandwidth--power trade-off, later in this volume.
+
+\paragraph{Sanity checks.} (i) $M=2$ in \cref{eq:fsk-mser} gives $Q(\sqrt{\Es/\No})$, the orthogonal BFSK result: \emph{agreed}. (ii) \Cref{eq:fsk-ber} gives $\frac{1}{1}=1$ for $M=2$: a symbol error is a bit error, \emph{agreed}. (iii) As $M\to\infty$ the ratio tends to $\tfrac12$, the value for random bits: \emph{agreed}.
+
+\begin{keyresult}
+Orthogonal $M$-FSK: $\mathrm{SER}\le(M-1)Q(\sqrt{\Es/\No})$, $\mathrm{BER}=\mathrm{SER}\cdot\frac{M/2}{M-1}$, bandwidth about $M/2T$. The required $\Eb/\No$ falls as $M$ grows while the bit/s/Hz falls with it.
+\end{keyresult}
+
+\begin{commonmistake}
+(a) Using $\Delta f=1/2T$ with a non-coherent receiver: the tones then leak ($\max|\rho|=0.646$). (b) Writing $\Pe=Q(\sqrt{2\Eb/\No})$ for orthogonal FSK; that is BPSK. (c) Using \cref{eq:fsk-mser} as an equality at low SNR, where it is loose. (d) Forgetting that $\Es=k\Eb$ when converting.
+\end{commonmistake}
+
+\begin{chemlens}
+Frequency keying resembles identifying a species by which sensor in an array responds, as in a spectrometer where each wavelength channel is a ``tone''. More channels give better discrimination at a given signal level but use more detector hardware, as more tones use more bandwidth. \emph{Where the analogy fails:} a spectrometer channel measures the \emph{intensity} directly and has no phase to lose; the FSK receiver can use phase when it has it (coherent) and loses only $0.9$ dB when it does not. There is no chemical counterpart of that choice.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where FSK is used.} Binary and Gaussian-filtered FSK are common in low-cost short-range radios (for example Bluetooth's basic rate uses Gaussian-filtered FSK) and in legacy telemetry and paging. $M$-FSK with large $M$ appears in some low-power wide-area radios. These statements come from general knowledge and have not been checked against a reference here. The signals here jump in phase between symbols when the tones are switched; \emph{continuous-phase} versions, which avoid this and save bandwidth, are the subject of later chapters of this volume.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:fsk-lab}
+
+\lstinputlisting[caption={Tone correlation, coherent and non-coherent FSK (\texttt{ch19\_fsk.py}).},label={lst:fsk-lab}]{code/ch19_fsk.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+tones cos(2 pi f t + phase) on [0,T], f1 = 16/T, f2 = f1 + df
+df*T    rho (phase 0)   sin(2 pi dfT)/(2 pi dfT)   max |rho| over relative phase
+0.000   +1.00000        +1.00000                    1.00000
+0.250   +0.64155        +0.63662                    0.90288
+0.500   -0.00000        +0.00000                    0.64641
+0.715   -0.22176        -0.21723                    0.35450
+1.000   +0.00000        -0.00000                    0.00000
+1.500   +0.00000        +0.00000                    0.22171
+minimum of sin(2 pi x)/(2 pi x): -0.2172 at x = 0.715
+
+coherent binary FSK, 400000 bits; Pe = Q(sqrt(Eb (1-rho)/N0))
+rho       Eb/N0    BER measured   theory      (meas-th)/std
++0.0000   6 dB    2.2767e-02     2.3007e-02   -1.01
++0.0000   8 dB    6.2975e-03     6.0044e-03    2.40
+-0.2172   6 dB    1.3800e-02     1.3857e-02   -0.31
+-0.2172   8 dB    2.8800e-03     2.7918e-03    1.06
+gain of rho = -0.2172 over rho = 0: 0.85 dB
+
+non-coherent binary orthogonal FSK, 400000 bits, random carrier phase
+Eb/N0    BER measured   (1/2) exp(-Eb/2N0)   (meas-th)/std   coherent Q(sqrt(Eb/N0))
+ 4.0 dB  1.4194e-01     1.4240e-01          -0.84           5.6495e-02
+ 8.0 dB  2.1532e-02     2.1324e-02           0.91           6.0044e-03
+12.0 dB  1.5500e-04     1.8089e-04          -1.22           3.4303e-05
+
+coherent orthogonal M-FSK, M = 4, 200000 symbols, natural binary labels
+Es/N0    SER measured   (M-1)Q(sqrt(Es/N0))   BER/SER   M/(2(M-1))
+ 4.0 dB  1.3303e-01     1.6949e-01            0.6645    0.6667
+ 6.0 dB  5.8305e-02     6.9021e-02            0.6686    0.6667
+ 8.0 dB  1.6165e-02     1.8013e-02            0.6633    0.6667
+
+Eb/N0 needed for SER = 1e-5 (union bound), and bandwidth, M-FSK
+M    bits  Eb/N0 (dB)   min bandwidth M/(2T)   bits/s/Hz
+2    1        12.60           1.0 /T             1.000
+4    2        10.06           2.0 /T             1.000
+8    3         8.64           4.0 /T             0.750
+16   4         7.67           8.0 /T             0.500
+32   5         6.95          16.0 /T             0.312
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item BFSK tones have $\rho=\sinc(2\Delta fT)$; coherent orthogonality at $1/2T$, non-coherent at $1/T$.
+    \item Coherent: $\Pe=Q(\sqrt{\Eb(1-\rho)/\No})$; orthogonal is $3$ dB worse than BPSK; the best spacing $0.715/T$ gains $0.85$ dB.
+    \item Non-coherent orthogonal: $\Pe=\tfrac12e^{-\Eb/2\No}$ (quoted without proof), about $0.9$ dB worse than coherent at $10^{-4}$.
+    \item $M$-FSK trades bandwidth for power: $\mathrm{SER}\le(M-1)Q(\sqrt{\Es/\No})$, bandwidth $M/2T$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find the smallest tone spacing for which coherent BFSK tones are orthogonal, for $T=1$ ms.
+
+\exercise[Warm-up] Find $\rho$ for $\Delta fT=0.25$.
+
+\exercise[Calculation] Find the BER of coherent orthogonal BFSK at $\Eb/\No=10$ dB, and of BFSK with $\rho=-0.2172$.
+
+\exercise[Calculation] Find the non-coherent BFSK error rate at $\Eb/\No=10$ dB.
+
+\exercise[Calculation] What $\Eb/\No$ (dB) does non-coherent BFSK need for $\Pe=10^{-3}$?
+
+\exercise[Calculation] For $M=8$ orthogonal FSK, find BER$/$SER and the minimum bandwidth in units of $1/T$.
+
+\exercise[Calculation] Show that $\tan u=u$ is the condition for the minimum of $\sin u/u$, and verify $\rho=-0.2172$ at $u=4.4934$.
+
+\exercise[Concept] Why does non-coherent FSK need twice the tone spacing of coherent FSK?
+
+\exercise[Concept] Why can FSK reduce the required $\Eb/\No$ as $M$ grows while PSK and QAM cannot?
+
+\exercise[Lab] In the lab, change the tone spacing in part~1 to $\Delta fT=0.6$ and predict $\rho$ before running.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{19.1:} $\Delta f=1/2T=500$ Hz.
+
+\textbf{19.2:} $\sin(\pi/2)/(\pi/2)=2/\pi=0.6366$.
+
+\textbf{19.3:} Orthogonal: $Q(\sqrt{10})=7.83\times10^{-4}$. With $\rho=-0.2172$: $Q(\sqrt{12.172})=2.43\times10^{-4}$.
+
+\textbf{19.4:} $\tfrac12e^{-5}=3.37\times10^{-3}$.
+
+\textbf{19.5:} $\Eb/\No=2\ln(500)=12.43$, i.e.\ $10.94$ dB.
+
+\textbf{19.6:} BER/SER $=4/7=0.571$; bandwidth $M/2=4/T$.
+
+\textbf{19.7:} $\frac{d}{du}\frac{\sin u}u=\frac{u\cos u-\sin u}{u^2}=0\Rightarrow\tan u=u$. At $u=4.4934$: $\sin u=-0.9761$, so $\rho=-0.9761/4.4934=-0.2172$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Binary and $M$-ary FSK, coherent and non-coherent, are treated in \citet{proakis2007} and \citet{haykin2001}. The $M$-ary bound and the bandwidth--power exchange return in the chapters on Shannon's channel capacity and on the bandwidth--power trade-off, later in this volume.

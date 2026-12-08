@@ -1,0 +1,283 @@
+\chapter{Binary Phase Shift Keying}
+\label{ch:binary-phase-shift-keying}
+
+\begin{prerequisites}
+\Cref{ch:phase-shift-keying} (the PSK framework), \Cref{ch:carrier-modulation-and-demodulation} (modulator, correlator, phase error), \Cref{ch:matched-filtering} (the matched filter and $\Pe=Q(\rho\sqrt{2\Eb/\No})$), \Cref{ch:raised-cosine-and-root-raised-cosine-filtering} (the RRC pair), and the Gaussian tail $Q(x)$ from Volume~3 (Chapter~\ref{ch:additive-white-gaussian-noise-channel}).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Derive $\Pe=Q(\sqrt{2\Eb/\No})$ for BPSK from the distance between its two points.
+    \item Describe a complete BPSK link at the sample level and say where each noise variance comes from.
+    \item Compute the effect of a sampling-time error on the BER, using the raised-cosine samples.
+    \item Find the bandwidth and the spectral efficiency of RRC-shaped BPSK.
+    \item Find the $\Eb/\No$ needed for a target BER.
+\end{enumerate}
+\end{learningobjectives}
+
+BPSK is the simplest phase modulation and the reference against which every other scheme in this volume is compared: with a given energy per bit it has the lowest error probability of any binary signal set. This chapter derives that result in one line, and then does what the earlier chapters could not: it builds the whole link out of sampled pieces and checks every number.
+
+\section{The Error Probability}
+\label{sec:bpsk-pe}
+
+\paragraph{The problem.} Two signals, $+s(t)$ and $-s(t)$, are sent in white noise. What is the probability of a wrong decision?
+
+\paragraph{Terms.} \emph{Binary PSK} sends the bit $b$ as the carrier with phase $0$ or $\pi$: $x(t)=\pm A\,p(t)\cos2\pi f_ct$. This is $M=2$ in \cref{eq:psk-points}. The two points on the real axis are $\pm\sqrt{\Eb}$ (one bit per symbol, $\Es=\Eb$). A \emph{matched-filter receiver} correlates with the pulse and compares the output with the threshold $0$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The correlator output is $Z=\pm\sqrt{\Eb}+n$, where $n$ is Gaussian with zero mean and variance $\No/2$ (in the signal-space units of \cref{sec:ask-ook}).
+  \item By symmetry both bits have the same error probability, so take $+\sqrt{\Eb}$. An error happens when $Z<0$, i.e.\ $n<-\sqrt{\Eb}$.
+  \item $\Pe=\Prob(n<-\sqrt{\Eb})=Q\bigl(\sqrt{\Eb}/\sqrt{\No/2}\bigr)$:
+  \begin{equation}
+    \Pe=Q\!\left(\sqrt{\frac{2\Eb}{\No}}\right).
+    \label{eq:bpsk-pe}
+  \end{equation}
+\end{enumerate}
+The same result follows from the distance rule: $d=2\sqrt{\Eb}$, $\Pe=Q(d/\sqrt{2\No})$. It is also \cref{eq:mfl-ber} with $\rho=1$, since the matched filter gives the SNR $2\Eb/\No$ at the sampling instant (\cref{eq:mfl-snr}).
+
+\paragraph{Interpretation and numbers.} \Cref{eq:bpsk-pe} depends only on $\Eb/\No$, not on the carrier frequency, the pulse shape or the data rate separately. The $\Eb/\No$ needed for a target $\Pe$ is $\tfrac12\bigl[Q^{-1}(\Pe)\bigr]^2$; the lab gives
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$\Pe$ & $10^{-3}$ & $10^{-4}$ & $10^{-5}$ \\
+\midrule
+$\Eb/\No$ (dB) & $6.79$ & $8.40$ & $9.59$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+and $10.53$ dB for $\Pe=10^{-6}$. Each extra decade of $\Pe$ costs about $1$ to $1.6$ dB here: $1.61$, $1.19$ and $0.94$ dB. The curve is very steep: below it is the waterfall of \cref{fig:bpsk-ber}.
+
+\paragraph{Sanity checks.} (i) At $\Eb/\No=10$ dB, $Q(\sqrt{20})=3.87\times10^{-6}$ (the value used in \cref{sec:ask-gain}); (ii) at $\Eb/\No=0$ dB, $Q(\sqrt2)=0.0786$, as the lab's first row shows, far from $\tfrac12$ (which would be pure guessing): \emph{agreed}. (iii) The same energy per bit gives half the squared distance to OOK, i.e.\ $3.01$ dB: $11.41-8.40=3.01$ at $\Pe=10^{-4}$: \emph{agreed}.
+
+\begin{keyresult}
+BPSK: points $\pm\sqrt{\Eb}$, $d=2\sqrt{\Eb}$, $\Pe=Q\bigl(\sqrt{2\Eb/\No}\bigr)$. For $\Pe=10^{-3},10^{-4},10^{-5},10^{-6}$ it needs $\Eb/\No=6.79,8.40,9.59,10.53$ dB.
+\end{keyresult}
+
+\section{A Complete BPSK Link at Sample Level}
+\label{sec:bpsk-link}
+
+\paragraph{The problem.} Formula~\eqref{eq:bpsk-pe} is derived for an ideal correlator. Does it also hold when the link has a root-raised-cosine transmit filter, the same filter as the receiver filter, and white noise added to the samples?
+
+\paragraph{Terms and set-up.} Work with the complex-envelope samples of \cref{ch:introduction-to-passband-communication}. The symbols are $a_k=\pm1$, the pulse $g(t)$ is the RRC pulse with $a=0.35$ and unit energy (\cref{eq:rcf-rrc}), $T=1$, and there are $L=8$ samples per symbol. The pulse is cut at $\pm8T$, so it has $129$ taps with $\sum g^2/L=0.99997$ (lab). The transmitted passband energy per bit is $\Eb=\tfrac12|c|^2E_p=\tfrac12$ (\cref{eq:cmd-xl}). The receiver filters with the same $g$ and samples once per symbol.
+
+\paragraph{Derivation of the noise levels.}
+\begin{enumerate}
+  \item Passband white noise of density $\No/2$ has, in each component of the complex envelope, a two-sided density $\No$ (\cref{sec:pbi-noise}). Sampled $L$ times per symbol, each component has variance $\No L$ per sample.
+  \item The receiver output at a sampling instant is $y=\frac1L\sum_ng_nr_n$. For the noise alone its variance is $\frac1{L^2}\sum_ng_n^2\cdot\No L=\No\,\frac{\sum g^2}L=\No$.
+  \item The signal part is $y=a_k\cdot\frac1L\sum g_n^2=a_k$ when there is no ISI. The decision is on the sign of $y$ and the SNR is $1/\No=2\Eb/\No$ with $\Eb=\tfrac12$: this is \cref{eq:bpsk-pe}.
+\end{enumerate}
+
+\paragraph{Numbers.} The lab sends $40000$ random bits through the filter pair.
+\begin{enumerate}
+  \item \emph{Noise-free}: the output sample times the symbol deviates from $1$ by at most $0.0072$. This is attributed to cutting the RRC pair at $\pm8T$ (not separated from the effect of the sampling grid).
+  \item \emph{Noise only}, $\No=0.05$: the output variance is $0.05051$ against the predicted $\No=0.05$, a deviation of $1\%$; the standard error of a variance estimated from $40000$ samples is $0.7\%$.
+  \item \emph{Bit error rate}:
+\end{enumerate}
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$\Eb/\No$ & BER measured & \cref{eq:bpsk-pe} & (meas.\ $-$ th.)/std\\
+\midrule
+$0$ dB & $8.053\times10^{-2}$ & $7.865\times10^{-2}$ & $1.39$\\
+$2$ dB & $3.640\times10^{-2}$ & $3.751\times10^{-2}$ & $-1.16$\\
+$4$ dB & $1.205\times10^{-2}$ & $1.250\times10^{-2}$ & $-0.81$\\
+$6$ dB & $2.325\times10^{-3}$ & $2.388\times10^{-3}$ & $-0.26$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The four rows agree with \cref{eq:bpsk-pe} \emph{statistically}: all within $1.4$ standard deviations. The small ISI of the first step has no visible effect at these noise levels.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=0.55cm,box/.style={draw,rounded corners=2pt,minimum height=0.75cm,font=\scriptsize,inner sep=3pt,align=center}]
+\node[box] (b) {bits\\$a_k=\pm1$};
+\node[box,right=of b] (g) {RRC\\$g(t)$};
+\node[draw,circle,right=of g,inner sep=1pt,font=\scriptsize] (n) {$+$};
+\node[box,right=of n] (m) {RRC\\$g(-t)$};
+\node[box,right=of m] (s) {sample\\at $kT$};
+\node[box,right=of s] (d) {sign\\$y\gtrless0$};
+\draw[->] (b)--(g); \draw[->] (g)--(n); \draw[->] (n)--(m); \draw[->] (m)--(s); \draw[->] (s)--(d);
+\node[font=\scriptsize,above=0.35cm of n] (w) {noise, $\No L$ per sample};
+\draw[->] (w)--(n);
+\node[font=\scriptsize,below=0.25cm of m,align=center] {output noise variance $\No$};
+\end{tikzpicture}
+\caption{The BPSK link of the lab at complex-envelope level. The two root-raised-cosine filters together form the raised cosine of \cref{ch:nyquist-criterion-for-zero-isi}; the output noise variance is $\No$ because the receive filter has unit energy.}
+\label{fig:bpsk-link}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=7cm,xlabel={$\Eb/\No$ (dB)},ylabel={bit error rate},xmin=0,xmax=12,ymin=1e-6,ymax=1,ymode=log,grid=major,legend pos=south west,legend style={font=\scriptsize}]
+\addplot[thick,blue] table[x=db,y=ber] {figures/bpsk_ber.dat};
+\addplot+[only marks,mark=*,mark size=2pt,red!70!black] coordinates {(0,8.053e-2)(2,3.640e-2)(4,1.205e-2)(6,2.325e-3)};
+\legend{$Q(\sqrt{2\Eb/\No})$,lab: RRC link, sample level}
+\end{axis}
+\end{tikzpicture}
+\caption{BPSK bit error rate. The curve is \cref{eq:bpsk-pe}; the points are the lab's sample-level link with RRC filters and $40000$ bits per point (the standard error is $2$--$7\%$ of each value).}
+\label{fig:bpsk-ber}
+\end{figure}
+
+\begin{keyresult}
+With a unit-energy RRC pair, $\Eb=\tfrac12$ and white noise of variance $\No L$ per sample, the matched-filter output has noise variance $\No$ and the BER follows $Q(\sqrt{2\Eb/\No})$: confirmed statistically at $0$--$6$ dB.
+\end{keyresult}
+
+\section{Sampling at the Wrong Time}
+\label{sec:bpsk-timing}
+
+\paragraph{The problem.} The sampler is late by $\tau$. The raised-cosine response is no longer zero at neighbouring symbol instants (\cref{ch:inter-symbol-interference}). By how much does the BER rise?
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The matched-filter output at time $\tau$ after the instant $kT$ is $y=a_k\,p(\tau)+\sum_{m\ne0}a_{k-m}\,p(\tau-mT)+n$, where $p$ is the raised-cosine response of the pair (\cref{eq:isi-sample}) and $n$ has variance $\No$.
+  \item Given the neighbouring symbols, the error probability for $a_k=+1$ is $Q\bigl(\bigl[p(\tau)+\sum_{m\ne0}\pm p(\tau-mT)\bigr]/\sqrt{\No}\bigr)$.
+  \item Average over all sign patterns of the neighbours. Here the $12$ neighbours with $|m|\le6$ are kept, which makes $4096$ patterns: each more distant one is smaller than $10^{-2}$ (checked numerically for $\tau\le T/4$).
+\end{enumerate}
+\Cref{eq:isi-pe} is the same average, with a different pulse. At $\tau=0$ all neighbour terms vanish and the average reduces to \cref{eq:bpsk-pe}.
+
+\paragraph{Numbers.} $\Eb/\No=4$ dB, $a=0.35$, the sampler late by $\tau/T=0,\,0.125,\,0.25$ (i.e.\ $0,1,2$ samples):
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$\tau/T$ & $p(\tau)$ & BER measured & exact average & (meas.\ $-$ ex.)/std\\
+\midrule
+$0$ & $1.0000$ & $1.160\times10^{-2}$ & $1.250\times10^{-2}$ & $-1.62$\\
+$0.125$ & $0.9728$ & $1.973\times10^{-2}$ & $2.056\times10^{-2}$ & $-1.17$\\
+$0.25$ & $0.8939$ & $5.425\times10^{-2}$ & $5.502\times10^{-2}$ & $-0.67$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Relative to $\tau=0$, the BER is multiplied by $1.64$ at $\tau=0.125T$ and by $4.40$ at $\tau=0.25T$. All three measured values are slightly below the prediction (by $0.7$ to $1.6$ standard deviations); with three rows of one sign this is not conclusive but it is a hint of a small systematic effect. The measured BER at $\tau=0$ is lower than \cref{eq:bpsk-pe} by $1.6$ standard deviations, the largest single deviation in this chapter's lab.
+
+\paragraph{Sanity checks.} (i) At $\tau=0$ the average is $1.250\times10^{-2}=Q(\sqrt{2\cdot2.512})$: \emph{agreed} with \cref{eq:bpsk-pe}. (ii) The BER rises with $\tau$: a timing error always hurts, as in the eye diagram (\cref{ch:eye-diagrams}). (iii) The sampling instant is one of the things the receiver has to find (\cref{ch:matched-filtering}).
+
+\begin{keyresult}
+A timing error $\tau$ reduces the signal sample to $p(\tau)$ and adds ISI from the neighbours. At $\Eb/\No=4$ dB with $a=0.35$, $\tau=T/8$ multiplies the BER by $1.6$ and $\tau=T/4$ by $4.4$.
+\end{keyresult}
+
+\section{Bandwidth and Spectral Efficiency}
+\label{sec:bpsk-bw}
+
+\paragraph{The problem.} How much radio spectrum does a BPSK signal use?
+
+\paragraph{Terms.} The \emph{null-to-null bandwidth} of a shaped passband signal is $(1+a)/T$ (\cref{eq:rcf-bw}); the \emph{99\% bandwidth} is the width containing $99\%$ of the power. The \emph{spectral efficiency} is $\Rb/B$, in bit/s/Hz.
+
+\paragraph{Derivation and numbers.} BPSK sends one bit per symbol, so $\Rb=1/T$. The baseband spectrum of the transmit pulse is the RRC magnitude squared, i.e.\ the raised cosine, with the roll-off $a=0.35$. The lab integrates it: $99\%$ of the power lies below $0.584/T$. The passband signal occupies twice this, $1.167/T$, and so
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+ & bandwidth & efficiency\\
+\midrule
+null-to-null $(1+a)/T$ & $1.350/T$ & $0.741$ bit/s/Hz\\
+99\% power & $1.167/T$ & $0.857$ bit/s/Hz\\
+\bottomrule
+\end{tabular}
+\end{center}
+The ideal Nyquist limit for binary signalling is $1$ bit/s/Hz.
+
+\paragraph{Sanity checks.} (i) The 99\% width $1.167/T$ is below $(1+a)/T=1.350/T$, as it must be since the spectrum is strictly zero outside: \emph{agreed}. (ii) It is above $1/T$, the Nyquist minimum, by $17\%$. (iii) With $a=0$ both widths would approach $1/T$ and the efficiency $1$.
+
+\begin{commonmistake}
+(a) Using $Q(\sqrt{\Eb/\No})$ for BPSK (it is OOK or orthogonal FSK). (b) Mixing the per-sample noise variance $\No L$ with the matched-filter output variance $\No$. (c) Stating the efficiency of BPSK as $1$ bit/s/Hz without a roll-off.
+\end{commonmistake}
+
+\begin{chemlens}
+BPSK resembles a two-position valve whose sign, not size, carries the message: flow forward or reverse by the same amount. The sign survives a gain change because only the sign is read. \emph{Where the analogy fails:} a valve has a fixed physical zero; the receiver of a radio carrier has none, and a $180^\circ$ error in its carrier estimate turns every bit upside down (\cref{sec:cmd-recover}). A plant operator would see a reversed flow immediately; the BPSK receiver cannot, which is why differential encoding exists.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where BPSK is used.} BPSK is the basic modulation for the weakest signals: deep-space and satellite telemetry, GPS navigation messages and the most robust mode of Wi-Fi. These statements come from general knowledge and have not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:bpsk-lab}
+
+\lstinputlisting[caption={A sample-level BPSK link (\texttt{ch21\_bpsk.py}).},label={lst:bpsk-lab}]{code/ch21_bpsk.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+RRC pulse, 129 taps, energy sum(g^2)/L = 0.99997
+
+noise-free matched-filter samples times the symbol: largest deviation from 1: 0.0072
+noise only, N0 = 0.05: variance after the matched filter 0.05051 (expected N0 = 0.05)
+
+BPSK, 40000 bits, sampled at the best instant
+Eb/N0    BER measured   Q(sqrt(2Eb/N0))   (meas-th)/std
+0.0 dB   8.0525e-02     7.8650e-02          1.39
+2.0 dB   3.6400e-02     3.7506e-02         -1.16
+4.0 dB   1.2050e-02     1.2501e-02         -0.81
+6.0 dB   2.3250e-03     2.3883e-03         -0.26
+
+sampling instant late by tau, Eb/N0 = 4 dB
+tau     BER measured   exact average over 4096 patterns   (meas-ex)/std
+0.000 T  1.1600e-02     1.2501e-02                         -1.62
+0.125 T  1.9725e-02     2.0556e-02                         -1.17
+0.250 T  5.4250e-02     5.5016e-02                         -0.67
+
+RRC a = 0.35 transmit spectrum: 99% of the power below 0.584/T
+passband width (twice that) 1.167/T, null-to-null (1+a)/T = 1.350/T
+bit rate per hertz: 0.857 (99%), 0.741 (null-to-null)
+
+Eb/N0 required, Q(sqrt(2 Eb/N0)) = Pe
+Pe = 1e-03 : 6.79 dB
+Pe = 1e-04 : 8.40 dB
+Pe = 1e-05 : 9.59 dB
+Pe = 1e-06 : 10.53 dB
+
+wrote figures/bpsk_ber.dat (BPSK bit error rate, 0 to 12 dB)
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item BPSK: $\Pe=Q(\sqrt{2\Eb/\No})$; $6.79$, $8.40$, $9.59$ dB for $10^{-3}$, $10^{-4}$, $10^{-5}$.
+    \item With unit-energy RRC filters, noise of variance $\No L$ per sample gives the output variance $\No$, and the sample-level BER agrees statistically with theory.
+    \item A timing error of $T/8$ multiplies the BER by $1.6$, $T/4$ by $4.4$, at $4$ dB with $a=0.35$.
+    \item RRC-shaped BPSK uses $1.167/T$ (99\% of the power), $0.857$ bit/s/Hz.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find the BER of BPSK at $\Eb/\No=8$ dB.
+
+\exercise[Warm-up] What are $d$ and $d^2/\Eb$ for BPSK?
+
+\exercise[Calculation] What $\Eb/\No$ in dB is needed for $\Pe=10^{-3}$? Give it in linear form too.
+
+\exercise[Calculation] By how much does a carrier phase error of $20^\circ$ change the effective $\Eb/\No$ in dB, and what is the BER at $8$ dB? Use $\Pe=Q(\cos\theta\sqrt{2\Eb/\No})$.
+
+\exercise[Calculation] A BPSK signal with the RRC roll-off $0.35$ is to occupy $30$ kHz (99\% power). What bit rate can it carry?
+
+\exercise[Calculation] The BER in the lab at $\tau=0.25T$ is $5.5\times10^{-2}$ at $4$ dB. By what factor is it above the ideal BER?
+
+\exercise[Concept] Why does the BPSK error rate not depend on the carrier frequency?
+
+\exercise[Concept] Explain why the noise variance in each sample is $\No L$ but the matched-filter output has variance $\No$.
+
+\exercise[Concept] Why does BPSK at the same $\Eb$ beat OOK by $3$ dB?
+
+\exercise[Lab] In the lab change $L$ from $8$ to $4$ and predict what happens to the noise-only variance after the matched filter.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{21.1:} $\Eb/\No=6.31$; $Q(\sqrt{12.62})=Q(3.552)=1.91\times10^{-4}$.
+
+\textbf{21.2:} $d=2\sqrt{\Eb}$, $d^2/\Eb=4$.
+
+\textbf{21.3:} $6.79$ dB, i.e.\ $4.78$.
+
+\textbf{21.4:} $20\log_{10}\cos20^\circ=-0.54$ dB. $\Pe=Q(0.9397\cdot3.552)=Q(3.338)=4.2\times10^{-4}$, against $1.9\times10^{-4}$ without the error.
+
+\textbf{21.5:} $\Rb=0.857\times30=25.7$ kbit/s.
+
+\textbf{21.6:} $5.5\times10^{-2}/1.25\times10^{-2}=4.4$.
+
+\textbf{21.10:} The noise variance per sample is $\No L$ and the filter is $g/L$ with $\sum g^2/L\approx1$ at any $L$; the output variance is again $\No$, independent of $L$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+BPSK and its error rate are treated in \citet{proakis2007} and \citet{haykin2001}. The next chapter doubles the data rate in the same bandwidth by using the quadrature carrier as well.

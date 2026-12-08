@@ -1,0 +1,270 @@
+\chapter{M-ary PSK}
+\label{ch:m-ary-psk}
+
+\begin{prerequisites}
+\Cref{ch:phase-shift-keying} (the $M$-PSK signal set, $d_{\min}$, Gray labelling), \Cref{ch:binary-phase-shift-keying} and \Cref{ch:quadrature-phase-shift-keying} (the cases $M=2,4$), and the $Q$ function of Volume~3 (Chapter~\ref{ch:additive-white-gaussian-noise-channel}).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Find the symbol error rate of $M$-PSK from the nearest-neighbour argument, $2Q\bigl(\sqrt{2\Es/\No}\,\sin\frac\pi M\bigr)$.
+    \item Use the exact integral (quoted without proof) and show that the approximation is an upper bound with a known correction.
+    \item Convert SER to BER for Gray labelling and compute the $\Es/\No$ and $\Eb/\No$ needed for a target error rate.
+    \item State the price in power, and the gain in bandwidth efficiency, for each extra bit per symbol.
+\end{enumerate}
+\end{learningobjectives}
+
+The cases $M=2$ and $M=4$ were easy because the decision splits into independent rails. For $M=8,16,\dots$ the decision wedges are not rectangles, and the exact error probability is an integral. We use the nearest-neighbour approximation, which is very accurate at the error rates of interest, and then bound its error.
+
+\section{The Nearest-Neighbour Approximation}
+\label{sec:mpk-approx}
+
+\paragraph{The problem.} Find the SER of $M$-PSK in white noise.
+
+\paragraph{Terms.} Let $\gamma=\Es/\No$ (the symbol SNR). A \emph{nearest neighbour} of a point is another point at distance $d_{\min}$; each point of an $M$-PSK has two of them (for $M\ge3$).
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item Send a point. The decision wedge is bounded by two rays at $\pm\pi/M$ from the point (\cref{sec:psk-modem}). Leaving the wedge means crossing one of the two boundaries; each crossing is a binary decision against the neighbour on that side.
+  \item By the distance rule (\cref{sec:ask-ook}) the probability of preferring one neighbour is $Q\bigl(d_{\min}/\sqrt{2\No}\bigr)$. With $d_{\min}=2\sqrt{\Es}\sin(\pi/M)$ (\cref{eq:psk-dmin}) this is $Q\bigl(\sqrt{2\gamma}\sin(\pi/M)\bigr)$.
+  \item The union bound (\cref{sec:fsk-m}) adds the two events:
+  \begin{equation}
+    \mathrm{SER}\le2\,Q\!\left(\sqrt{\frac{2\Es}{\No}}\,\sin\frac\pi M\right).
+    \label{eq:mpk-approx}
+  \end{equation}
+\end{enumerate}
+
+\paragraph{The exact formula, quoted without proof.} The exact symbol error rate can be written as one integral over an angle:
+\begin{equation}
+  \mathrm{SER}=\frac1\pi\int_0^{\pi-\pi/M}\exp\!\left(-\gamma\,\frac{\sin^2(\pi/M)}{\sin^2\theta}\right)\dd\theta.
+  \label{eq:mpk-craig}
+\end{equation}
+This is Craig's form of the result; it is quoted here without proof and checked below. Two consequences are derived.
+
+\emph{(a) Relation to the approximation.} The $Q$ function has the representation
+\[
+Q(x)=\frac1\pi\int_0^{\pi/2}e^{-x^2/(2\sin^2\theta)}\dd\theta
+\]
+(also quoted without proof). With $x^2/2=\gamma\sin^2(\pi/M)$:
+\begin{enumerate}
+  \item $2Q(x)=\frac2\pi\int_0^{\pi/2}(\cdots)\dd\theta$ for the same integrand.
+  \item In \cref{eq:mpk-craig} split $[0,\pi-\pi/M]$ at $\pi/2$. Because $\sin(\pi-\theta)=\sin\theta$, the part from $\pi/2$ to $\pi-\pi/M$ equals the part from $\pi/M$ to $\pi/2$.
+  \item So $\mathrm{SER}=\frac1\pi\Bigl[\int_0^{\pi/2}+\int_{\pi/M}^{\pi/2}\Bigr]$, and $2Q(x)-\mathrm{SER}=\frac1\pi\int_0^{\pi/M}\exp\bigl(-\gamma\sin^2(\pi/M)/\sin^2\theta\bigr)\dd\theta$.
+  \item On $0<\theta<\pi/M$ we have $\sin\theta<\sin(\pi/M)$, so the exponent is at most $-\gamma$ and the integrand is at most $e^{-\gamma}$. Hence
+  \begin{equation}
+    0\le2Q\!\left(\sqrt{2\gamma}\sin\tfrac\pi M\right)-\mathrm{SER}\le\frac{e^{-\gamma}}M.
+    \label{eq:mpk-corr}
+  \end{equation}
+\end{enumerate}
+So \cref{eq:mpk-approx} is an upper bound whose excess is below $e^{-\gamma}/M$: invisible at high SNR, since $e^{-\gamma}$ falls much faster than the SER itself.
+
+\emph{(b) At zero SNR.} For $\gamma=0$ the integrand is $1$ and \cref{eq:mpk-craig} gives $(M-1)/M$: the probability of a wrong guess among $M$ points: \emph{agreed}.
+
+\paragraph{Numbers: checks of \cref{eq:mpk-craig}.} The lab integrates \cref{eq:mpk-craig} by Simpson's rule ($2000$ intervals). For $M=2$ and $M=4$ it reproduces the closed forms $Q(\sqrt{2\gamma})$ and $2Q(\sqrt\gamma)-Q^2(\sqrt\gamma)$ (\cref{eq:qpsk-ser} with $\Es=2\Eb$) to all printed digits:
+\begin{center}\small
+\begin{tabular}{ccc}
+\toprule
+$M$, $\Es/\No$ & integral & closed form\\
+\midrule
+$2$, $4$ dB & $1.250082\times10^{-2}$ & $1.250082\times10^{-2}$\\
+$2$, $8$ dB & $1.909078\times10^{-4}$ & $1.909078\times10^{-4}$\\
+$4$, $4$ dB & $1.097989\times10^{-1}$ & $1.097989\times10^{-1}$\\
+$4$, $8$ dB & $1.197272\times10^{-2}$ & $1.197272\times10^{-2}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $M=8$ and $16$, the lab runs Monte Carlo with $300000$ symbols per row (decision by the angle, \cref{sec:psk-modem}):
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+$M$ & $\Es/\No$ & SER measured & \cref{eq:mpk-craig} & \cref{eq:mpk-approx} & (meas.\ $-$ th.)/std\\
+\midrule
+$8$ & $10$ dB & $8.689\times10^{-2}$ & $8.700\times10^{-2}$ & $8.700\times10^{-2}$ & $-0.22$\\
+$8$ & $14$ dB & $6.907\times10^{-3}$ & $6.680\times10^{-3}$ & $6.680\times10^{-3}$ & $1.53$\\
+$16$ & $14$ dB & $0.1667$ & $0.1667$ & $0.1667$ & $-0.11$\\
+$16$ & $18$ dB & $2.769\times10^{-2}$ & $2.841\times10^{-2}$ & $2.841\times10^{-2}$ & $-2.39$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Three of the four rows agree with \cref{eq:mpk-craig} \emph{statistically}; the fourth ($M=16$, $18$ dB) is $2.4$ standard deviations low, the largest deviation in the lab, and that run was not repeated. \Cref{eq:mpk-approx} agrees with the integral to the printed digits in every row, as \cref{eq:mpk-corr} predicts: at $\gamma=10$ ($10$ dB) the correction is at most $e^{-10}/8=5.7\times10^{-6}$ against an SER of $0.087$.
+
+\paragraph{Sanity checks.} (i) $M=4$: \cref{eq:mpk-approx} gives $2Q(\sqrt\gamma)$ and the exact result is $2Q-Q^2$, so the excess is $Q^2\le e^{-\gamma}/4$: \emph{agreed} with \cref{eq:mpk-corr}. (ii) $M=2$ has \emph{one} neighbour, not two, so \cref{eq:mpk-approx} double-counts: it gives $2Q(\sqrt{2\gamma})$ against the true $Q(\sqrt{2\gamma})$, and the excess equals the SER itself, $Q(\sqrt{2\gamma})$, which is below the bound $e^{-\gamma}/2$ of \cref{eq:mpk-corr} (at $\gamma=10$: $3.9\times10^{-6}$ against $2.3\times10^{-5}$). At $\mathrm{SER}=10^{-5}$ the factor of $2$ costs $9.89-9.59=0.30$ dB (lab). (iii) The approximation is not tight when the SNR is low, where all the other points matter.
+
+\begin{keyresult}
+$M$-PSK: $\mathrm{SER}\approx2Q\bigl(\sqrt{2\Es/\No}\sin(\pi/M)\bigr)$, an upper bound that exceeds the exact (integral) value by at most $e^{-\Es/\No}/M$; it agrees with the integral to the printed digits in all four Monte Carlo rows of the lab.
+\end{keyresult}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=7.4cm,xlabel={$\Es/\No$ (dB)},ylabel={symbol error rate},xmin=0,xmax=35,ymin=1e-6,ymax=1,ymode=log,grid=major,legend pos=north east,legend style={font=\scriptsize}]
+\addplot[thick,black] table[x=db,y=m2] {figures/mpsk_ser.dat};
+\addplot[thick,blue] table[x=db,y=m4] {figures/mpsk_ser.dat};
+\addplot[thick,red!70!black] table[x=db,y=m8] {figures/mpsk_ser.dat};
+\addplot[thick,green!40!black] table[x=db,y=m16] {figures/mpsk_ser.dat};
+\addplot[thick,orange!80!black] table[x=db,y=m32] {figures/mpsk_ser.dat};
+\addplot+[only marks,mark=*,mark size=1.8pt,red!70!black] coordinates {(10,8.689e-2)(14,6.907e-3)};
+\addplot+[only marks,mark=*,mark size=1.8pt,green!40!black] coordinates {(14,0.1667)(18,2.769e-2)};
+\legend{$M=2$,$M=4$,$M=8$,$M=16$,$M=32$,lab $M=8$,lab $M=16$}
+\end{axis}
+\end{tikzpicture}
+\caption{Exact $M$-PSK symbol error rate (\cref{eq:mpk-craig}) against $\Es/\No$. Each doubling of $M$ moves the curve to the right by $5$--$6$ dB at the error rates of interest. Points: Monte Carlo from the lab.}
+\label{fig:mpk-ser}
+\end{figure}
+
+\section{From Symbol Errors to Bit Errors}
+\label{sec:mpk-ber}
+
+\paragraph{The problem.} The user cares about bits. How does the BER follow from the SER?
+
+\paragraph{Derivation.} At the SNRs where $\mathrm{SER}\lesssim10^{-2}$ almost all symbol errors are to a nearest neighbour. With a Gray labelling (\cref{sec:psk-gray}) a neighbour error flips one of the $k=\log_2M$ bits. A symbol error therefore produces one bit error among the $k$ bits of the symbol:
+\begin{equation}
+  \mathrm{BER}\approx\frac{\mathrm{SER}}k,\qquad \frac{\Es}{\No}=k\,\frac{\Eb}{\No}.
+  \label{eq:mpk-gray}
+\end{equation}
+With natural binary labels the same errors flip on average $1.75$ bits for $8$-PSK (the mean Hamming distance of neighbours, \cref{sec:psk-gray}), so $\mathrm{BER}\approx1.75\,\mathrm{SER}/3=0.583\,\mathrm{SER}$.
+
+\paragraph{Numbers.} The lab sends $300000$ $8$-PSK symbols at $\Es/\No=12$ dB with the two labellings:
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+labelling & SER & BER & BER/SER\\
+\midrule
+Gray & $3.114\times10^{-2}$ & $1.038\times10^{-2}$ & $0.333$\\
+natural & $3.140\times10^{-2}$ & $1.823\times10^{-2}$ & $0.581$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For Gray, BER equals $\mathrm{SER}/3=1.038\times10^{-2}$ to the printed digits: at this SNR every symbol error in the run flipped one bit. For natural labels the ratio is $0.581$ against the predicted $0.583$. The two SERs differ by $0.8\%$, as the two runs use different noise draws.
+
+\paragraph{Sanity checks.} (i) The Gray ratio is exactly $1/k$ because nearest-neighbour errors dominate: \emph{agreed}. (ii) The natural-label ratio matches $1.75/3$: \emph{agreed}. (iii) At lower SNR, errors to non-neighbours matter and \cref{eq:mpk-gray} loses accuracy; it is not claimed there.
+
+\begin{keyresult}
+Gray labelling: $\mathrm{BER}\approx\mathrm{SER}/k$, $\Es/\No=k\Eb/\No$. For $8$-PSK, natural labelling gives $0.58\,\mathrm{SER}$ instead of $0.33\,\mathrm{SER}$.
+\end{keyresult}
+
+\section{Power and Bandwidth: What Each Bit Costs}
+\label{sec:mpk-cost}
+
+\paragraph{The problem.} More points per symbol raise the bit rate for the same bandwidth. What is the price in power?
+
+\paragraph{Derivation and numbers.} Solve \cref{eq:mpk-craig} for $\mathrm{SER}=10^{-5}$ (bisection in the lab) and convert with \cref{eq:mpk-gray}. The bandwidth efficiency follows from the RRC bandwidth of \cref{sec:bpsk-bw}: the 99\% bandwidth is $1.167/T$ whatever $M$ is, and $\Rb=k/T$, so $\Rb/B=0.857k$.
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+$M$ & $k$ & $\Es/\No$ (dB) & $\Eb/\No$ (dB) & vs BPSK (dB) & $\Rb/B$ (bit/s/Hz)\\
+\midrule
+$2$ & $1$ & $9.59$ & $9.59$ & $0$ & $0.857$\\
+$4$ & $2$ & $12.90$ & $9.89$ & $+0.30$ & $1.714$\\
+$8$ & $3$ & $18.24$ & $13.46$ & $+3.88$ & $2.571$\\
+$16$ & $4$ & $24.09$ & $18.07$ & $+8.48$ & $3.428$\\
+$32$ & $5$ & $30.07$ & $23.08$ & $+13.49$ & $4.285$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The $\Eb/\No$ column is the value for $\mathrm{SER}=10^{-5}$ with $\Eb=\Es/k$, not for $\mathrm{BER}=10^{-5}$ (which, by \cref{eq:mpk-gray}, would need slightly less). The increments of $\Es/\No$ between rows are $3.31$, $5.34$, $5.85$ and $5.98$ dB: they approach $6.02$ dB, the value of \cref{eq:psk-dmin} for large $M$.
+
+\paragraph{Interpretation.} The first extra bit ($2\to4$) is free in $\Eb/\No$ ($0.30$ dB, the double-counting of \cref{sec:mpk-approx}). After that the price rises: $+3.6$, $+4.6$ and $+5.0$ dB in $\Eb/\No$ for $8$, $16$ and $32$ (differences of the last column of the table). Spectral efficiency grows only linearly with $k$ while the required power grows much faster. The next chapters show that placing the points on a plane instead of a circle does much better.
+
+\paragraph{Sanity checks.} (i) The $\Es/\No$ gaps tend to $6.02$ dB: \emph{agreed}. (ii) $M=2$ and $4$ have the same $\Eb/\No$ to within the $0.30$ dB of the double count, as proved in \cref{ch:quadrature-phase-shift-keying}: \emph{agreed}. (iii) Dividing $\Es/\No$ by $k$ is $10\log_{10}k$ dB: $3.01$, $4.77$, $6.02$ and $6.99$ dB for $k=2,3,4,5$, matching the table ($12.90-9.89=3.01$ and so on).
+
+\begin{commonmistake}
+(a) Using \cref{eq:mpk-approx} with $\Eb/\No$ in place of $\Es/\No$. (b) Using the same $\sin(\pi/M)$ formula at $M=2$ without halving it. (c) Quoting the BER as $\mathrm{SER}/k$ for natural labels. (d) Forgetting that the $M=8$ column of the table is for $\mathrm{SER}=10^{-5}$.
+\end{commonmistake}
+
+\begin{chemlens}
+Packing $M$ points on a circle is like fitting $M$ distinguishable operating set-points on a dial of fixed radius: the gap between neighbours shrinks as $\sin(\pi/M)$, and with it the tolerance to measurement noise. \emph{Where the analogy fails:} a process dial can be made larger, and the gap grows with it at no cost. The radius of a PSK circle is set by the transmitted \emph{energy}, which is the scarce resource; making it larger is exactly what the $6$ dB per extra bit pays for.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where $8$-PSK and higher orders are used.} $8$-PSK is used in some satellite broadcasting and in some mobile data modes. Orders above $8$ are rare, since QAM uses the same power better (next chapter). These statements come from general knowledge and have not been checked against a reference here.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:mpk-lab}
+
+\lstinputlisting[caption={Exact and approximate M-ary PSK error rates (\texttt{ch23\_mpsk.py}).},label={lst:mpk-lab}]{code/ch23_mpsk.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+Craig integral versus closed forms (Es/N0 in dB)
+M   gamma   integral        closed form
+2    4.0   1.250082e-02   1.250082e-02
+2    8.0   1.909078e-04   1.909078e-04
+4    4.0   1.097989e-01   1.097989e-01
+4    8.0   1.197272e-02   1.197272e-02
+
+Monte Carlo, 300000 symbols, nearest-phase decision
+M    Es/N0   SER meas     Craig        2Q(..)sin    z
+ 8   10.0   8.6893e-02   8.7005e-02   8.7005e-02   -0.22
+ 8   14.0   6.9067e-03   6.6797e-03   6.6797e-03    1.53
+16   14.0   1.6666e-01   1.6673e-01   1.6673e-01   -0.11
+16   18.0   2.7687e-02   2.8412e-02   2.8412e-02   -2.39
+
+required Es/N0 and Eb/N0 for SER = 1e-5, Gray BER = SER/k
+M    Es/N0 (dB)  Eb/N0 (dB)  approx Es/N0  bit/s/Hz (Rs=B)
+ 2      9.59        9.59        9.89      1   (+0.00 dB vs BPSK)
+ 4     12.90        9.89       12.90      2   (+0.30 dB vs BPSK)
+ 8     18.24       13.46       18.24      3   (+3.88 dB vs BPSK)
+16     24.09       18.07       24.09      4   (+8.48 dB vs BPSK)
+32     30.07       23.08       30.07      5   (+13.49 dB vs BPSK)
+
+8-PSK, Es/N0 = 12 dB: SER gray 3.1140e-02 natural 3.1397e-02
+BER: gray 1.0380e-02 (SER/3 = 1.0380e-02), natural 1.8230e-02 (ratio to SER 0.581)
+
+wrote figures/mpsk_ser.dat (SER against Es/N0, M = 2 to 32)
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $\mathrm{SER}\approx2Q(\sqrt{2\Es/\No}\sin\frac\pi M)$, an upper bound within $e^{-\Es/\No}/M$ of the exact integral (quoted without proof).
+    \item Gray labelling: $\mathrm{BER}\approx\mathrm{SER}/k$; natural labels are worse ($0.58\,\mathrm{SER}$ for $8$-PSK).
+    \item Each doubling of $M$ costs about $6$ dB in $\Es/\No$; the bandwidth efficiency gains one bit per step.
+    \item Two bits per symbol (QPSK) is free in $\Eb/\No$; beyond that PSK is power-hungry.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find $d_{\min}$ of $16$-PSK for $\Es=1$.
+
+\exercise[Warm-up] How many nearest neighbours has each point of $8$-PSK?
+
+\exercise[Calculation] Find the SER of $8$-PSK at $\Es/\No=15$ dB.
+
+\exercise[Calculation] A $16$-PSK link has $\Eb/\No=15$ dB. Find $\Es/\No$ and the SER, then the Gray BER.
+
+\exercise[Calculation] Find $\Es/\No$ for $8$-PSK at $\Eb/\No=10$ dB, and the SER.
+
+\exercise[Calculation] Bound the excess of \cref{eq:mpk-approx} over the exact SER for $M=8$ at $\Es/\No=10$ dB.
+
+\exercise[Calculation] What bit rate can $16$-PSK carry in $30$ kHz (99\% power, roll-off $0.35$)?
+
+\exercise[Concept] Why does \cref{eq:mpk-approx} overestimate the SER of BPSK by exactly a factor of $2$ at high SNR?
+
+\exercise[Concept] Why do the $\Es/\No$ gaps in the table tend to $6.02$ dB?
+
+\exercise[Lab] Use the lab's bisection to find the $\Es/\No$ for $\mathrm{SER}=10^{-3}$ at $M=8$ and compare with \cref{eq:mpk-approx}.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{23.1:} $2\sin(\pi/16)=0.3902$.
+
+\textbf{23.2:} Two.
+
+\textbf{23.3:} $\gamma=31.62$; \cref{eq:mpk-craig} gives $2.339\times10^{-3}$, and \cref{eq:mpk-approx} agrees to the digits shown.
+
+\textbf{23.4:} $\Es/\No=15+10\log_{10}4=21.02$ dB. $\mathrm{SER}=1.92\times10^{-3}$, $\mathrm{BER}\approx4.79\times10^{-4}$.
+
+\textbf{23.5:} $10+4.77=14.77$ dB; $\mathrm{SER}=3.03\times10^{-3}$.
+
+\textbf{23.6:} At most $e^{-10}/8=5.7\times10^{-6}$ (the actual excess, $2.6\times10^{-7}$, is much smaller).
+
+\textbf{23.7:} $4\times0.857\times30=102.8$ kbit/s.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The exact $M$-PSK error probability and its integral forms are treated in \citet{proakis2007}. The next chapter replaces the circle by a grid.

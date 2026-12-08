@@ -1,0 +1,270 @@
+\chapter{Phase Shift Keying}
+\label{ch:phase-shift-keying}
+
+\begin{prerequisites}
+\Cref{ch:carrier-modulation-and-demodulation} (the I/Q modulator, the correlator, the phase error $\theta$ and the rotation $x_le^{-j\theta}$), \Cref{ch:introduction-to-passband-communication} (the complex envelope), and the complex exponentials of Volume~2 (Chapter~\ref{ch:euler-phasors}).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Write the $M$-PSK signal, place its points on a circle, and find the minimum distance $d_{\min}=2\sqrt{\Es}\sin(\pi/M)$.
+    \item Build the I/Q modulator and the atan2 demodulator, and say why the decision is made on the angle.
+    \item Construct a Gray labelling and explain why it lowers the bit error rate.
+    \item Contrast the constant envelope of rectangular PSK with the varying envelope of filtered PSK.
+    \item Find the largest carrier-phase error that a noise-free PSK receiver can tolerate: $\pi/M$.
+\end{enumerate}
+\end{learningobjectives}
+
+This chapter is the framework for all phase-shift keying. The next three chapters work out the error rate for $M=2$, $M=4$ and general $M$; here we set up the signal, the modulator and demodulator, the labelling, and the two practical questions: what the envelope looks like, and how much phase error the receiver can stand.
+
+\section{The \texorpdfstring{$M$}{M}-PSK Signal}
+\label{sec:psk-signal}
+
+\paragraph{The problem.} Carry $k=\log_2M$ bits per symbol by choosing one of $M$ phases of a carrier of constant amplitude. Where do the signal points lie, and how far apart are they?
+
+\paragraph{Terms.} An \emph{$M$-ary PSK} signal sends, in each symbol interval, $\Re\{c_m\,e^{j2\pi f_ct}\}$ with
+\begin{equation}
+  c_m=\sqrt{\Es}\,e^{j2\pi m/M},\qquad m=0,1,\dots,M-1.
+  \label{eq:psk-points}
+\end{equation}
+Here $\Es$ is the energy per symbol (the squared length of the point, in the units of \cref{sec:cmd-mod}). The points lie on a \emph{circle} of radius $\sqrt{\Es}$. The \emph{minimum distance} $d_{\min}$ is the smallest distance between two points; in the presence of white noise the error rate is governed by it (the rule $\Pe\approx Q(d/\sqrt{2\No})$ of \cref{sec:ask-ook}).
+
+\paragraph{Derivation of $d_{\min}$.}
+\begin{enumerate}
+  \item The nearest points differ in angle by $\alpha=2\pi/M$. Their distance is $|c_{m+1}-c_m|=\sqrt{\Es}\,|e^{j\alpha}-1|$.
+  \item Write $e^{j\alpha}-1=e^{j\alpha/2}\bigl(e^{j\alpha/2}-e^{-j\alpha/2}\bigr)=e^{j\alpha/2}\,2j\sin(\alpha/2)$, whose magnitude is $2\sin(\alpha/2)$.
+  \item With $\alpha/2=\pi/M$:
+  \begin{equation}
+    d_{\min}=2\sqrt{\Es}\,\sin\frac\pi M,\qquad \frac{d_{\min}^2}{\Es}=4\sin^2\frac\pi M.
+    \label{eq:psk-dmin}
+  \end{equation}
+\end{enumerate}
+
+\paragraph{Interpretation and numbers.} The lab builds the points for $M=2,4,8,16$ and measures all pairwise distances. With $\Es=1$ every point has $|c|^2=1$ to printing precision, and the smallest pairwise distance equals $2\sin(\pi/M)$:
+\begin{center}\small
+\begin{tabular}{ccc}
+\toprule
+$M$ & $d_{\min}$ (all pairs) & $d_{\min}^2/\Es$\\
+\midrule
+$2$ & $2.0000$ & $4.0000$\\
+$4$ & $1.4142$ & $2.0000$\\
+$8$ & $0.7654$ & $0.5858$\\
+$16$ & $0.3902$ & $0.1522$\\
+\bottomrule
+\end{tabular}
+\end{center}
+From $M=4$ to $8$ the squared distance falls by $10\log_{10}(2/0.5858)=5.33$ dB; from $8$ to $16$ by $5.85$ dB; for large $M$, $\sin(\pi/M)\approx\pi/M$ and each doubling of $M$ costs a factor $4$, i.e.\ $6.02$ dB. (From $16$ to $32$ the exact value is $5.98$ dB.) Extra bits per symbol on a circle cost about $6$ dB each.
+
+\paragraph{Sanity checks.} (i) $M=2$: the points are $\pm\sqrt{\Es}$ and $d=2\sqrt{\Es}$: BPSK, \emph{agreed}. (ii) $M=4$: the points are at the corners of a square of side $\sqrt{2\Es}$, so $d=\sqrt{2\Es}$, $d^2/\Es=2$: \emph{agreed}. (iii) The lab's pairwise search agrees with \cref{eq:psk-dmin} to six digits for all four $M$: \emph{agreed}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1.0]
+\draw[gray,dashed] (0,0) circle (2);
+\draw[gray,->] (-2.6,0)--(2.6,0) node[right]{\footnotesize I};
+\draw[gray,->] (0,-2.6)--(0,2.6) node[above]{\footnotesize Q};
+\foreach \m/\lab in {0/000,1/001,2/011,3/010,4/110,5/111,6/101,7/100} {
+  \pgfmathsetmacro{\a}{45*\m}
+  \fill[blue] (\a:2) circle (2.5pt);
+  \node[font=\scriptsize\ttfamily] at (\a:2.45) {\lab};
+}
+\draw[red,thick] (0:2)--(45:2);
+\node[red,font=\scriptsize] at (22.5:1.35) {$d_{\min}$};
+\draw[green!40!black] (0,0) -- (0:2);
+\draw[green!40!black,thick,domain=0:45] plot ({0.8*cos(\x)},{0.8*sin(\x)});
+\node[green!40!black,font=\scriptsize] at (20:0.55) {$2\pi/M$};
+\end{tikzpicture}
+\caption{$8$-PSK: eight points on a circle, with the Gray labels of \cref{sec:psk-gray}. Neighbouring points differ in one bit. The red chord is $d_{\min}=2\sqrt{\Es}\sin(\pi/8)$.}
+\label{fig:psk-const}
+\end{figure}
+
+\begin{keyresult}
+$M$-PSK: points $c_m=\sqrt{\Es}e^{j2\pi m/M}$ on a circle; $d_{\min}=2\sqrt{\Es}\sin(\pi/M)$, so $d_{\min}^2/\Es=4\sin^2(\pi/M)$, which falls by about $6$ dB for each doubling of $M$.
+\end{keyresult}
+
+\section{The Modulator and the Demodulator}
+\label{sec:psk-modem}
+
+\paragraph{The problem.} How is $c_m$ turned into a passband waveform and back?
+
+\paragraph{Terms.} Write $c_m=a_m+jb_m$ with $a_m=\sqrt{\Es}\cos\theta_m$, $b_m=\sqrt{\Es}\sin\theta_m$ and $\theta_m=2\pi m/M$. The \emph{in-phase} and \emph{quadrature} parts are $a_m$ and $b_m$.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item \emph{Modulator.} $\Re\{(a+jb)e^{j2\pi f_ct}\}=a\cos2\pi f_ct-b\sin2\pi f_ct$: the I/Q modulator of \cref{eq:cmd-xl}.
+  \item \emph{Demodulator.} Multiply by $2\cos2\pi f_ct$ and $-2\sin2\pi f_ct$ and integrate over $T$ (with $f_cT$ an integer). By \cref{sec:cmd-phase} the outputs are $(a,b)$ in the absence of noise.
+  \item \emph{Decision.} The nearest point to $(a,b)$ is the point with the nearest angle, because all points have the same radius. So estimate $\hat\theta=\operatorname{atan2}(b,a)$ and choose $\hat m=\operatorname{round}(M\hat\theta/2\pi)\bmod M$.
+\end{enumerate}
+The decision does not use the length $\sqrt{a^2+b^2}$ at all: noise and amplitude changes that move the point radially do not matter, only the angle. That is the strength of PSK.
+
+\paragraph{Numbers.} The lab generates one symbol of the passband waveform with $f_cT=4$ and $32$ samples per symbol, correlates it as above, and recovers $(a,b)$ for each of the $M$ points. The largest error in angle or amplitude is $4.4\times10^{-16}$ for $M=2$ and $4$ and $5.6\times10^{-16}$ for $M=8$ and $16$: rounding error only.
+
+\paragraph{Sanity checks.} (i) The exact recovery shows that the sampled correlator and the formulas of \cref{sec:cmd-phase} agree: \emph{agreed}. (ii) The decision regions are the $M$ wedges of angle $2\pi/M$ centred on the points: a point is decided correctly if the received angle stays within $\pm\pi/M$ of its own.
+
+\begin{keyresult}
+$M$-PSK is the I/Q modulator with $(a,b)=\sqrt{\Es}(\cos\theta_m,\sin\theta_m)$. The demodulator correlates with $2\cos$ and $-2\sin$ and decides by the angle $\operatorname{atan2}(b,a)$.
+\end{keyresult}
+
+\section{Labelling the Points: Gray Code}
+\label{sec:psk-gray}
+
+\paragraph{The problem.} A symbol error is nearly always a move to a \emph{neighbouring} point. We want such a move to cost as few bit errors as possible.
+
+\paragraph{Terms.} A \emph{labelling} assigns a $k$-bit word to each point. A \emph{Gray labelling} has neighbouring points that differ in exactly one bit. The \emph{Hamming distance} between two words is the number of bits in which they differ.
+
+\paragraph{Construction.} For the binary reflected Gray code the label of the $m$th point is $g_m=m\oplus\lfloor m/2\rfloor$ (bitwise exclusive-or). For $m=0,\dots,7$ this gives $000,001,011,010,110,111,101,100$ (Figure~\ref{fig:psk-const}). The last word $100$ and the first $000$ also differ in one bit, so the code is cyclic: it works around a circle.
+
+\paragraph{Numbers.} The lab lists the Hamming distance for each of the eight neighbouring pairs of $8$-PSK. Gray: $1,1,1,1,1,1,1,1$ (mean $1.000$). Natural binary labels $000,001,\dots,111$: $1,2,1,3,1,2,1,3$ (mean $1.750$).
+
+\paragraph{Interpretation.} If an error always goes to a neighbour, one symbol error is one bit error with Gray labelling but on average $1.75$ bit errors with natural labelling, for $8$-PSK. The measurement of this advantage at a given noise level is in the lab of \cref{ch:m-ary-psk}; the BER of an $M$-PSK system with Gray labelling is about $\mathrm{SER}/k$ at high SNR (derived there).
+
+\begin{commonmistake}
+Assuming that natural binary labels are as good as Gray labels. For $M\ge4$ on a circle, natural labels cost up to $75\%$ more bit errors at $M=8$.
+\end{commonmistake}
+
+\section{The Envelope: Constant or Not}
+\label{sec:psk-env}
+
+\paragraph{The problem.} With a rectangular pulse the carrier amplitude is constant, which lets a cheap, power-efficient nonlinear amplifier be used. A real system filters the pulses (\cref{ch:raised-cosine-and-root-raised-cosine-filtering}) to save bandwidth. What happens to the envelope?
+
+\paragraph{Terms.} The \emph{envelope} is $|x_l(t)|$ (\cref{eq:pbi-env}). The \emph{peak-to-average ratio} (PAPR) is $\max|x_l|^2/\text{mean}|x_l|^2$, usually in dB.
+
+\paragraph{Result.} A rectangular pulse has $|x_l|=\sqrt{\Es}$ at all times: PAPR $=0$ dB, a \emph{constant envelope}. After an RRC filter ($a=0.35$) the envelope changes as the phase moves from one point to the next. The lab uses $3000$ symbols and measures the interior samples:
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$M$ & rectangular & RRC: PAPR (dB) & RRC: smallest $|x_l|$/rms\\
+\midrule
+$2$ & $0.00$ dB & $4.01$ & $0.0000$\\
+$4$ & $0.00$ dB & $3.73$ & $0.0062$\\
+$8$ & $0.00$ dB & $3.74$ & $0.0082$\\
+$16$ & $0.00$ dB & $3.52$ & $0.0072$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Interpretation.} Filtering for bandwidth turns a constant-envelope signal into one with a PAPR of $3.5$ to $4$ dB, and an envelope that comes within about $1\%$ of zero in this run. The amplifier now has to be linear over that range, or it will distort the signal and spread its spectrum again. The smallest values are statements about a random sample of $3000$ symbols, not an exact property. \cref{ch:quadrature-phase-shift-keying} compares QPSK with offset QPSK, which avoids the transitions through zero.
+
+\paragraph{Sanity checks.} (i) The rectangular pulse gives $0$ dB exactly: \emph{agreed}. (ii) BPSK has the largest PAPR in the table ($4.01$ dB) and its envelope reaches zero to the printed precision, as expected, because the phase flips by $180^\circ$ through the origin. (iii) The change from $M=4$ to $16$ is $0.2$ dB, small compared with the $4$ dB itself.
+
+\section{How Much Phase Error Can PSK Stand?}
+\label{sec:psk-phase}
+
+\paragraph{The problem.} The receiver's carrier has an error $\theta$ (\cref{sec:cmd-phase}). The received point is rotated by $-\theta$. When does the decision fail even without noise?
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The received point is $c_me^{-j\theta}$: the angle becomes $\theta_m-\theta$.
+  \item The decision wedge for point $m$ extends $\pm\pi/M$ from $\theta_m$ (\cref{sec:psk-modem}).
+  \item So the noise-free decision is right if and only if $|\theta|<\pi/M$.
+\end{enumerate}
+The lab finds the largest error-free $\theta$ by bisection for each $M$: $90.0^\circ$, $45.0^\circ$, $22.5^\circ$ and $11.25^\circ$ for $M=2,4,8,16$, equal to $180^\circ/M$ in every case. With noise, the margin is shared between the phase error and the noise: this is the effect that \cref{sec:cmd-recover} guards against with carrier recovery.
+
+\paragraph{Sanity checks.} (i) $M=2$: $90^\circ$, where $\cos\theta=0$ and \cref{sec:cmd-phase} says the signal vanishes: \emph{agreed}. (ii) The tolerance halves each time $M$ doubles, like the angle between points.
+
+\begin{keyresult}
+A noise-free $M$-PSK receiver tolerates a carrier phase error of less than $\pi/M$ ($180^\circ/M$): $90^\circ,45^\circ,22.5^\circ,11.25^\circ$ for $M=2,4,8,16$.
+\end{keyresult}
+
+\begin{chemlens}
+A PSK constellation is like a dial with $M$ marked positions: the information is the angle, and the radius is irrelevant, so a gain error in the apparatus (a drift of the pump, say) changes nothing. \emph{Where the analogy fails:} a dial has a fixed zero, whereas a radio carrier has none. The receiver must \emph{build} its zero from the signal itself and cannot know which point is which better than $\pi/M$, a problem with no analogue in a laboratory dial. The phase is also modulo $2\pi$: a rotation by one point spacing is invisible, which leads to the ambiguity problem solved by differential encoding in the chapter on differential PSK, later in this volume.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where PSK is used.} BPSK and QPSK are the workhorses of satellite links, of deep-space telemetry, of Wi-Fi's lowest rates and of cellular control channels; $8$-PSK appears in some satellite broadcasting standards. These statements come from general knowledge and have not been checked against a reference here. Constant-envelope operation, used when power efficiency of the amplifier matters, is the reason for the choice of PSK over QAM in many satellite links.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:psk-lab}
+
+\lstinputlisting[caption={The M-ary PSK signal set and demodulator (\texttt{ch20\_psk.py}).},label={lst:psk-lab}]{code/ch20_psk.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+M-PSK points c_m = exp(j 2 pi m / M)  (Es = 1 for each point)
+M    max | |c|^2 - 1 |   d_min (all pairs)   2 sin(pi/M)   d_min^2 / Es
+2    0.0e+00           2.000000          2.000000      4.0000
+4    0.0e+00           1.414214          1.414214      2.0000
+8    0.0e+00           0.765367          0.765367      0.5858
+16   0.0e+00           0.390181          0.390181      0.1522
+
+passband symbol x(t) = Re{c exp(j 2 pi fc t)}, fc T = 4, 32 samples;
+correlate with 2cos and -2sin over T, then atan2
+M = 2   largest error in angle or amplitude: 4.4e-16
+M = 4   largest error in angle or amplitude: 4.4e-16
+M = 8   largest error in angle or amplitude: 5.6e-16
+M = 16  largest error in angle or amplitude: 5.6e-16
+
+8-PSK labels around the circle
+Gray    : 000 001 011 010 110 111 101 100
+natural : 000 001 010 011 100 101 110 111
+Gray     Hamming distance of the 8 neighbouring pairs: [1, 1, 1, 1, 1, 1, 1, 1]  mean 1.000
+natural  Hamming distance of the 8 neighbouring pairs: [1, 2, 1, 3, 1, 2, 1, 3]  mean 1.750
+
+complex envelope |x_l|^2 of RRC (a=0.35) shaped M-PSK, 3000 symbols
+M     rectangular pulse   RRC: peak/average (dB)   RRC: smallest |x_l| / rms
+2     0.00 dB (constant)       4.01                  0.0000
+4     0.00 dB (constant)       3.73                  0.0062
+8     0.00 dB (constant)       3.74                  0.0082
+16    0.00 dB (constant)       3.52                  0.0072
+
+noise-free decisions with a local-carrier phase error theta:
+M     largest error-free theta (deg)    pi/M (deg)
+2      90.0000                          90.0000
+4      45.0000                          45.0000
+8      22.5000                          22.5000
+16     11.2500                          11.2500
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $M$-PSK: $c_m=\sqrt{\Es}e^{j2\pi m/M}$, $d_{\min}=2\sqrt{\Es}\sin(\pi/M)$; each doubling of $M$ costs about $6$ dB of $d_{\min}^2$.
+    \item Modulator: I/Q with $(\cos\theta_m,\sin\theta_m)$; demodulator: correlate, then decide by angle.
+    \item Gray labelling gives one bit per neighbour error; natural labelling averages $1.75$ for $8$-PSK.
+    \item Rectangular PSK has a constant envelope; RRC-filtered PSK has a PAPR of $3.5$--$4$ dB.
+    \item The noise-free phase tolerance is $\pi/M$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Write the eight points of $8$-PSK with $\Es=1$ (real and imaginary parts).
+
+\exercise[Warm-up] How many bits per symbol does $16$-PSK carry?
+
+\exercise[Calculation] Find $d_{\min}$ of $8$-PSK if $\Es=4$.
+
+\exercise[Calculation] By how many dB does $d_{\min}^2/\Es$ fall from $4$-PSK to $8$-PSK?
+
+\exercise[Calculation] Find the largest tolerable phase error for $32$-PSK.
+
+\exercise[Calculation] A received $8$-PSK point has angle $100^\circ$. Which symbol $m$ is decided?
+
+\exercise[Concept] Why is the radius irrelevant for the PSK decision, and what does this say about gain changes?
+
+\exercise[Concept] Why does Gray labelling lower the BER?
+
+\exercise[Concept] Why does filtering destroy the constant envelope?
+
+\exercise[Lab] Predict the largest error-free phase for $M=64$ and check it with the bisection part of the lab.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{20.1:} $1,\ (0.7071,0.7071),\ j,\ (-0.7071,0.7071),\ -1,\ (-0.7071,-0.7071),\ -j,\ (0.7071,-0.7071)$.
+
+\textbf{20.2:} $4$.
+
+\textbf{20.3:} $d_{\min}=2\sqrt4\sin(\pi/8)=4(0.38268)=1.531$.
+
+\textbf{20.4:} $10\log_{10}(2/0.5858)=5.33$ dB.
+
+\textbf{20.5:} $180^\circ/32=5.625^\circ$.
+
+\textbf{20.6:} $M\theta/2\pi=8\cdot100/360=2.22$, rounded to $2$: $m=2$ (the point at $90^\circ$).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The geometry and the I/Q implementation of PSK are in \citet{proakis2007} and \citet{haykin2001}. The next chapters derive the error rates: $M=2$ in \cref{ch:binary-phase-shift-keying}, $M=4$ in \cref{ch:quadrature-phase-shift-keying} and general $M$ in \cref{ch:m-ary-psk}.

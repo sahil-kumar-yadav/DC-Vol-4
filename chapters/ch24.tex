@@ -1,0 +1,277 @@
+\chapter{Quadrature Amplitude Modulation}
+\label{ch:quadrature-amplitude-modulation}
+
+\begin{prerequisites}
+\Cref{ch:baseband-transmission} ($M$-PAM, \cref{eq:bbt-ser,eq:bbt-es}), \Cref{ch:quadrature-phase-shift-keying} (two rails in quadrature, independent noise), \Cref{ch:m-ary-psk} (the cost of packing points on a circle, Gray labelling), and \Cref{ch:amplitude-shift-keying}.
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Build a square $M$-QAM constellation from two $\sqrt M$-PAM rails and find its average energy $\Es=\tfrac23(M-1)$ for spacing $d=2$.
+    \item Derive $\mathrm{SER}=1-(1-P_r)^2$ with $P_r=2(1-1/\sqrt M)\,Q\bigl(\sqrt{3\Es/((M-1)\No)}\bigr)$.
+    \item Compare QAM with PSK at equal $\Es$ through $d_{\min}^2/\Es$, and find the corner-to-average power ratio.
+    \item Find the $\Eb/\No$ required for a target SER and explain why QAM costs about $3$ dB per extra bit while PSK costs $6$ dB.
+\end{enumerate}
+\end{learningobjectives}
+
+PSK puts its points on a circle and so wastes the interior of the plane. QAM fills the plane with a regular grid. Each additional bit then costs about half as much power as in PSK. This is why QAM carries almost all high-rate digital communication.
+
+\section{The Square Constellation}
+\label{sec:qam-geom}
+
+\paragraph{The problem.} Choose $M$ points in the plane so that the nearest-point distance is as large as possible for the least average energy, in a form that is easy to modulate and detect.
+
+\paragraph{Terms.} \emph{Quadrature amplitude modulation} (QAM) sends $c=a+jb$ where $a$ and $b$ each take one of $r=\sqrt M$ equally spaced real levels. For $M=4,16,64,256$ (even $\log_2M$, so $r$ is an integer) the levels are $\pm1,\pm3,\dots,\pm(r-1)$, with spacing $d=2$ between neighbouring points. The constellation is \emph{square} QAM. Each rail alone is the $r$-PAM of \cref{ch:baseband-transmission}.
+
+\paragraph{Derivation of the energy.}
+\begin{enumerate}
+  \item The mean of $\ell^2$ over the levels $\pm1,\pm3,\dots,\pm(r-1)$ is $(r^2-1)/3$. (For $r=4$: $(1+9+9+1)/4=5$ and $(16-1)/3=5$.)
+  \item Two rails add: $\Es=2(r^2-1)/3$, and with $r^2=M$,
+  \begin{equation}
+    \Es=\frac{2(M-1)}3,\qquad \Eb=\frac{\Es}{\log_2M},\qquad \frac{d_{\min}^2}{\Es}=\frac6{M-1}.
+    \label{eq:qam-es}
+  \end{equation}
+\end{enumerate}
+
+\paragraph{Numbers.} The lab lists the energies and the largest point (a corner, at $|s|^2=2(r-1)^2$):
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$M$ & $\Es$ & corner $|s|^2$ & corner/average & (dB)\\
+\midrule
+$4$ & $2.00$ & $2$ & $1.000$ & $0.00$\\
+$16$ & $10.00$ & $18$ & $1.800$ & $2.55$\\
+$64$ & $42.00$ & $98$ & $2.333$ & $3.68$\\
+$256$ & $170.00$ & $450$ & $2.647$ & $4.23$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The corner-to-average ratio is $2(r-1)^2\big/\tfrac{2(r^2-1)}3=\frac{3(r-1)}{r+1}$ ($1.8$ for $r=4$, \emph{agreed} with the table). It tends to $3$ ($4.77$ dB) as $M$ grows. This is the ratio of the constellation points only; the filtered signal of \cref{sec:psk-env} has a larger peak.
+
+\paragraph{Sanity checks.} (i) $M=4$ is QPSK: $\Es=2$, $d^2=4$, $d^2/\Es=2$, equal to $6/(M-1)$ at $M=4$: \emph{agreed}. (ii) The corner of $16$-QAM $(3,3)$ has $|s|^2=18$ and the lab agrees. (iii) Unlike PSK, the envelope of QAM changes between symbols even with rectangular pulses (the corner power is $1.8$ times the average), so PSK is the choice when an amplifier has to be run at constant power.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1.0]
+\draw[gray,->] (-3.6,0)--(3.6,0) node[right]{\footnotesize I};
+\draw[gray,->] (0,-3.6)--(0,3.6) node[above]{\footnotesize Q};
+\foreach \i/\li in {-3/00,-1/01,1/11,3/10} {
+ \foreach \q/\lq in {-3/00,-1/01,1/11,3/10} {
+   \fill[blue] (\i*0.9,\q*0.9) circle (2.2pt);
+   \node[font=\tiny\ttfamily,above right=-1pt] at (\i*0.9,\q*0.9) {\li\lq};
+ }
+}
+\foreach \v in {-1.8,0,1.8} {\draw[gray!60,dashed] (\v,-3.4)--(\v,3.4); \draw[gray!60,dashed] (-3.4,\v)--(3.4,\v);}
+\draw[red,thick,<->] (0.9,-3.3)--(2.7,-3.3) node[midway,below,font=\scriptsize] {$d=2$};
+\end{tikzpicture}
+\caption{$16$-QAM with a Gray labelling: the first two bits are the Gray label of the $I$ level ($00,01,11,10$ for $-3,-1,+1,+3$), the last two of the $Q$ level. The dashed lines are the decision boundaries; any horizontal or vertical neighbour differs in one bit.}
+\label{fig:qam-const}
+\end{figure}
+
+\begin{keyresult}
+Square $M$-QAM: levels $\pm1,\dots,\pm(\sqrt M-1)$ on each rail, $d_{\min}=2$, $\Es=\tfrac23(M-1)$, $d_{\min}^2/\Es=6/(M-1)$, corner-to-average power $3(\sqrt M-1)/(\sqrt M+1)$.
+\end{keyresult}
+
+\section{Error Probability}
+\label{sec:qam-pe}
+
+\paragraph{The problem.} Find the SER of square QAM in white noise.
+
+\paragraph{Derivation.}
+\begin{enumerate}
+  \item The correlators give $(a+n_1,\,b+n_2)$ with independent noises of variance $\No/2$ (\cref{sec:qpsk-two}). The decision regions are the squares of the grid, so the two rails are decided independently.
+  \item Each rail is an $r$-PAM with spacing $2$. An inner level has two neighbours and an outer level one, so the rail error probability averaged over equally likely levels is $\frac{2(r-1)}r\,Q\bigl(1/\sqrt{\No/2}\bigr)$, as in \cref{eq:bbt-ser} (and \cref{eq:ask-ser} for the unipolar case).
+  \item Express $1/\sqrt{\No/2}$ through $\gamma=\Es/\No$: with $\Es=2(M-1)/3$, $\No=\Es/\gamma$, so $2/\No=2\gamma/\Es=3\gamma/(M-1)$. Hence
+  \begin{equation}
+    P_r=2\Bigl(1-\frac1{\sqrt M}\Bigr)Q\!\left(\sqrt{\frac{3\,\Es/\No}{M-1}}\right).
+    \label{eq:qam-pr}
+  \end{equation}
+  \item The symbol is right if both rails are right:
+  \begin{equation}
+    \mathrm{SER}=1-(1-P_r)^2=2P_r-P_r^2.
+    \label{eq:qam-ser}
+  \end{equation}
+\end{enumerate}
+With Gray labelling per rail (\cref{fig:qam-const}), almost all errors are to a horizontal or vertical neighbour, which flips one of the $k=\log_2M$ bits, so
+\begin{equation}
+  \mathrm{BER}\approx\frac{\mathrm{SER}}k.
+  \label{eq:qam-ber}
+\end{equation}
+
+\paragraph{Numbers.} The lab draws $300000$ symbols per row, adds noise, decides rail by rail with Gray labels:
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+$M$ & $\Es/\No$ & SER measured & \cref{eq:qam-ser} & (meas.\ $-$ th.)/std & BER, SER$/k$\\
+\midrule
+$16$ & $14$ dB & $3.735\times10^{-2}$ & $3.715\times10^{-2}$ & $0.57$ & $9.45\times10^{-3}$, $9.34\times10^{-3}$\\
+$16$ & $18$ dB & $5.80\times10^{-4}$ & $5.73\times10^{-4}$ & $0.17$ & $1.450\times10^{-4}$, $1.450\times10^{-4}$\\
+$64$ & $20$ dB & $5.025\times10^{-2}$ & $5.027\times10^{-2}$ & $-0.05$ & $8.48\times10^{-3}$, $8.38\times10^{-3}$\\
+$64$ & $24$ dB & $8.93\times10^{-4}$ & $9.50\times10^{-4}$ & $-1.01$ & $1.489\times10^{-4}$, $1.489\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+All four SERs agree with \cref{eq:qam-ser} \emph{statistically} (largest $|z|=1.01$). The BER is $1.2\%$ above $\mathrm{SER}/k$ in the two low-SNR rows and equal to it in the two high-SNR rows; the excess is presumably from errors that cross two boundaries at once and flip more than one bit, which become rare at high SNR, but that cause was not isolated.
+
+\paragraph{Sanity checks.} (i) $M=4$: $P_r=Q(\sqrt{\Es/\No})$ (since $3/(M-1)=1$ and $1-1/2$ times $2$ is $1$), the QPSK rail error of \cref{eq:qpsk-ber}, and \cref{eq:qam-ser} is $2p-p^2$: \emph{agreed}. (ii) The argument of $Q$ falls as $1/(M-1)$: more points, less margin. (iii) At $M=16$ and $18$ dB, $P_r=2.86\times10^{-4}$ and $2P_r=5.73\times10^{-4}$ equals the SER to three digits: \emph{agreed}, since $P_r^2$ is $8\times10^{-8}$.
+
+\begin{keyresult}
+Square $M$-QAM: $P_r=2\bigl(1-\tfrac1{\sqrt M}\bigr)Q\bigl(\sqrt{3\Es/((M-1)\No)}\bigr)$, $\mathrm{SER}=1-(1-P_r)^2$, and $\mathrm{BER}\approx\mathrm{SER}/\log_2M$ with Gray labelling.
+\end{keyresult}
+
+\section{QAM Against PSK at the Same Energy}
+\label{sec:qam-psk}
+
+\paragraph{The problem.} Why is a grid better than a circle?
+
+\paragraph{Derivation.} With the same average energy $\Es$, the error rate is governed by $d_{\min}^2/\Es$ (the rule of \cref{sec:ask-ook}). By \cref{eq:psk-dmin} PSK has $4\sin^2(\pi/M)$ and by \cref{eq:qam-es} QAM has $6/(M-1)$. For large $M$, $4\sin^2(\pi/M)\approx4\pi^2/M^2$ falls as $1/M^2$ but $6/(M-1)$ falls only as $1/M$: the grid fills the area of the plane, the circle only its rim.
+
+\paragraph{Numbers.}
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$M$ & QAM $6/(M-1)$ & PSK $4\sin^2(\pi/M)$ & QAM advantage (dB)\\
+\midrule
+$4$ & $2.0000$ & $2.0000$ & $0.00$\\
+$16$ & $0.4000$ & $0.1522$ & $4.20$\\
+$64$ & $0.0952$ & $0.0096$ & $9.95$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The required $\Eb/\No$ for $\mathrm{SER}=10^{-5}$ comes from \cref{eq:qam-ser} and \cref{eq:mpk-craig} (bisection in the lab):
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$M$ & $k$ & QAM $\Es/\No$ & QAM $\Eb/\No$ & PSK $\Eb/\No$\\
+\midrule
+$4$ & $2$ & $12.90$ & $9.89$ & $9.89$\\
+$16$ & $4$ & $20.06$ & $14.04$ & $18.07$\\
+$64$ & $6$ & $26.36$ & $18.58$ & $28.30$\\
+$256$ & $8$ & $32.46$ & $23.43$ & ---\\
+\bottomrule
+\end{tabular}
+\end{center}
+(dB throughout; $256$-PSK was not computed.) The QAM advantage at equal $\Eb/\No$ is $4.03$ dB for $16$ and $9.72$ dB for $64$, close to the $4.20$ and $9.95$ dB of the distance ratio. The small difference is because the SER is not a function of $d_{\min}^2/\Es$ alone: the number of neighbours differs.
+
+\paragraph{What each bit costs.} In QAM $\Es$ grows as $M-1$, so two more bits ($M$ multiplied by $4$) need about $10\log_{10}4=6.02$ dB more $\Es/\No$, i.e.\ about $3$ dB per bit. The lab's increments of $\Es/\No$ for $4\to16\to64\to256$ are $7.16$, $6.30$ and $6.10$ dB for two bits each, tending to $6.02$. In PSK each added bit costs about $6$ dB (\cref{sec:mpk-cost}). The bandwidth efficiency is the same for both at equal $M$: with the 99\% bandwidth $1.167/T$ of \cref{sec:bpsk-bw}, $\Rb/B=0.857k$, i.e.\ $3.43$, $5.14$ and $6.86$ bit/s/Hz for $M=16,64,256$.
+
+\paragraph{Sanity checks.} (i) At $M=4$ the two modulations coincide: \emph{agreed} ($9.89$ dB both). (ii) $16$-QAM needs $4.03$ dB less $\Eb/\No$ than $16$-PSK, but has a corner power $2.55$ dB above average, where $16$-PSK has none: the gain in $\Eb/\No$ has to be paid for in amplifier linearity. (iii) The increments tend to $6.02$ dB: \emph{agreed}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=7.4cm,xlabel={$\Eb/\No$ (dB)},ylabel={symbol error rate},xmin=0,xmax=30,ymin=1e-6,ymax=1,ymode=log,grid=major,legend pos=south west,legend style={font=\scriptsize}]
+\addplot[thick,blue] table[x=db,y=q16] {figures/qam_ser.dat};
+\addplot[thick,red!70!black] table[x=db,y=q64] {figures/qam_ser.dat};
+\addplot[thick,green!40!black] table[x=db,y=q256] {figures/qam_ser.dat};
+\addplot[thick,blue,dashed] table[x=db,y=p16] {figures/qam_ser.dat};
+\addplot[thick,red!70!black,dashed] table[x=db,y=p64] {figures/qam_ser.dat};
+\legend{$16$-QAM,$64$-QAM,$256$-QAM,$16$-PSK,$64$-PSK}
+\end{axis}
+\end{tikzpicture}
+\caption{Symbol error rate against $\Eb/\No$ ($\Es=\Eb\log_2M$). Solid: QAM, \cref{eq:qam-ser}; dashed: PSK, \cref{eq:mpk-craig}. At the same $M$ the QAM curve is to the left of the PSK curve, by $4$ dB for $M=16$ and $9.7$ dB for $M=64$ at $\mathrm{SER}=10^{-5}$.}
+\label{fig:qam-ser}
+\end{figure}
+
+\begin{commonmistake}
+(a) Using $3/(M-1)$ with $\Eb/\No$ instead of $\Es/\No$. (b) Forgetting the factor $2(1-1/\sqrt M)$ (it is $1$ for QPSK, and $1.5$ for $16$-QAM). (c) Using $P_r$ as the SER: the symbol has two rails. (d) Taking the corner-to-average ratio of the unfiltered constellation as the PAPR of the transmitted signal.
+\end{commonmistake}
+
+\begin{chemlens}
+A QAM grid is like a two-variable measurement chart (say temperature against composition) on which a reading is classified by which cell it falls into; the cells tile the plane with no gaps, so every unit of area is used. PSK uses only the ring. \emph{Where the analogy fails:} on a chart, a larger range costs nothing. In QAM the area is paid for in transmitted energy, since $\Es$ grows with the area ($\Es\propto M-1$ at fixed spacing), and the outer points need amplifiers that can deliver the peak, which a process chart does not require.
+\end{chemlens}
+
+\begin{techstatus}
+\textbf{Where QAM is used.} $16$-QAM, $64$-QAM and higher orders carry the high data rates of cable modems, Wi-Fi, digital television and cellular links, choosing the order to match the signal quality. These statements come from general knowledge and have not been checked against a reference here. Choosing $M$ from a measured SNR is the idea of adaptive modulation that later volumes go further into.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:qam-lab}
+
+\lstinputlisting[caption={Square QAM: geometry, error rates, energy cost (\texttt{ch24\_qam.py}).},label={lst:qam-lab}]{code/ch24_qam.py}
+
+Expected output:
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\scriptsize]
+square QAM geometry, d = 2
+M     Es      peak|s|^2   peak/avg   (dB)    formula 3(r-1)/(r+1)
+  4     2.00      2.0      1.000      0.00    1.000
+ 16    10.00     18.0      1.800      2.55    1.800
+ 64    42.00     98.0      2.333      3.68    2.333
+256   170.00    450.0      2.647      4.23    2.647
+
+d_min^2 / Es at equal average energy
+M    QAM = 6/(M-1)   PSK = 4 sin^2(pi/M)   ratio (dB)
+ 4   2.0000          2.0000              0.00
+16   0.4000          0.1522              4.20
+64   0.0952          0.0096              9.95
+
+Monte Carlo, 300000 symbols, nearest-point decision per rail
+M    Es/N0   SER meas     formula      z      BER meas   SER/4
+16   14.0   3.7347e-02   3.7151e-02    0.57  9.4475e-03  9.3367e-03
+16   18.0   5.8000e-04   5.7264e-04    0.17  1.4500e-04  1.4500e-04
+64   20.0   5.0250e-02   5.0270e-02   -0.05  8.4828e-03  8.3750e-03
+64   24.0   8.9333e-04   9.5029e-04   -1.01  1.4889e-04  1.4889e-04
+
+required Eb/N0 for SER = 1e-5
+M     bits  QAM Es/N0   QAM Eb/N0   PSK Eb/N0   QAM advantage (dB)
+  4   2      12.90        9.89        9.89       0.00
+ 16   4      20.06       14.04       18.07       4.03
+ 64   6      26.36       18.58       28.30       9.72
+256   8      32.46       23.43      (n/a)
+
+wrote figures/qam_ser.dat (SER against Eb/N0, QAM and PSK)
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Square $M$-QAM: two $\sqrt M$-PAM rails; $\Es=\tfrac23(M-1)$ at $d=2$; $d_{\min}^2/\Es=6/(M-1)$.
+    \item $\mathrm{SER}=1-(1-P_r)^2$, $P_r=2(1-1/\sqrt M)Q\bigl(\sqrt{3\Es/((M-1)\No)}\bigr)$; $\mathrm{BER}\approx\mathrm{SER}/k$.
+    \item QAM beats PSK at equal $\Eb/\No$ by $4.0$ dB ($M=16$) and $9.7$ dB ($M=64$) at $\mathrm{SER}=10^{-5}$; the price is a peak-to-average ratio of up to $3(\sqrt M-1)/(\sqrt M+1)$.
+    \item An extra bit costs about $3$ dB in QAM, about $6$ dB in PSK.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find $\Es$ and $\Eb$ of $16$-QAM with $d=2$.
+
+\exercise[Warm-up] Find $d_{\min}^2/\Es$ for $64$-QAM.
+
+\exercise[Calculation] Find the SER of $16$-QAM at $\Es/\No=18$ dB and the corresponding $\Eb/\No$.
+
+\exercise[Calculation] Find the SER of $64$-QAM at $\Es/\No=20$ dB and the Gray BER.
+
+\exercise[Calculation] Find the corner-to-average power ratio of $256$-QAM, in dB.
+
+\exercise[Calculation] What bit rate can $64$-QAM carry in $30$ kHz (99\% power, roll-off $0.35$)?
+
+\exercise[Calculation] Find the advantage of $16$-QAM over $16$-PSK, in dB, from $d_{\min}^2/\Es$.
+
+\exercise[Concept] Why does QAM need about $3$ dB per extra bit and PSK $6$ dB?
+
+\exercise[Concept] Why can the two rails of QAM be decided independently?
+
+\exercise[Lab] In the lab, change the $\Es/\No$ of the $16$-QAM row to $16$ dB and predict the SER from \cref{eq:qam-ser} first.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{24.1:} $\Es=2\cdot15/3=10$, $\Eb=10/4=2.5$.
+
+\textbf{24.2:} $6/63=0.0952$.
+
+\textbf{24.3:} $5.73\times10^{-4}$ (from \cref{eq:qam-ser}); $\Eb/\No=18-10\log_{10}4=11.98$ dB.
+
+\textbf{24.4:} $5.03\times10^{-2}$; $\mathrm{BER}\approx\mathrm{SER}/6=8.4\times10^{-3}$.
+
+\textbf{24.5:} $3\cdot15/17=2.647$, i.e.\ $4.23$ dB.
+
+\textbf{24.6:} $6\times0.857\times30=154.3$ kbit/s.
+
+\textbf{24.7:} $10\log_{10}(0.4/0.1522)=4.20$ dB.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Square and non-square QAM and their error probabilities are treated in \citet{proakis2007} and \citet{haykin2001}. The next chapter asks which constellation shapes beat the square.
